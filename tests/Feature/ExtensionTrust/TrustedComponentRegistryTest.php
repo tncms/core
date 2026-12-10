@@ -12,8 +12,8 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * CORE-EXTENSION-TRUST S2 — provider registration authority, invocation
- * authority, lifecycle, limits and fail-closed behaviour (brief §3.1/§3.2,
+ * Provider registration authority, invocation
+ * authority, lifecycle, limits and fail-closed behaviour (
  * matrix T10/T11/T12/T16/T21).
  */
 final class TrustedComponentRegistryTest extends TestCase
@@ -80,7 +80,7 @@ final class TrustedComponentRegistryTest extends TestCase
 
     public function test_spoof_inactive_owner_and_unowned_provider_are_rejected(): void
     {
-        app('cms.extension')->deactivatePlugin('s2-alpha');
+        app('cms.extension')->deactivatePlugin('s2-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertFalse($this->pluginCode('s2-alpha')->register($this->provider('s2-alpha', 'form')));
 
@@ -170,7 +170,7 @@ final class TrustedComponentRegistryTest extends TestCase
         $this->assertSame(TrustedSlotVault::FALLBACK, $code->invoke('s2-alpha/missing'));
         $this->assertSame(TrustedSlotVault::FALLBACK, $code->invoke('not an id'));
 
-        app('cms.extension')->deactivatePlugin('s2-alpha');
+        app('cms.extension')->deactivatePlugin('s2-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertSame(TrustedSlotVault::FALLBACK, $this->pluginCode('s2-beta')->invoke('s2-alpha/form'));
         $this->assertSame([], $alpha->calls);

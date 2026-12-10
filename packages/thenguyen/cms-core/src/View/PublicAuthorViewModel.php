@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\View;
 
 /**
- * Public author introduction (CORE-BLOG-1). Immutable, privacy-safe projection
+ * Public author introduction. Immutable, privacy-safe projection
  * of the content author. It carries ONLY fields safe for anonymous public
  * display: a display name, an optional avatar ViewModel, an optional public
  * biography, and an optional public profile URL (populated only when a verified

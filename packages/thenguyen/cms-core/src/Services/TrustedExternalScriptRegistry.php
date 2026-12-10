@@ -13,7 +13,7 @@ use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptManifestParser;
 use Throwable;
 
 /**
- * Trusted External Script Registry (CORE-EXTENSION-TRUST S1, `cms.trusted_scripts`).
+ * Trusted External Script Registry (`cms.trusted_scripts`).
  *
  * Lets an ACTIVE plugin load a reviewed third-party script (e.g. a CAPTCHA
  * widget) on the requests that need it, without widening any global host

@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Upgrade;
 use RuntimeException;
 
 /**
- * Durable upgrade state persistence (CORE-UPGRADE-1, §4/§5/§44/§45).
+ * Durable upgrade state persistence.
  *
  * Persists one JSON record per upgrade attempt under a protected storage root
  * (NOT the PHP session, NOT public/) so a state survives ordinary browser
@@ -23,7 +23,7 @@ use RuntimeException;
  * only reads/writes and appends history, delegating every transition to the
  * state machine so idempotency has one definition.
  *
- * Durability (CORE-UPGRADE-DISK-QUOTA-P0-R1): each record carries a monotonic
+ * Durability: each record carries a monotonic
  * `generation` and an `integrity` SHA-256 over its canonical JSON. A write goes
  * to a verified temp file ({@see DurableFile}); the current `state.json` is then
  * renamed to `state.prev.json` and the temp file renamed into place, so a failed

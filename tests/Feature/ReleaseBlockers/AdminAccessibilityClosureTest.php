@@ -22,16 +22,16 @@ use TheNguyen\CMS\Filament\Admin\Resources\ProfileFieldResource\Pages\ListProfil
 use TheNguyen\CMS\Models\Menu;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1-CLOSURE — Core-side mitigations for vendor-rendered accessibility findings
- * (brief §4, §5). No vendor file is edited: Core only chooses its own column options, its own link
+ * Core-side mitigations for vendor-rendered accessibility findings.
+ * No vendor file is edited: Core only chooses its own column options, its own link
  * class and one scoped stylesheet emitted through Filament's public HEAD_END render hook.
  *
- * A6 (WCAG 2.4.4 / 4.1.2): an icon-only boolean cell of a clickable row is rendered by Filament as an
+ * WCAG 2.4.4 / 4.1.2: an icon-only boolean cell of a clickable row is rendered by Filament as an
  *     <a> with no accessible name. Core disables the row link on those cells (the row stays reachable
  *     through its named cells); the empty "Published at" of a draft gets a text placeholder.
- * A11 (WCAG 2.4.3 / 2.4.7): below Filament's lg breakpoint, the closed off-canvas sidebar is moved off
+ * WCAG 2.4.3 / 2.4.7: below Filament's lg breakpoint, the closed off-canvas sidebar is moved off
  *     screen but stays in the Tab order. Core hides it from the Tab order only while it is closed.
- * A5 (WCAG 1.4.3): Core's own text links used Amber-600 (3.2:1). They now use a Core link class with
+ * WCAG 1.4.3: Core's own text links used Amber-600 (3.2:1). They now use a Core link class with
  *     an AA shade and an underline.
  */
 final class AdminAccessibilityClosureTest extends TestCase
@@ -43,7 +43,7 @@ final class AdminAccessibilityClosureTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

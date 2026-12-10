@@ -29,7 +29,7 @@ use TheNguyen\CMS\View\PublicAuthorViewModel;
 use TheNguyen\CMS\View\TaxonomyLinkViewModel;
 
 /**
- * CORE-BLOG-1 — certification of the secure post-detail presentation contracts
+ * Certification of the secure post-detail presentation contracts
  * through the real pipeline. Seeds published posts/categories/tags/author via the
  * DemoImporter (so URLs resolve exactly like production) plus one directly-created
  * DRAFT to prove visibility exclusion.
@@ -59,7 +59,7 @@ final class PostDetailPresentationContractTest extends TestCase
         app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => false, 'is_active' => true, 'sort_order' => 2]);
         $this->makeThemeWithDemo($this->slug);
         $this->superAdmin();
-        app(ThemeManager::class)->activate($this->slug);
+        app(ThemeManager::class)->activate($this->slug, actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.demo_importer')->import($this->package());
         $this->createDraftNewsPost();
     }
@@ -343,7 +343,7 @@ final class PostDetailPresentationContractTest extends TestCase
         File::put($dir.'/views/pages/page.blade.php', 'PAGE|{{ $title }}');
         File::put($dir.'/views/archives/index.blade.php', 'ARCHIVE|{{ $title }}');
 
-        // Single-post view consumes ONLY the safe CORE-BLOG-1 contracts — no model,
+        // Single-post view consumes ONLY the safe contracts — no model,
         // no query. Emits markers the test asserts.
         File::put($dir.'/views/posts/post.blade.php', implode('', [
             'POST',

@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Admin session continuation (CORE-H-Z1-REMEDIATION-R3, ER-9, WCAG 2.2.1). Called by the Core
+ * Admin session continuation (WCAG 2.2.1). Called by the Core
  * session-timeout script only when the user asks for it: "Stay signed in" before the idle limit, or
  * "Continue" after signing in again in another tab. It is a Filament authenticated route, so it
  * inherits the admin panel's auth middleware; an expired or signed-out session gets 401 and no token.

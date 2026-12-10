@@ -1,4 +1,4 @@
-{{-- Core override of filament::components.section.index (Filament v5.6.6), CORE-ADMIN-A11Y-R2 A7/A8: the collapse button gets a name and carries aria-expanded; the content div no longer does. --}}
+{{-- Core override of filament::components.section.index (Filament v5.6.6): the collapse button gets a name and carries aria-expanded; the content div no longer does. --}}
 @php
     use Filament\Support\Enums\Alignment;
     use Filament\Support\Enums\IconSize;

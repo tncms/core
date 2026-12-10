@@ -19,7 +19,7 @@ use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 use Throwable;
 
 /**
- * Trusted interactive components (CORE-EXTENSION-TRUST S2, ADR D-C, D-6/D-7/D-9/D-10).
+ * Trusted interactive components.
  *
  * REGISTRATION authority (boot time, app lifetime):
  *   - the owner is derived from the provider's class file by the shared

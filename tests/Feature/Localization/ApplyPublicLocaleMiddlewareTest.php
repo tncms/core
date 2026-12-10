@@ -13,7 +13,7 @@ use TheNguyen\CMS\Http\Middleware\ApplyPublicLocale;
 use Tests\TestCase;
 
 /**
- * CORE-L10N A1 — the Core locale-apply middleware ("cms.locale").
+ * The Core locale-apply middleware ("cms.locale").
  *
  * Proves Core owns a single, reusable locale runtime any route group (core or
  * plugin) can attach: it establishes the request's public locale from the ACTIVE

@@ -13,7 +13,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — diagnostics and cache maintenance: explicit
+ * Diagnostics and cache maintenance: explicit
  * permissions, bounded work, sitemap-only invalidation, honest reporting.
  */
 final class SitemapAdminMaintenanceTest extends TestCase

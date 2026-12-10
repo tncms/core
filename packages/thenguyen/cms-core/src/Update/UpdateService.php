@@ -8,7 +8,7 @@ use TheNguyen\CMS\Support\CmsInfo;
 use TheNguyen\CMS\Upgrade\UpgradeManager;
 
 /**
- * Remote update facade (`cms.update`) (CORE-UPGRADE-2).
+ * Remote update facade (`cms.update`).
  *
  * The single application-facing entry point that composes the update layer from
  * operator configuration (feed URL, channel, enabled flag) and the version
@@ -17,7 +17,7 @@ use TheNguyen\CMS\Upgrade\UpgradeManager;
  *   - discovery ({@see check()}) — read-only, safe for an admin page;
  *   - preparation ({@see prepare()}) — secure download + verification, producing
  *     the single {@see VerifiedUpdatePackage}; and
- *   - handoff ({@see handOff()}) — entry into the CORE-UPGRADE-1 engine.
+ *   - handoff ({@see handOff()}) — entry into the upgrade engine.
  *
  * The admin surface calls only {@see check()}. `prepare()`/`handOff()` are
  * deliberately NOT wired to any route in this phase — there is no one-click
@@ -132,7 +132,7 @@ final class UpdateService
     }
 
     /**
-     * Hand a verified package to the CORE-UPGRADE-1 engine. Requires the live
+     * Hand a verified package to the upgrade engine. Requires the live
      * `cms.upgrade` authority.
      *
      * @return array{id:string, verify:array<string,mixed>}

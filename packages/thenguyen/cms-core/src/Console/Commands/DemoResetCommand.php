@@ -40,6 +40,6 @@ class DemoResetCommand extends AbstractDemoCommand
             return self::FAILURE;
         }
 
-        return $this->render($importer->reset($package));
+        return $this->render($importer->reset($package, $this->auditActor()));
     }
 }

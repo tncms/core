@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 use TheNguyen\CMS\Services\SettingsManager;
 
 /**
- * CORE-OPTIMIZE-3 §18.1/§18.2 — runtime response-optimization policy defaults and
+ * Runtime response-optimization policy defaults and
  * durable settings persistence. Defaults must be conservative (OFF, TTL 0) and
  * the TTL must be clamped so a bad stored value can never produce a negative or
  * unbounded browser cache lifetime.

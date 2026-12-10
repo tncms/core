@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Seo;
 use Illuminate\Http\Request;
 
 /**
- * The canonical host authority for Core's public pages and SEO endpoints
- * (CORE-SEO-RELEASE-HARDENING-R1, H1).
+ * The canonical host authority for Core's public pages and SEO endpoints.
+ *
  *
  * The configured APP_URL origin (scheme, host, port) is the site's canonical
  * authority. A request whose host is that host keeps its own root, so scheme

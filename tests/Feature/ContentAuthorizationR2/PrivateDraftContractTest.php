@@ -16,7 +16,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 
 /**
- * CORE-CONTENT-AUTHORIZATION-R2 Gate B — `ContentActionContext::privateDraft()`.
+ * `ContentActionContext::privateDraft()`.
  *
  * Valid only for `edit` / `edit_translation`; it skips exactly one rule (published
  * content needs publish) and nothing else; it never authorizes a Core write.

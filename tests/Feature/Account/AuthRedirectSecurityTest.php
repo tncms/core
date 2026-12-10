@@ -10,7 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — the post-sign-in intended destination
+ * The post-sign-in intended destination
  * (FrontendIntendedUrl) only ever leads back into this site, never to an auth page,
  * and is consumed once.
  */

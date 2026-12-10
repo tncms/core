@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\LocalizedContentUrlService;
 use Tests\TestCase;
 
 /**
- * CORE-FREEZE-4 (WORK D/E/F/J) — the localized SEO runtime.
+ * The localized SEO runtime.
  *
  * SEO is a pure CONSUMER of the frozen Localization Platform. These tests prove:
  *   - canonical is locale-correct and query-free (no ?locale=) — WORK E;

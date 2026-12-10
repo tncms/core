@@ -52,8 +52,8 @@ class RedirectDefaultLocalePrefix
 
         // Segments are DECODED: percent-encode backslashes, control characters and
         // "%" so "/vi/%5Cevil.com" or "/vi/%09/evil.com" can never become a browser
-        // protocol-relative (off-site) Location. Other characters stay byte-identical
-        // (CORE-PLATFORM-SEAMS-R2 security HIGH-1).
+        // protocol-relative (off-site) Location. Other characters stay byte-identical.
+        //
         $canonical = '/'.implode('/', array_map(
             static fn (string $segment): string => (string) preg_replace_callback(
                 '/[\\\\%\x00-\x1F\x7F]/',
@@ -68,7 +68,7 @@ class RedirectDefaultLocalePrefix
             $canonical .= '?'.$query;
         }
 
-        // CORE-PLATFORM-SEAMS-R2: a default-locale base spelled with its dictionary
+        // A default-locale base spelled with its dictionary
         // projection (/vi/tim-kiem) goes straight to the canonical key path (/search)
         // in one hop, instead of to an unrouted /tim-kiem.
         $canonical = app(\TheNguyen\CMS\Localization\DefaultLocaleCanonicalPath::class)

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Content\Extension;
 
 /**
- * Owner indexability for {@see ContentSeoProvider} implementations
- * (CORE-SITEMAP-R1, unified in CORE-37).
+ * Owner indexability for {@see ContentSeoProvider} implementations.
+ *
  *
  * The single owner answer to "may this content be indexed?". Core calls it
  * once per sitemap chunk with the ids of the owner's content in that chunk —

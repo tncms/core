@@ -22,7 +22,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * Fixtures for CORE-CONTENT-ACTION-AUTHORIZATION-R1: the public decision API
+ * Fixtures for the content action authorization tests: the public decision API
  * and the real Core Admin write authority it must match.
  */
 trait ActionFixtures

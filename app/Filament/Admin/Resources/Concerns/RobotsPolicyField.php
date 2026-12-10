@@ -9,7 +9,7 @@ use TheNguyen\CMS\Seo\ResourceRobotsPolicy;
 
 /**
  * The per-item "Search engine indexing" control shared by the Post, Page,
- * Category and Tag SEO sections (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1). Empty =
+ * Category and Tag SEO sections. Empty =
  * inherit the site policy. The Select only offers the restriction values, and
  * the Core manager re-validates every write.
  */

@@ -26,7 +26,7 @@ final class FrontendMediaException extends RuntimeException
 
     public const UPLOAD_FAILED = 'media_upload_failed';
 
-    /** CORE-P12-1: unknown, deleted and foreign ids are indistinguishable. */
+    /** Unknown, deleted and foreign ids are indistinguishable. */
     public const NOT_FOUND = 'media_not_found';
 
     public const IN_USE = 'media_in_use';

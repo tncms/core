@@ -12,20 +12,20 @@ use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 use Throwable;
 
 /**
- * The sitemap index and its chunked children (CORE-SITEMAP-R1), bound as
+ * The sitemap index and its chunked children, bound as
  * `cms.sitemap`.
  *
  * Each provider has a cached manifest of keyset chunk boundaries; children
  * are rendered live from bounded provider queries, so visibility is always
  * evaluated at serve time. Manifests are keyed by provider version and the
  * context fingerprint and rebuilt by one request at a time (stale served
- * meanwhile). See docs/core-sitemap/CORE-SITEMAP-R1-ADR.md.
+ * meanwhile).
  */
 final class SitemapManager
 {
     private const SCHEMA = 2;
 
-    /** Owner decision (CORE-37): 2,000 URLs per child unless configured. */
+    /** 2,000 URLs per child unless configured. */
     public const DEFAULT_CHUNK = 2000;
 
     /** Floor: smaller chunks multiply boundary queries and children without benefit. */
@@ -54,7 +54,7 @@ final class SitemapManager
     /**
      * False when the site as a whole is not indexable (the SeoManager policy
      * every page uses) or the operator switched the sitemap off
-     * (CORE-SITEMAP-ADMIN-R1): index and children answer 404, robots.txt
+     * — index and children answer 404, robots.txt
      * omits them. Switching it off never makes a page noindex.
      */
     public function enabled(): bool
@@ -100,7 +100,7 @@ final class SitemapManager
 
     /**
      * Providers that feed the index: Core first, then active plugins by slug,
-     * minus those an operator excluded (CORE-SITEMAP-ADMIN-R1).
+     * minus those an operator excluded.
      *
      * @return array<string, SitemapProvider> provider id => provider
      */
@@ -275,7 +275,7 @@ final class SitemapManager
     }
 
     /**
-     * @internal Core admin (CORE-SITEMAP-ADMIN-R1): drop the cached manifests
+     * @internal Core admin: drop the cached manifests
      * of the given provider ids. Only `cms.sitemap.version.*` keys change;
      * last-good manifests stay, so a rebuild never serves an empty index.
      *
@@ -337,7 +337,7 @@ final class SitemapManager
     }
 
     /**
-     * Last recorded manifest outcome of one provider (CORE-SITEMAP-ADMIN-R1):
+     * Last recorded manifest outcome of one provider:
      * `built_at`, `children`, `degraded`, `failed_at`, `error` (exception
      * class short name only, never a message).
      *

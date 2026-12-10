@@ -14,7 +14,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-SITEMAP-S02: a category or tag archive is listed in a locale only when
+ * A category or tag archive is listed in a locale only when
  * at least one post in it is itself sitemap-eligible in that locale (published,
  * not soft-deleted, discoverable, exact-locale slug). Eligibility is computed
  * live in SQL, never from stored counters.
@@ -82,7 +82,7 @@ final class SitemapTermEligibilityTest extends TestCase
         $this->smTermPost('Nhap', 'draft', [$draft->id]);
         $this->smTermPost('Rieng', 'private', [$private->id]);
         $this->smTermPost('Cho', 'pending', [$pending->id]);
-        // CORE-PUBLISH-1: a published post with a future date is scheduled; it is
+        // A published post with a future date is scheduled; it is
         // not public (404) until then, so an archive holding only it is not listed.
         $this->smTermPost('Hen gio', 'published', [$future->id], false, ['published_at' => now()->addDays(30)]);
         $this->smTermPost('Cong', 'published', [$public->id]);

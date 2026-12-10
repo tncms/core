@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization\Contracts;
 use TheNguyen\CMS\Localization\LocaleMetadata;
 
 /**
- * CORE-L10N.1B — the single read-only view of TN CMS's global multilingual configuration.
+ * The single read-only view of TN CMS's global multilingual configuration.
  *
  * Every global localization decision is sourced HERE, and this contract is backed exclusively
  * by the existing Core Language authority ({@see \TheNguyen\CMS\Services\LanguageManager} +

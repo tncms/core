@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Read-only sitemap diagnostics (CORE-SITEMAP-ADMIN-R1), bound as
+ * Read-only sitemap diagnostics, bound as
  * `cms.sitemap_diagnostics`.
  *
  * Everything runs in-process through the same services that serve the

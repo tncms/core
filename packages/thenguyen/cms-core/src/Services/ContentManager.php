@@ -30,7 +30,7 @@ use TheNguyen\CMS\Support\Html\HtmlSanitizationFailed;
  * The Core write authority for content rows, their translations, slugs and
  * term assignments.
  *
- * Every write (CORE-STRUCTURED-CONTENT-AUTHORITY-R1):
+ * Every write:
  *   1. runs in one transaction and locks the content row (then its translation
  *      rows, by locale) — lock order: cms_contents → cms_content_translations →
  *      extension rows → pb_layouts;
@@ -178,7 +178,7 @@ class ContentManager
     }
 
     /**
-     * Change ONLY a content item's publication status (CORE-CONTENT-ADMIN-UX-1).
+     * Change ONLY a content item's publication status.
      *
      * The narrow, single-record status-transition authority reused by the admin
      * bulk "Change status" action so that a status change never rewrites the
@@ -397,7 +397,7 @@ class ContentManager
     }
 
     /**
-     * Operator transfer (CORE-UNIFIED-OWNERSHIP-R1): compare-and-set from the
+     * Operator transfer: compare-and-set from the
      * owner the operator expects ($expectedOwner, null = Core content) to
      * $newOwner (null = hand back to Core), under the row lock, revision
      * checked, audited. Authorised by {@see ContentWriteContext::operator()}
@@ -774,7 +774,7 @@ class ContentManager
             'type' => $data['type'] ?? ($current->type ?? 'page'),
             'status' => $status,
             // A new item defaults to its creating actor as author, so ownership
-            // rules recognise the creator (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+            // rules recognise the creator.
             'author_id' => $data['author_id'] ?? ($current->author_id ?? ($isNew ? $actorId : null)),
             'parent_id' => $data['parent_id'] ?? ($current->parent_id ?? null),
             'template' => $data['template'] ?? ($current->template ?? null),
@@ -790,7 +790,7 @@ class ContentManager
             // so an update that omits it preserves the stored value.
             'show_page_title' => (bool) ($data['show_page_title'] ?? ($current->show_page_title ?? true)),
             'published_at' => $publishedAt,
-            // Per-item robots restriction (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1):
+            // Per-item robots restriction:
             // validated here, the single write authority; an explicit null resets
             // to "inherit", an update that omits the key keeps the stored value.
             'seo_robots' => array_key_exists('seo_robots', $data)
@@ -877,7 +877,7 @@ class ContentManager
 
     /**
      * Sanitize a body for storage. A sanitizer failure refuses the whole write (the transaction rolls back) instead
-     * of persisting an empty body over valid content (CORE-POST40-MAINTENANCE-P0-R1).
+     * of persisting an empty body over valid content.
      */
     private function sanitizeBody(string $raw, Content $content): string
     {

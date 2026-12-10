@@ -13,17 +13,17 @@ use TheNguyen\CMS\Support\CmsInfo;
 
 // SEO infrastructure endpoints. Registered before the frontend catch-all
 // (web.php loads before frontend.php) so they are not swallowed by /{slug}.
-// CORE-SEO-RELEASE-HARDENING-R1 (H1): absolute URLs use the canonical host authority.
+// Absolute URLs use the canonical host authority.
 Route::get('/robots.txt', [SeoController::class, 'robots'])->middleware(ApplyCanonicalHost::class)->name('cms.robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->middleware(ApplyCanonicalHost::class)->name('cms.sitemap');
-// CORE-SITEMAP-R1: /sitemap.xml is an index of these children; names are
+// /sitemap.xml is an index of these children; names are
 // looked up in the current manifest, never parsed into queries.
 Route::get('/sitemaps/{name}.xml', [SeoController::class, 'sitemapChunk'])
     ->where('name', '[a-z0-9][a-z0-9_-]{0,190}')
     ->middleware(ApplyCanonicalHost::class)
     ->name('cms.sitemap.chunk');
 
-// CORE-L10N A2 — the ONE canonical public locale-switch endpoint. The active
+// The ONE canonical public locale-switch endpoint. The active
 // SessionLocalizationStrategy already targets this route name. "web" gives it
 // session + CSRF; the runtime persists the preference and safe-redirects back.
 Route::middleware('web')
@@ -253,7 +253,7 @@ Route::get('/cms-health', static function (): JsonResponse {
         $robotsReady = false;
     }
 
-    // CORE-SITEMAP-S01: stored bases/slugs claiming a Core SEO path (count only).
+    // Stored bases/slugs claiming a Core SEO path (count only).
     try {
         $sitemapReservedCollisions = $settingsLoaded ? count(app('cms.permalink')->reservedCollisions()) : null;
     } catch (\Throwable) {
@@ -505,7 +505,7 @@ Route::get('/cms-health', static function (): JsonResponse {
         $settingsHotPathOptimized = false;
     }
 
-    // Frontend runtime optimization (CORE-OPTIMIZE-3). Path-, credential-, token-
+    // Frontend runtime optimization. Path-, credential-, token-
     // and driver-free public subset (booleans, a bounded TTL, status strings).
     $runtimeOptimization = [
         'response_optimization' => false,
@@ -781,7 +781,7 @@ Route::get('/cms-health', static function (): JsonResponse {
         $assetRegistryHealth['asset_registry_ready'] = false;
     }
 
-    // Trusted external scripts (CORE-EXTENSION-TRUST S1) — COUNTS only. Never
+    // Trusted external scripts — COUNTS only. Never
     // exposes owners, keys, URLs or fingerprints. Never throws.
     $trustedScriptsHealth = [
         'trusted_scripts_ready' => false,
@@ -954,7 +954,7 @@ Route::get('/cms-health', static function (): JsonResponse {
         'public_cache_version' => $publicCache['version'],
         'settings_hot_path_optimized' => $settingsHotPathOptimized,
 
-        // Frontend runtime optimization (CORE-OPTIMIZE-3) — booleans / bounded
+        // Frontend runtime optimization — booleans / bounded
         // TTL / status only; no driver, path, credential, token or package location.
         'response_optimization' => $runtimeOptimization['response_optimization'],
         'response_public_html_ttl' => $runtimeOptimization['response_public_html_ttl'],
@@ -1015,7 +1015,7 @@ Route::get('/cms-health', static function (): JsonResponse {
         // Asset Registry (v1.0.0-beta.7.1.13.1) — readiness + counts only.
         ...$assetRegistryHealth,
 
-        // Trusted external scripts (CORE-EXTENSION-TRUST S1) — counts only.
+        // Trusted external scripts — counts only.
         ...$trustedScriptsHealth,
 
         // Theme Custom CSS (v1.0.0-beta.7.1.13.4) — enabled flag + sizes only.

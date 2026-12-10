@@ -11,8 +11,8 @@ use TheNguyen\CMS\Models\UserProfileField;
 use TheNguyen\CMS\Models\UserProfileValue;
 
 /**
- * Public profile read API for content renderers (CORE-EXTENSION-TRUST S3,
- * binding `cms.public_profile`; contract: docs/core-extension-trust/S3-API-CONTRACT.md).
+ * Public profile read API for content renderers
+ * (binding `cms.public_profile`).
  *
  * The audience is ALWAYS public: there is no viewer parameter, and the result
  * never depends on the authenticated user, preview state or request input, so

@@ -17,7 +17,7 @@ use TheNguyen\CMS\Security\UntrustedOriginException;
 use TheNguyen\CMS\Seo\CanonicalHost;
 
 /**
- * CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1 — the TrustedOrigin contract: strict APP_URL
+ * The TrustedOrigin contract: strict APP_URL
  * validation, a re-rooted generator that never mutates the shared one, the same
  * origin as the SEO canonical authority for a valid APP_URL, request-independent
  * links in worker/CLI context, and trace-free, value-free configuration errors.

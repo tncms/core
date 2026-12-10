@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * CORE-FRONTEND-1 — themed frontend error pages, end-to-end.
+ * Themed frontend error pages, end-to-end.
  *
  * Drives real HTTP requests through the FrontendErrorResponder render callback
  * registered in bootstrap/app.php. Proves the hard 404 status invariant, themed

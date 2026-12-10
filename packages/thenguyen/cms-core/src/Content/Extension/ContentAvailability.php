@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Content\Extension;
 
 /**
- * The owner's persisted availability state for a managed content item
- * (CORE-CONTENT-EXT-R1). Core maps it to an HTTP status; owners never choose
+ * The owner's persisted availability state for a managed content item.
+ * Core maps it to an HTTP status; owners never choose
  * status codes or headers.
  */
 enum ContentAvailability: string

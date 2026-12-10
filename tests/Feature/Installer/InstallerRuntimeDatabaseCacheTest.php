@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\InstallerManager;
 
 /**
- * CORE-40-INSTALLER-INPUT-CLOSURE-R1 (A-INST-1): on a fresh host without .env the web installer boots with the
+ * On a fresh host without .env the web installer boots with the
  * framework defaults — default DB connection `sqlite` (database/database.sqlite, which a shipped package does
  * not contain) and `CACHE_STORE=database`. Boot-time `RateLimiter::for()` (frontend auth + media limiters)
  * resolves the limiter, which resolves and memoizes the database cache store bound to that pre-install

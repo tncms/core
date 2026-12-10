@@ -1,0 +1,16 @@
+{
+    "format": "tncms.trust.signed-attestation/v1",
+    "request_sha256": "7c20483354f25719fc387b0f3bba17106babed753980212a7e2d9409e85e4334",
+    "attestation": {
+        "schema": "tncms.tum.package-attestation/v1",
+        "type": "theme",
+        "slug": "tn-sample-theme",
+        "version": "1.0.0",
+        "package_type": "theme",
+        "sha256": "d8cefbe119d508d08113891a61b4e364d1bb7cfb4657a078c27c2be469d87495",
+        "size": 400,
+        "key_id": "ed25519:6d0ead3d2674a9c179f4948d0de95a7c82d9d415f03771308cef12de617fbd05",
+        "certified_at": "2026-11-18T02:04:44Z"
+    },
+    "signature": "vgjasgosQcaurywcfs61i3c7zrK/H7PMBM8IHU8kUEp43tyyCBn5G9iYFOlgslcjBNKK+btllKY2EFzzJj+2Cg=="
+}

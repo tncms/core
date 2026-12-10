@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Canonical Core-release ownership logic (CORE-UPGRADE-1).
+ * Canonical Core-release ownership logic.
  *
  * The ownership MODEL (which roots are Core-owned) is data, authored once in
  * tools/distribution/manifest.php under 'core_ownership' and embedded verbatim

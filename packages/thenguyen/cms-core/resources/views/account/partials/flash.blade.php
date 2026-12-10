@@ -1,4 +1,4 @@
-{{-- Account flash + error summary (CORE-40-ACCOUNT-SHELL-LOCALE-R1). --}}
+{{-- Account flash + error summary. --}}
 @if (session('status'))
     <div class="tn-alert tn-alert-status" role="status">{{ session('status') }}</div>
 @endif

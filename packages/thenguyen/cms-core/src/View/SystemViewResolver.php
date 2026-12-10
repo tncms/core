@@ -10,8 +10,8 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * The ONE Core-owned frontend system-page view resolver
- * (CORE-FRONTEND-SYSTEM-VIEW-RESOLVER-1).
+ * The ONE Core-owned frontend system-page view resolver.
+ *
  *
  * Frontend "system pages" are the Core-owned screens that are NOT content
  * (login, register, forgot/reset password, the account dashboard and its
@@ -76,7 +76,7 @@ final class SystemViewResolver
     ];
 
     /**
-     * The account shell (CORE-40-ACCOUNT-SHELL-LOCALE-R1): [theme layout, Core shell].
+     * The account shell: [theme layout, Core shell].
      *
      * Every account page — Core's and any plugin's — extends the stable target
      * `cms::account.layout`, which extends {@see accountLayout()}: the active

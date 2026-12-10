@@ -114,7 +114,7 @@ class DemoTagImporter
                     }
                 }
             } catch (\Throwable $e) {
-                $warnings[] = "tag '{$key}' could not be imported: ".$e->getMessage();
+                $warnings[] = DemoImporter::failureWarning("tag '{$key}' could not be imported", $e);
 
                 continue;
             }

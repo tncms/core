@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Support\TrustedScripts;
 
 /**
  * One validated, normalised `trusted_scripts` entry from an active plugin's
- * plugin.json (CORE-EXTENSION-TRUST S1). Immutable.
+ * plugin.json. Immutable.
  *
  * The fingerprint is SHA-256 over a canonical JSON encoding of every
  * security-relevant field (owner, key, URL, position, attributes, deps, CSP

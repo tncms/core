@@ -13,7 +13,7 @@ use TheNguyen\CMS\Services\LocalePreferenceManager;
 use Tests\TestCase;
 
 /**
- * CORE-L10N A2 — the canonical locale transition runtime (cms.locale.switch).
+ * The canonical locale transition runtime (cms.locale.switch).
  *
  * Proves ONE transition authority: validate (reject inactive) → resolve a safe
  * redirect → persist through the ONE LocalePreferenceManager → refresh the

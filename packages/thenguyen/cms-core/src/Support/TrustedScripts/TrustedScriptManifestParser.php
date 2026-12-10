@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\TrustedScripts;
 
 /**
- * Parses the `trusted_scripts` block of a plugin.json (CORE-EXTENSION-TRUST S1).
+ * Parses the `trusted_scripts` block of a plugin.json.
  *
  * Strict schema, fail-closed:
  *  - Any duplicate JSON key anywhere in the manifest rejects ALL of the plugin's

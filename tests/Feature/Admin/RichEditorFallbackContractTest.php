@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin;
 use Tests\TestCase;
 
 /**
- * CORE-EDITOR-1B — Classic Editor writable-fallback contract.
+ * Classic Editor writable-fallback contract.
  *
  * When TinyMCE fails to load, the plain textarea is the live editor. It has
  * no wire:model, so before this fix nothing typed there ever reached Livewire

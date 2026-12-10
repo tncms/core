@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\View as ViewContract;
 use TheNguyen\CMS\Update\UpdateService;
 
 /**
- * Read-only remote update status (CORE-UPGRADE-2, §admin-scope).
+ * Read-only remote update status.
  *
  * A single authenticated Super-Admin page that reports the installed version,
  * the configured channel and — when a feed is configured and reachable — the

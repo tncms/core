@@ -136,7 +136,7 @@ final class ThemeActivationLifecycleTest extends TestCase
     public function test_standalone_switch_matrix_leaves_no_stale_authority(): void
     {
         foreach (['lc-a', 'lc-b', 'lc-def', 'lc-a'] as $slug) {
-            $this->assertTrue($this->themes()->activate($slug), "activate {$slug}");
+            $this->assertTrue($this->themes()->activate($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
             $this->assertSame($slug, $this->themes()->active()?->slug);
             $this->assertViewHints([$slug]);
             $this->assertFileExists(public_path('themes/'.$slug.'/css/main.css'));
@@ -155,7 +155,7 @@ final class ThemeActivationLifecycleTest extends TestCase
         $sequence = ['lc-parent', 'lc-child1', 'lc-b', 'lc-child2', 'lc-def', 'lc-parent', 'lc-child1'];
 
         foreach ($sequence as $slug) {
-            $this->assertTrue($this->themes()->activate($slug), "activate {$slug}");
+            $this->assertTrue($this->themes()->activate($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
             $this->assertSame($slug, $this->themes()->active()?->slug);
         }
 
@@ -167,7 +167,7 @@ final class ThemeActivationLifecycleTest extends TestCase
 
     public function test_child_activation_view_and_asset_authority_are_coherent(): void
     {
-        $this->assertTrue($this->themes()->activate('lc-child1'));
+        $this->assertTrue($this->themes()->activate('lc-child1', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->themes()->registerViews();
 
         // Blade authority: child overrides page, parent supplies master.
@@ -190,11 +190,11 @@ final class ThemeActivationLifecycleTest extends TestCase
      */
     public function test_activation_failure_preserves_previous_theme(string $badSlug): void
     {
-        $this->assertTrue($this->themes()->activate('lc-a'));
+        $this->assertTrue($this->themes()->activate('lc-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('lc-a', $this->themes()->active()?->slug);
 
         // The bad activation must fail and leave lc-a fully in authority.
-        $this->assertFalse($this->themes()->activate($badSlug), "activation of {$badSlug} must fail");
+        $this->assertFalse($this->themes()->activate($badSlug, actor: \Tests\Support\TrustedLifecycle::actor()), "activation of {$badSlug} must fail");
         $this->assertSame('lc-a', $this->themes()->active()?->slug);
 
         $this->assertViewHints(['lc-a']);
@@ -213,7 +213,7 @@ final class ThemeActivationLifecycleTest extends TestCase
 
     public function test_rendered_response_blade_and_assets_share_one_authority(): void
     {
-        $this->assertTrue($this->themes()->activate('lc-a'));
+        $this->assertTrue($this->themes()->activate('lc-a', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         // Reproduce a request boot's theme wiring: register the active theme's
         // view namespace and declarative assets (as the service provider does).
@@ -237,7 +237,7 @@ final class ThemeActivationLifecycleTest extends TestCase
 
     public function test_self_parent_and_missing_parent_activations_fail_closed(): void
     {
-        $this->assertTrue($this->themes()->activate('lc-a'));
+        $this->assertTrue($this->themes()->activate('lc-a', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         // Turn lc-child1 into a self-parent, and lc-child2 into a missing-parent.
         File::put(base_path('themes/lc-child1/theme.json'), json_encode([
@@ -248,8 +248,8 @@ final class ThemeActivationLifecycleTest extends TestCase
         ]));
         $this->themes()->flushRegistry();
 
-        $this->assertFalse($this->themes()->activate('lc-child1'));
-        $this->assertFalse($this->themes()->activate('lc-child2'));
+        $this->assertFalse($this->themes()->activate('lc-child1', actor: \Tests\Support\TrustedLifecycle::actor()));
+        $this->assertFalse($this->themes()->activate('lc-child2', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('lc-a', $this->themes()->active()?->slug);
     }
 }

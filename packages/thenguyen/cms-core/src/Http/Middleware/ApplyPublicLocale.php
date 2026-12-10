@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 use TheNguyen\CMS\Services\LocalePreferenceManager;
 
 /**
- * CORE-L10N A1 — the ONE Core locale-apply runtime.
+ * The ONE Core locale-apply runtime.
  *
  * Establishes the public locale for the current request so every reader
  * ({@see \TheNguyen\CMS\Localization\PublicLocaleContext}, SeoManager,
@@ -56,7 +56,7 @@ final class ApplyPublicLocale
 
         // Persist a reader's route-driven explicit choice; best-effort — a
         // preference write must never break the request. A Livewire update
-        // (this middleware is persistent, CORE-P12-4) only re-applies the page's
+        // (this middleware is persistent) only re-applies the page's
         // locale: a transport request is not a language choice.
         if ($explicit !== null && ! $request->hasHeader('X-Livewire')) {
             try {

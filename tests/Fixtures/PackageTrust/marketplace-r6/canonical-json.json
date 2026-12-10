@@ -1,0 +1,56 @@
+{
+    "rules": [
+        "Parse the JSON text into a generic tree (JsonNode / JsonElement); never round-trip through typed models.",
+        "Objects: keys sorted by ordinal UTF-8 byte order, at every depth. Arrays: keep order.",
+        "Serialise with no whitespace. Do not escape \"/\" or non-ASCII. Escape \\\" \\ and control characters (\\b \\f \\n \\r \\t, others as \\u00XX, lowercase hex). U+2028/U+2029 as \\u2028/\\u2029.",
+        "An empty JSON object received from the server is written by PHP as [] — the server never sends {} in signed payloads; canonicalise exactly what was received.",
+        "Signed payloads contain no floating-point numbers."
+    ],
+    "cases": [
+        {
+            "name": "keys sorted by ordinal (byte) order, uppercase before lowercase",
+            "json": "{\"b\":1,\"a\":2,\"B\":3,\"_\":4}",
+            "canonical": "{\"B\":3,\"_\":4,\"a\":2,\"b\":1}"
+        },
+        {
+            "name": "nested objects sorted at every level, arrays keep their order",
+            "json": "{\"z\":{\"y\":[3,1,2],\"x\":{\"d\":1,\"c\":2}},\"a\":[{\"k\":2,\"j\":1}]}",
+            "canonical": "{\"a\":[{\"j\":1,\"k\":2}],\"z\":{\"x\":{\"c\":2,\"d\":1},\"y\":[3,1,2]}}"
+        },
+        {
+            "name": "slash and non-ASCII are NOT escaped",
+            "json": "{\"url\":\"https://marketplace.tncms.org/apps/tn-local\",\"label\":\"Máy tính của tôi — văn phòng\"}",
+            "canonical": "{\"label\":\"Máy tính của tôi — văn phòng\",\"url\":\"https://marketplace.tncms.org/apps/tn-local\"}"
+        },
+        {
+            "name": "quote, backslash and control characters ARE escaped (\\n, \\t, \\u0001)",
+            "json": "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001\"}",
+            "canonical": "{\"s\":\"a\\\"b\\\\c\\nd\\te\\u0001\"}"
+        },
+        {
+            "name": "U+2028 / U+2029 stay escaped",
+            "json": "{\"s\":\"x\u2028y\u2029z\"}",
+            "canonical": "{\"s\":\"x\\u2028y\\u2029z\"}"
+        },
+        {
+            "name": "numeric-looking keys sort as strings (\"10\" < \"9\")",
+            "json": "{\"9\":\"nine\",\"10\":\"ten\",\"a\":\"a\"}",
+            "canonical": "{\"10\":\"ten\",\"9\":\"nine\",\"a\":\"a\"}"
+        },
+        {
+            "name": "null, booleans, integers, negative and large integers",
+            "json": "{\"n\":null,\"t\":true,\"f\":false,\"i\":0,\"neg\":-5,\"big\":9007199254740991}",
+            "canonical": "{\"big\":9007199254740991,\"f\":false,\"i\":0,\"n\":null,\"neg\":-5,\"t\":true}"
+        },
+        {
+            "name": "EMPTY entitlements are an empty ARRAY [] — keep it, never turn it into {}",
+            "json": "{\"entitlements\":[],\"license\":{\"expires_at\":null}}",
+            "canonical": "{\"entitlements\":[],\"license\":{\"expires_at\":null}}"
+        },
+        {
+            "name": "no whitespace anywhere",
+            "json": "{ \"a\" : [ 1 , 2 ] ,\n \"b\" : { } }",
+            "canonical": "{\"a\":[1,2],\"b\":[]}"
+        }
+    ]
+}

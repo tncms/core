@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\Concerns;
 
+use App\Filament\Admin\Components\PublicImageColumn;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
@@ -14,7 +15,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
-use Filament\Tables\Columns\ImageColumn;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use TheNguyen\CMS\ContentAuthority\ContentRevisionConflict;
@@ -25,8 +25,8 @@ use TheNguyen\CMS\ContentAuthority\ManagedContentEditUrl;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Shared content list affordances for PostResource and PageResource
- * (CORE-CONTENT-ADMIN-UX-1).
+ * Shared content list affordances for PostResource and PageResource.
+ *
  *
  * Both resources manage the same {@see Content} model (discriminated by `type`),
  * so the bulk "Change status" / "Delete selected" actions and the toggleable
@@ -75,7 +75,7 @@ trait HasContentBulkActions
     abstract protected static function contentPermissionPrefix(): string;
 
     // ---------------------------------------------------------------------
-    // Authority mirror (CORE-STRUCTURED-CONTENT-AUTHORITY-R1). UI only: the
+    // Authority mirror. UI only: the
     // ContentManager re-checks every rule on the locked row at write time.
     // ---------------------------------------------------------------------
 
@@ -430,9 +430,10 @@ trait HasContentBulkActions
      * per-user toggle). A graceful inline placeholder renders when a record has
      * no featured image.
      */
-    protected static function featuredImageColumn(): ImageColumn
+    protected static function featuredImageColumn(): PublicImageColumn
     {
-        return ImageColumn::make('featured_image')
+        // The stored value is already a public URL: never re-resolve it on a disk (MEDIA-THUMBNAIL-URL-H1).
+        return PublicImageColumn::make('featured_image')
             ->label(tn_trans('Image'))
             ->toggleable()
             ->checkFileExistence(false)
@@ -440,7 +441,7 @@ trait HasContentBulkActions
             ->width(40)
             ->defaultImageUrl(static fn (): string => static::featuredImagePlaceholder())
             // Filament renders extraImgAttributes values unescaped, so the
-            // author-controlled title must be escaped here (H-Z1-M2).
+            // author-controlled title must be escaped here.
             ->extraImgAttributes(static fn (Content $record): array => [
                 'style' => 'object-fit: cover; border-radius: 6px;',
                 'alt' => e($record->translatedTitle(editing_locale())),

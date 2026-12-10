@@ -17,7 +17,7 @@ use TheNguyen\CMS\Support\InstallResult;
 use ZipArchive;
 
 /**
- * CORE-PLUGIN-UPGRADE-ATOMIC-ROLLBACK-R1 — a failed install/overwrite can never destroy the previous
+ * A failed install/overwrite can never destroy the previous
  * extension directory or its owned public asset namespace.
  *
  * Every phase of the staged transaction is failure-injected through the container-bound
@@ -133,7 +133,7 @@ final class ExtensionInstallAtomicityTest extends TestCase
     public function test_active_plugin_overwrite_is_refused_before_mutation(): void
     {
         $this->assertTrue($this->install($this->v1())->success);
-        $this->assertTrue(app('cms.extension')->activatePlugin(self::SLUG));
+        $this->assertTrue(app('cms.extension')->activatePlugin(self::SLUG, actor: \Tests\Support\TrustedLifecycle::actor()));
         $before = $this->unitHashes();
 
         $result = $this->install($this->v2(), true);
@@ -276,7 +276,7 @@ final class ExtensionInstallAtomicityTest extends TestCase
 
         $this->assertArrayNotHasKey('atomplug', app('cms.extension')->plugins());
         $this->assertStringNotContainsString('tncms-txn', json_encode(app('cms.extension')->invalidPlugins()));
-        $this->assertFalse(app('cms.extension_installer')->deletePlugin('.tncms-txn')->success);
+        $this->assertFalse(app('cms.extension_installer')->deletePlugin('.tncms-txn', actor: \Tests\Support\TrustedLifecycle::actor())->success);
         $this->assertDirectoryExists($this->plugins.'/.tncms-txn/atomplug.abc/previous');
     }
 
@@ -318,7 +318,7 @@ final class ExtensionInstallAtomicityTest extends TestCase
     {
         foreach ([['atomplug/src/A.php', 'atomplug/src/a.php'], ['atomplug/src/x.php:stream'], ['atomplug/phar:x.php']] as $extra) {
             $zip = $this->rawZip(array_merge(['atomplug/plugin.json' => json_encode($this->manifest(['assets' => null]))], array_fill_keys($extra, 'x')));
-            $result = app('cms.extension_installer')->installPluginFromZip($zip, false);
+            $result = app('cms.extension_installer')->installPluginFromZip($zip, false, actor: \Tests\Support\TrustedLifecycle::actor());
             $this->assertFalse($result->success, implode(',', $extra));
             $this->assertMatchesRegularExpression('/invalid entry name|case-colliding/', $result->message);
         }
@@ -336,11 +336,11 @@ final class ExtensionInstallAtomicityTest extends TestCase
             'calm/theme.json' => json_encode(['name' => 'Calm', 'slug' => 'calm', 'version' => $v, 'author' => 'x']),
             'calm/views/layouts/master.blade.php' => 'master '.$v,
         ]);
-        $this->assertTrue(app('cms.extension_installer')->installThemeFromZip($theme('1.0.0'), false)->success);
+        $this->assertTrue(app('cms.extension_installer')->installThemeFromZip($theme('1.0.0'), false, actor: \Tests\Support\TrustedLifecycle::actor())->success);
         $before = $this->treeHash($themes.'/calm');
 
         $this->failOn('move', '#/themes/\.tncms-txn/calm\.[a-z0-9]+/candidate$#');
-        $result = app('cms.extension_installer')->installThemeFromZip($theme('2.0.0'), true);
+        $result = app('cms.extension_installer')->installThemeFromZip($theme('2.0.0'), true, actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->assertFalse($result->success);
         $this->assertSame($before, $this->treeHash($themes.'/calm'));
@@ -351,7 +351,7 @@ final class ExtensionInstallAtomicityTest extends TestCase
 
     private function install(string $zip, bool $overwrite = false): InstallResult
     {
-        return app('cms.extension_installer')->installPluginFromZip($zip, $overwrite);
+        return app('cms.extension_installer')->installPluginFromZip($zip, $overwrite, actor: \Tests\Support\TrustedLifecycle::actor());
     }
 
     private function useFilesystem(ExtensionInstallFilesystem $fs): void

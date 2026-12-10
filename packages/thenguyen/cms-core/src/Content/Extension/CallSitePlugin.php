@@ -8,7 +8,7 @@ use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 
 /**
  * Owner of the nearest plugin frame on the call stack — the same rule the
- * trusted script/component registries use (CORE-EXTENSION-TRUST S1/S2).
+ * trusted script/component registries use.
  *
  * Returns the active plugin slug, '' for a frame inside an inactive or
  * untrusted plugin directory, or false when no plugin frame exists (Core,

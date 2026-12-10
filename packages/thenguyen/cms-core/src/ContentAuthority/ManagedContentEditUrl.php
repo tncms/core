@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\ContentAuthority;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Record-aware editor redirect for extension-managed content
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * Record-aware editor redirect for extension-managed content.
+ *
  *
  * For content whose `managed_by` marker is set, Core asks the
  * `cms.content.edit_url` filter (value null, args: Content, context) where the

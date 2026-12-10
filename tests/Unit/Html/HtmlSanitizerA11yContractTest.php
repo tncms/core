@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Services\HtmlSanitizer;
 
 /**
- * CORE-HTML-SANITIZER-A11Y-R1 (revision 2) security and behaviour matrix.
+ * HTML sanitizer accessibility security and behaviour matrix.
  *
  * Valid cases assert the exact output. Hostile cases assert that the dangerous token is gone AND that the
  * surrounding safe content survives, so a fix that "passes" by deleting everything is caught.

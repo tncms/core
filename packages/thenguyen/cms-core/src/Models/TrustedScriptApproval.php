@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Administrator approval of one plugin's trusted external script declaration
- * (CORE-EXTENSION-TRUST S1). Written only by
+ * — written only by
  * {@see \TheNguyen\CMS\Services\TrustedScriptApprovalStore}.
  *
  * @property int $id

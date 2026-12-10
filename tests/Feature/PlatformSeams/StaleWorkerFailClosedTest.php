@@ -13,7 +13,7 @@ use TheNguyen\CMS\Support\CmsInfo;
 use TheNguyen\CMS\Support\PluginViewException;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 Gate D (Outcome B: long-running workers are not a
+ * (Long-running workers are not a
  * supported runtime). A worker whose in-memory state predates a deactivation
  * made elsewhere must still fail closed for the deactivated plugin's routes and
  * contract-rendered views, from the persisted (shared-cache) activation state.
@@ -52,7 +52,7 @@ final class StaleWorkerFailClosedTest extends TestCase
     private function deactivateElsewhere(string $slug): void
     {
         $active = array_values(array_diff(app('cms.extension')->activePluginSlugs(), [$slug]));
-        settings()->set('extensions.active_plugins', $active, 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', $active, 'array');
     }
 
     public function test_stale_worker_routes_answer_404_after_a_deactivation_elsewhere(): void

@@ -12,7 +12,7 @@ use TheNguyen\CMS\ContentAuthority\ContentAuthorityAudit;
 /**
  * Folds a development-only CONTENT-EXT `cms_content_ownership` table into
  * the single ownership authority `cms_contents.managed_by`
- * (CORE-UNIFIED-OWNERSHIP-R1).
+ *
  *
  * Never chooses a winner: any legacy row whose content is already managed by
  * a DIFFERENT plugin, whose content is missing, or whose values are invalid

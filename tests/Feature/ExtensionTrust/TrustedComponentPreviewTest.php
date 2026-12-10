@@ -15,8 +15,8 @@ use TheNguyen\CMS\Support\TrustedComponents\ReadOnlyRenderGuard;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * CORE-EXTENSION-TRUST S2 — signed preview renders components read-only with
- * no side effects (brief §3.4, matrix T15, acceptance S2-7).
+ * Signed preview renders components read-only with
+ * no side effects (matrix T15).
  */
 final class TrustedComponentPreviewTest extends TestCase
 {

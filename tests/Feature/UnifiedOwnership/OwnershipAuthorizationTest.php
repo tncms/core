@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gates D and E: creating owned content and
+ * Creating owned content and
  * adopting existing content are separate, hardened authorisations enforced
  * inside the Core service (not the UI).
  */
@@ -28,7 +28,7 @@ final class OwnershipAuthorizationTest extends TestCase
         $this->useAuthorityFixturePlugins();
     }
 
-    // ── Gate E: adoption ─────────────────────────────────────────────────────
+    // ── Adoption ─────────────────────────────────────────────────────────────
 
     public function test_an_authorised_adopter_adopts_with_audit_and_core_render_default(): void
     {
@@ -109,7 +109,7 @@ final class OwnershipAuthorizationTest extends TestCase
         $cases['plugin_without_guard'] = [$this->denial(fn () => $this->ownerCode('uo-noguard')->claim($loose, $loose->revision)), 'owner_inactive'];
 
         // deactivated plugin: its code can no longer mint an extension context
-        app('cms.extension')->deactivatePlugin('uo-beta');
+        app('cms.extension')->deactivatePlugin('uo-beta', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $cases['deactivated_plugin'] = [$this->denial(fn () => $other->claim($loose, $loose->revision)), 'logic'];
 
@@ -132,10 +132,11 @@ final class OwnershipAuthorizationTest extends TestCase
         }
 
         $this->assertFalse(app('cms.permission')->userHasExplicitGrant($this->superAdmin(), 'content.ownership.adopt'));
+        // A configured e-mail is no longer a super admin at all.
         config(['cms.super_admin_emails' => ['root@example.test']]);
         $root = \App\Models\User::factory()->create(['email' => 'root@example.test']);
-        $this->assertTrue(app('cms.permission')->isSuperAdmin($root));
-        $this->assertFalse(app('cms.permission')->userHasExplicitGrant($root, 'content.ownership.adopt'), 'configured super admins do not imply it either');
+        $this->assertFalse(app('cms.permission')->isSuperAdmin($root));
+        $this->assertFalse(app('cms.permission')->userHasExplicitGrant($root, 'content.ownership.adopt'), 'configured e-mails imply nothing');
     }
 
     public function test_operator_grant_procedure_enables_and_revokes_adoption(): void
@@ -156,7 +157,7 @@ final class OwnershipAuthorizationTest extends TestCase
         $this->assertFalse(app('cms.permission')->userHasExplicitGrant($editor, 'content.ownership.adopt'));
     }
 
-    // ── Gate D: creating owned content ──────────────────────────────────────
+    // ── Creating owned content ──────────────────────────────────────────────
 
     public function test_owned_creation_needs_a_signed_in_actor_with_create_and_publish_rights(): void
     {

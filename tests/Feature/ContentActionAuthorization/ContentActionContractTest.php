@@ -18,7 +18,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-CONTENT-ACTION-AUTHORIZATION-R1 — public contract shape, bounded reason
+ * Public contract shape, bounded reason
  * codes, fail-closed inputs and the HTTP 403 mapping.
  */
 final class ContentActionContractTest extends TestCase

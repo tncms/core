@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1, L-2 (WCAG 2.4.3 Focus Order): keep focus in a logical place
+    L-2 (WCAG 2.4.3 Focus Order): keep focus in a logical place
     after a button that calls a Livewire method on the same page (no dialog, no navigation, no save).
 
     Root cause (vendor, Filament 5.6.6): Filament buttons carry wire:loading.attr="disabled". While the
@@ -29,7 +29,7 @@
       - retries are bounded (animation frames for 2 s); any focus the user or the workflow places elsewhere
         wins and cancels the restore. A click that started no Livewire request within 1 s (e.g. a declined
         wire:confirm) is forgotten.
-    CORE-H-Z1-REMEDIATION-R3 (ER-3, WCAG 2.1.1 / 2.5.7 / 2.4.3): Core repeaters now offer Filament's Move up / Move
+    WCAG 2.1.1 / 2.5.7 / 2.4.3: Core repeaters now offer Filament's Move up / Move
     down buttons. They call mountAction('moveUp' | 'moveDown', {item: <key>}, ...) - excluded above as an action
     opener - yet open no dialog and leave focus on <body> like the calls above. Only that exact call shape on a button
     inside a Filament repeater or builder is treated as a same-page call. The item key is stable, so the moved item's
@@ -71,7 +71,7 @@
         return REPEATER_MOVE.test(call) && button.closest('.fi-fo-repeater, .fi-fo-builder') !== null;
     }
 
-    // The same item's other move button (ER-3).
+    // The same item's other move button.
     function otherMove(button, call) {
         if (! repeaterMove(button, call)) {
             return null;

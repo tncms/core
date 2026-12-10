@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The "Slug" column shared by the Post, Page, Category and Tag lists
- * (CORE-40-H-Z1-M5, WCAG 2.4.4 / 4.1.2).
+ * (WCAG 2.4.4 / 4.1.2).
  *
  * The list shows the slug in the content editing language. A row with no
  * translation in that language has no slug there. Filament wraps every cell in

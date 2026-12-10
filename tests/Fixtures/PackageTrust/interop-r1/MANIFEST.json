@@ -1,0 +1,62 @@
+{
+    "schema": "tncms.core.c3-interop-fixtures/v1",
+    "warning": "TEST ONLY. Public outputs of a throwaway TEST ceremony run with the Marketplace R6 tool; no secret exists anywhere.",
+    "packages": {
+        "tn-sample-1.0.0": {
+            "type": "plugin",
+            "slug": "tn-sample",
+            "version": "1.0.0",
+            "signer_role": "package",
+            "sha256": "d81e61668fb1f265932796b77b9f56708adcc7b52a8708918db6091e3b653c96",
+            "size": 370
+        },
+        "tn-sample-theme-1.0.0": {
+            "type": "theme",
+            "slug": "tn-sample-theme",
+            "version": "1.0.0",
+            "signer_role": "package",
+            "sha256": "d8cefbe119d508d08113891a61b4e364d1bb7cfb4657a078c27c2be469d87495",
+            "size": 400
+        },
+        "tncms-core-1.0.0-beta.7.1.99": {
+            "type": "core",
+            "slug": "tncms",
+            "version": "1.0.0-beta.7.1.99",
+            "signer_role": "core-package",
+            "sha256": "f2c4fb39de96c2fdceb468ad4da58ba77325b613b91364cf7e7e04adeb1e3463",
+            "size": 371
+        },
+        "acme-widget-2.0.0": {
+            "type": "plugin",
+            "slug": "acme-widget",
+            "version": "2.0.0",
+            "signer_role": "vendor",
+            "sha256": "95e9380b828f6247b3d23acc4220548d35e93dc9a634a1dc4c96221cb96ca914",
+            "size": 380
+        },
+        "tn-yanked-1.0.0": {
+            "type": "plugin",
+            "slug": "tn-yanked",
+            "version": "1.0.0",
+            "signer_role": "package",
+            "sha256": "b6e0b658d2c9acf8b5d6ef23da73d37308222f9200adbc9dfc82f1c839850199",
+            "size": 370
+        }
+    },
+    "issued_at": "2026-11-18T02:04:44Z",
+    "files": {
+        "bootstrap.json": "a944ea4e7769de21b6cc79fbfe4b4aeeffa4d503316b393f2961061c88ddff94",
+        "packages/acme-widget-2.0.0.attestation.json": "97bf21b2f1f2ec0ea2599122b24dd9027cb616f940138a53f49d8439b0b20de2",
+        "packages/acme-widget-2.0.0.zip": "95e9380b828f6247b3d23acc4220548d35e93dc9a634a1dc4c96221cb96ca914",
+        "packages/tn-sample-1.0.0.attestation.json": "a9bd0749be255cfc44422285f3a2497c12acac8a2ed3f25577fcaec6df4aa551",
+        "packages/tn-sample-1.0.0.zip": "d81e61668fb1f265932796b77b9f56708adcc7b52a8708918db6091e3b653c96",
+        "packages/tn-sample-theme-1.0.0.attestation.json": "a7c62ce92d4af54efa8df2438fec3b8b28d93500aecf17bea0e3dcae625e963b",
+        "packages/tn-sample-theme-1.0.0.zip": "d8cefbe119d508d08113891a61b4e364d1bb7cfb4657a078c27c2be469d87495",
+        "packages/tn-yanked-1.0.0.attestation.json": "115a8e4fdec418b09f08a6e64e519d421d5383cc79cc77a09e5d6104b0a8e241",
+        "packages/tn-yanked-1.0.0.zip": "b6e0b658d2c9acf8b5d6ef23da73d37308222f9200adbc9dfc82f1c839850199",
+        "packages/tncms-core-1.0.0-beta.7.1.99.attestation.json": "2cc57d38dc61a2d4de5d5fec1bb72babd7f7436ca1c63b2e668205620cbac9f1",
+        "packages/tncms-core-1.0.0-beta.7.1.99.zip": "f2c4fb39de96c2fdceb468ad4da58ba77325b613b91364cf7e7e04adeb1e3463",
+        "revocations-1.json": "658e8c941739606513df760ea9a7f5c87d77976f69a17b23ba052d45c3ebda0a",
+        "root-2.json": "6d11bc78f6a1fec8cec18dff00e571d678e582fb703bc332fb84e1a34bede7a1"
+    }
+}

@@ -10,7 +10,7 @@ use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Fails closed before a security link is mailed (CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1).
+ * Fails closed before a security link is mailed.
  *
  * Listens to NotificationSending, which Laravel dispatches for every channel
  * before a notification is delivered (also for queued notifications, on the

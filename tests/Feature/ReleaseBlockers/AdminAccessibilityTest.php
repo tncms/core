@@ -14,7 +14,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (H-Z1): Core-owned admin accessibility defects found by the real-Chrome audit
+ * Core-owned admin accessibility defects found by the real-Chrome audit
  * (axe + keyboard, doc 08). Structural pins on the shipped markup; the browser re-audit is the behavioural proof.
  */
 final class AdminAccessibilityTest extends TestCase

@@ -12,7 +12,7 @@ use TheNguyen\CMS\Update\UpdateCompatibilityChecker;
 use TheNguyen\CMS\Update\UpdateManifest;
 
 /**
- * CORE-UPGRADE-2 — compatibility certification (§compatibility).
+ * Compatibility certification.
  *
  * Screens a discovered release against the running environment before download:
  * downgrade, unsupported source version and unmet PHP requirement are refused; a

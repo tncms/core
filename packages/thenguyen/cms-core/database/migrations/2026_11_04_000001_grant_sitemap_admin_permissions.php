@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — data-only, additive, idempotent.
+ * Data-only, additive, idempotent.
  *
  * Existing sites receive the four XML sitemap permission rows, and every role
  * that can ALREADY manage site settings (`settings.manage`) receives them —

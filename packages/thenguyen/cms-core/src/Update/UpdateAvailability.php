@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Result of an update-discovery check (CORE-UPGRADE-2, §discovery).
+ * Result of an update-discovery check.
  *
  * Immutable snapshot describing whether a newer release exists on the site's
  * channel. `verificationState` is intentionally coarse at discovery time —

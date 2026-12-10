@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Services;
 use Throwable;
 
 /**
- * Canonical frontend/runtime optimization policy authority (CORE-OPTIMIZE-3).
+ * Canonical frontend/runtime optimization policy authority.
  *
  * Answers "how should Core shape public HTTP responses for the browser?" for the
  * response-optimization middleware and the runtime diagnostics surface — so those
@@ -32,7 +32,7 @@ class CmsOptimizationPolicy
     /**
      * Master toggle for Core-managed HTTP response header optimization. Default
      * OFF: when unset the middleware is a strict no-op and responses keep their
-     * pre-CORE-OPTIMIZE-3 headers (upgrade-safe).
+     * earlier headers (upgrade-safe).
      */
     public const RESPONSE_ENABLED_KEY = 'optimize.response.enabled';
 

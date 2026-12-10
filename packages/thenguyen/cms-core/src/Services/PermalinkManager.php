@@ -140,7 +140,7 @@ class PermalinkManager
     }
 
     /**
-     * Stored values that claim a Core SEO path (CORE-SITEMAP-S01): permalink
+     * Stored values that claim a Core SEO path: permalink
      * bases and public slugs created before the reservation existed. Reported
      * for the operator, never rewritten (an automatic rename would break
      * published URLs). Bounded to 100 slug rows.

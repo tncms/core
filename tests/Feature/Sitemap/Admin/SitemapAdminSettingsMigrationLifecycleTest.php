@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * CORE-HTML-SANITIZER-INTEGRATION-R2 / H2: the sitemap-settings data migration must be runnable by a
+ * The sitemap-settings data migration must be runnable by a
  * migrator that runs before the application has booted (providers registered, not booted), i.e. without
  * Eloquent's connection resolver. Core providers read cms_settings while booting, so a schema-first
  * consumer (e.g. an isolated extension test application) has to migrate before boot. The migration only
@@ -59,7 +59,7 @@ final class SitemapAdminSettingsMigrationLifecycleTest extends TestCase
     }
 
     /**
-     * CORE-P16-1 §21 / R2 N3: a second writer inserts the row after this migrator's existence check
+     * A second writer inserts the row after this migrator's existence check
      * and before its insert (two concurrent migrators, or an app process writing the default). The
      * unique (group, key) index used to turn that into a duplicate-key failure that aborted the
      * upgrade. The migration must instead keep the existing row and finish.

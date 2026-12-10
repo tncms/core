@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-P11-1 — Settings → Reading persistence contract.
+ * Settings → Reading persistence contract.
  *
  * A field hidden by the form (homepage / posts page outside static mode,
  * maintenance page outside page mode, retry-after outside 503) is OMITTED,
@@ -29,7 +29,7 @@ final class ReadingSettingsPersistenceTest extends TestCase
     {
         parent::setUp();
         $this->setUpSitemapSite();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
     }
 
     private function page(string $title): Content

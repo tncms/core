@@ -250,7 +250,7 @@ final class ChildThemeAuthorityTest extends TestCase
     {
         // Activate the child through the real lifecycle, then the parent must
         // report the active child as a dependent (deletion would be refused).
-        $this->assertTrue($this->themes()->activate($this->child));
+        $this->assertTrue($this->themes()->activate($this->child, actor: \Tests\Support\TrustedLifecycle::actor()));
 
         $this->assertSame([$this->child], $this->themes()->activeDependentsOf($this->parent));
         // A non-parent theme has no active dependents.

@@ -15,7 +15,7 @@ use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Services\ContentManager;
 
 /**
- * Fixtures for CORE-STRUCTURED-CONTENT-AUTHORITY-R1.
+ * Fixtures for the structured content authority tests.
  *
  * Synthetic plugins are real directories under a per-process temp plugins root
  * OUTSIDE the repository, so plugin identity is derived from genuine file paths
@@ -253,7 +253,7 @@ PHP);
     {
         foreach ($slugs as $slug) {
             $this->writeAuthorityPlugin($slug);
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         app('cms.extension')->flushRegistry();

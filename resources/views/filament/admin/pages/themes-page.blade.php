@@ -32,7 +32,7 @@
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             gap: .375rem; width: 100%; height: 100%; color: #4b5563; font-size: .8125rem; font-weight: 500;
         }
-        {{-- CORE-H-Z1-REMEDIATION-R1 H-C2 (WCAG 1.4.3): #9ca3af on #f3f4f6 was 2.3:1; gray-600 is 6.9:1, gray-400 on the dark shot >= 7:1. --}}
+        {{-- WCAG 1.4.3: #9ca3af on #f3f4f6 was 2.3:1; gray-600 is 6.9:1, gray-400 on the dark shot >= 7:1. --}}
         .dark .tn-theme-placeholder { color: #9ca3af; }
 
         .tn-theme-check { position: absolute; top: .5rem; right: .5rem; display: flex; }
@@ -117,7 +117,7 @@
                 @php($themeList = array_values($themes))
                 @foreach ($themeList as $themeIndex => $theme)
                     @php($haystack = strtolower($theme['name'] . ' ' . $theme['author'] . ' ' . $theme['description']))
-                    {{-- L-2 (H-Z1 pre-rerun): focus destinations for the call-focus reader. After Activate the button
+                    {{-- Focus destinations for the call-focus reader. After Activate the button
                          becomes the disabled "Activated" badge-button, so focus goes to this card's "View details";
                          after Delete the card is gone, so to the next card's, else the previous card's. --}}
                     @php($detailsId = 'tn-theme-details-'.$theme['slug'])

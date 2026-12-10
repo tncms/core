@@ -22,7 +22,7 @@ use TheNguyen\CMS\Models\Term;
 use TheNguyen\CMS\Taxonomy\Directory\TaxonomyDirectory;
 
 /**
- * CORE-P16-1: the remaining Core admin term pickers adopted onto the directory — menu items
+ * The remaining Core admin term pickers adopted onto the directory — menu items
  * (linked category/tag, mega categories/tags), Settings → Writing default category, and the
  * Homepage layout "terms" fields. Each accepts a term beyond the first page and rejects ids of
  * the wrong taxonomy or unknown ids on the server.
@@ -44,7 +44,7 @@ final class TermPickerSurfacesAdoptionTest extends TestCase
         app('cms.taxonomy')->ensureCoreTaxonomies();
 
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         for ($i = 1; $i <= TaxonomyDirectory::DEFAULT_LIMIT + 5; $i++) {

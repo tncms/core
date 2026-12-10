@@ -382,6 +382,31 @@ class SlugManager
             });
         }
 
+        return $query->exists() || $this->heldByContentTranslation($slug, $locale, $referenceType, $referenceId);
+    }
+
+    /**
+     * cms_content_translations keeps a unique (locale, slug) index, and a soft
+     * deleted content keeps its translation rows while its cms_slugs rows are
+     * removed. Such a slug stays reserved until the content is permanently
+     * removed, so a new or renamed slug is suffixed instead of failing on the
+     * index.
+     */
+    private function heldByContentTranslation(string $slug, string $locale, ?string $referenceType, ?int $referenceId): bool
+    {
+        // Terms have their own translation table and index; their behaviour is unchanged.
+        if ($referenceType !== null && $referenceType !== 'content') {
+            return false;
+        }
+
+        $query = ContentTranslation::query()
+            ->where('locale', $locale)
+            ->where('slug', $slug);
+
+        if ($referenceType === 'content' && $referenceId !== null) {
+            $query->where('content_id', '!=', $referenceId);
+        }
+
         return $query->exists();
     }
 

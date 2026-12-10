@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\PermissionManager;
 
 /**
  * Public, side-effect-free authorisation of content actions
- * (`cms.content.actions`, CORE-CONTENT-ACTION-AUTHORIZATION-R1).
+ * (`cms.content.actions`).
  *
  * Answers whether an actor may perform a {@see ContentAction} on a Core post or
  * page with the same rules the Admin write authority ({@see ContentWriteGate})
@@ -30,7 +30,7 @@ use TheNguyen\CMS\Services\PermissionManager;
  * Core cannot evaluate that guard without running extension code, so the only
  * answer that is never more permissive than the gate is a refusal — unless the
  * owner itself asks ({@see ContentActionContext::asOwningExtension()},
- * CORE-CONTENT-AUTHORIZATION-R2): then the guard is the asker's own business
+ * as owner): then the guard is the asker's own business
  * approval, and Core answers its RBAC/ownership/state rules for the owner. The
  * owner is verified here, never taken from the caller: the claiming plugin file
  * must still resolve to an active, loadable plugin whose slug equals the

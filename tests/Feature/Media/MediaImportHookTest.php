@@ -12,7 +12,7 @@ use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Support\Hooks\HookContext;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-06: MediaManager::importFile() (bundled/demo assets) created a library row
+ * MediaManager::importFile() (bundled/demo assets) created a library row
  * without firing `cms.media.uploaded`, so listeners that react to new media never saw imported files. It now fires
  * the same hook with the same payload as upload(), and a failed row write leaves no orphan file behind.
  */

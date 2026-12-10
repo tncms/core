@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Content\Extension\LegacyOwnershipReconciler;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gate J, paths D–G: a development database with
+ * A development database with
  * the unreleased CONTENT-EXT `cms_content_ownership` table is folded into the
  * single authority; conflicts abort with a report and change nothing; an
  * inactive owner and existing audit rows are preserved; re-runs are no-ops.

@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\Cache\CmsRuntimeDiagnostics;
 use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 
 /**
- * CORE-OPTIMIZE-3 §14/§18.12 — runtime optimization diagnostics are read-only,
+ * Runtime optimization diagnostics are read-only,
  * secret-free and bounded. The public subset must never carry a driver name,
  * path, credential or token.
  */

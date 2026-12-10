@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Operator sitemap policy (CORE-SITEMAP-ADMIN-R1), bound as
+ * Operator sitemap policy, bound as
  * `cms.sitemap_settings`. Stored in `cms_settings`; every default preserves
  * the behaviour before this phase (enabled, nothing excluded).
  *

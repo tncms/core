@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Per-filesystem capacity verdicts (CORE-UPGRADE-DISK-QUOTA-P0-R1).
+ * Per-filesystem capacity verdicts.
  *
  * Requirements are grouped by the device of their nearest existing directory,
  * so paths on one filesystem share one budget and paths on different mounts are

@@ -526,7 +526,7 @@ class ScriptManager
             return false;
         }
 
-        // Hardened (CORE-EXTENSION-TRUST S1 / ADR D-8): the host allowlist alone
+        // Hardened: the host allowlist alone
         // let "data://www.google.com/,<js>", "http://", "ftp://" and userinfo /
         // custom-port forms through. Absolute URLs must be HTTPS on the default
         // port with no userinfo.

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Support\Html\AccessibleAttributePolicy;
 
-/** CORE-HTML-SANITIZER-A11Y-R1 §5: exact ARIA names, element sets and value validators. */
+/** Exact ARIA names, element sets and value validators. */
 final class AccessibleAttributePolicyTest extends TestCase
 {
     public function test_only_three_aria_names_exist(): void

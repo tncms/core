@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Console\Commands;
 
 use Illuminate\Console\Command;
+use TheNguyen\CMS\Security\LifecycleActor;
+use TheNguyen\CMS\Security\SystemContext;
 use TheNguyen\CMS\Services\PluginLifecycleManager;
 
 /**
@@ -24,7 +26,8 @@ class PluginActivateCommand extends Command
     {
         $slug = (string) $this->argument('slug');
 
-        $result = $lifecycle->activate($slug);
+        // Trusted operator command.
+        $result = $lifecycle->activate($slug, LifecycleActor::system(SystemContext::console($this->getName() ?? 'plugin:activate')));
 
         if (! $result->success) {
             $this->error("Could not activate plugin [{$slug}]: ".($result->error ?? $result->message));

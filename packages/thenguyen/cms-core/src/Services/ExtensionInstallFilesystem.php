@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
- * The three filesystem operations the staged extension install transaction is built from
- * (CORE-PLUGIN-UPGRADE-ATOMIC-ROLLBACK-R1). Every operation either fully succeeds or THROWS — never a
+ * The three filesystem operations the staged extension install transaction is built from.
+ * Every operation either fully succeeds or THROWS — never a
  * silent `false` — so {@see ExtensionInstallTransaction} can roll back on any failure.
  *
  * `move()` is a plain same-volume `rename()`: there is deliberately no copy+delete fallback, so a

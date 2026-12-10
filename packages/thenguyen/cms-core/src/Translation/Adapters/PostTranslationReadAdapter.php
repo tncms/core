@@ -93,7 +93,7 @@ final class PostTranslationReadAdapter
     }
 
     /**
-     * Language of the title that title() returns (CORE-H-Z1-REMEDIATION-R3, ER-5): the locale of the same
+     * Language of the title that title() returns: the locale of the same
      * first-available record, or null when title() falls back to the "Content #id" placeholder.
      */
     public function titleLocale(Content $post, ?string $locale = null): ?string

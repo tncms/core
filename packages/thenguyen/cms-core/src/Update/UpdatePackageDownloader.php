@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Secure package downloader (CORE-UPGRADE-2, §secure-storage).
+ * Secure package downloader.
  *
  * Downloads a discovered release asset into PRIVATE staging under
  * storage/app/updates/<id>/package.zip — never a public directory, never an

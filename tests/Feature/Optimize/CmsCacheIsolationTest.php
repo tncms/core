@@ -14,7 +14,7 @@ use TheNguyen\CMS\Update\UpdateAvailability;
 use TheNguyen\CMS\Update\UpdateStateStore;
 
 /**
- * CORE-OPTIMIZE-2 §7/§27/§38/§39/§47/§48/§51 — isolation & degradation.
+ * Isolation & degradation.
  *
  * Proves the central invariant: CMS cache operations are targeted and never
  * touch unrelated infrastructure (update state, installer state, sessions, other

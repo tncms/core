@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Widgets\HtmlWidget;
 
 /**
- * CORE-HTML-SANITIZER-INTEGRATION-R1: the integrated `cms-content-*` / bounded ARIA contract holds at every Core
+ * The integrated `cms-content-*` / bounded ARIA contract holds at every Core
  * authored-HTML entry point on the integrated line (page and post bodies on create and update, taxonomy
  * descriptions, the HTML widget) and through the real frontend render of the default theme in both locales.
  * Authored HTML can never claim the Page Builder runtime canvas id or any other non-namespaced id.

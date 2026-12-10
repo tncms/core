@@ -15,10 +15,12 @@ final class Plugin
 {
     /**
      * @param  array<int, string>  $providers  Fully-qualified service provider classes.
-     * @param  array<string, mixed>  $requires  Version constraints (descriptive).
+     * @param  array<string, mixed>  $requires  Manifest `requires` (enforced by PluginDependencyResolver).
      * @param  array<int, string>  $filamentResources  Fully-qualified Filament Resource classes (manifest "filament.resources").
      * @param  array<int, string>  $filamentPages  Fully-qualified Filament Page classes (manifest "filament.pages").
      * @param  array<string, mixed>  $database  Manifest "database" block (relative migrations/seeders paths).
+     * @param  bool  $requiresMalformed  The manifest has a `requires` value that is not an object (fail closed).
+     * @param  string|null  $uninstaller  Manifest "uninstall": FQCN of the plugin's PluginUninstaller ('' = declared but invalid).
      */
     public function __construct(
         public readonly string $name,
@@ -35,6 +37,8 @@ final class Plugin
         public readonly array $filamentResources = [],
         public readonly array $filamentPages = [],
         public readonly array $database = [],
+        public readonly bool $requiresMalformed = false,
+        public readonly ?string $uninstaller = null,
     ) {}
 
     /** Absolute path to the plugin's PSR-4 source root (src/). */

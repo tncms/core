@@ -31,6 +31,20 @@ final class CmsPath
         return (string) config('cms.paths.uploads', public_path('uploads'));
     }
 
+    /**
+     * Absolute path of a stored public-uploads path ("uploads" or "uploads/..."), the form
+     * Core media keeps in `cms_media.path` and serves at "/<path>". The physical root is
+     * uploads(); the stored path and URL do not change.
+     */
+    public static function uploadsFile(string $storedPath): string
+    {
+        $relative = preg_replace('#^uploads(?:/|$)#', '', ltrim(str_replace('\\', '/', $storedPath), '/')) ?? '';
+
+        return $relative === ''
+            ? self::uploads()
+            : self::uploads().DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relative);
+    }
+
     public static function themeAssets(): string
     {
         return (string) config('cms.paths.theme_assets', public_path('themes'));

@@ -12,8 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * The final-response boundary of trusted interactive components
- * (CORE-EXTENSION-TRUST S2, ADR D-C/D-7/D-9). Alias: `cms.trusted_slots`.
+ * The final-response boundary of trusted interactive components.
+ * Alias: `cms.trusted_slots`.
  *
  * Attached to the Core frontend group (innermost, after
  * {@see OptimizeResponseHeaders}) and the signed preview route; plugin routes

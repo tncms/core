@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N A2 — the ONE redirect authority for locale transitions.
+ * The ONE redirect authority for locale transitions.
  *
  * Resolves an untrusted `redirect` input to a safe, root-relative internal path,
  * or a caller-supplied fallback. It rejects absolute URLs, protocol-relative

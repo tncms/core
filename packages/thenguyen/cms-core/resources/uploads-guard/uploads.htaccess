@@ -1,0 +1,38 @@
+# TN CMS public uploads guard (CORE-PUBLIC-UPLOADS-GUARD-R1)
+#
+# Everything under this directory is public DATA: media library files and files that
+# plugins publish through Storage::disk('uploads'). Nothing here may run as server code.
+#
+# Core-owned. Installed by Core when missing (`php artisan cms:uploads:guard`);
+# never overwritten unless `--force` is used. Uses only directives allowed by
+# `AllowOverride FileInfo`, the same level Laravel's public/.htaccess needs, so it
+# cannot turn uploads into 500 errors on hosts that forbid Options/AuthConfig.
+#
+# Apache 2.4 and LiteSpeed (.htaccess rewrite rules). Nginx ignores this file:
+# see "Public uploads execution guard" in CMS_GUIDE.md.
+
+# 1. Refuse any script-like file, including compound names (x.php.jpg) and any case.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (?:^|/)\. - [F,L]
+    RewriteRule \.(?:php\d*|phtml|pht|phps|phar|inc|cgi|fcgi|pl|py|rb|sh|bash|jsp|jspx|asp|aspx|ashx|asmx|shtml|shtm|stm|htaccess|htpasswd|ini|env)(?:\.|$) - [F,L,NC]
+</IfModule>
+
+# 2. Without mod_rewrite: never hand a script-like file to a handler (overrides a
+#    server-level <FilesMatch "\.php$"> SetHandler). Served as inert text instead.
+<FilesMatch "(?i)\.(?:php\d*|phtml|pht|phps|phar|inc|cgi|fcgi|pl|py|rb|sh|bash|jsp|jspx|asp|aspx|ashx|asmx|shtml|shtm|stm)(?:\.|$)">
+    SetHandler None
+    ForceType text/plain
+</FilesMatch>
+
+# 3. Drop extension-based handler and type mappings inherited from the server
+#    (AddHandler / AddType), so a mapped extension is served as data, not executed.
+<IfModule mod_mime.c>
+    RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .pht .phps .phar .cgi .fcgi .pl .py .rb .sh .jsp .asp .aspx .shtml .shtm .stm
+    RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .pht .phps .phar .shtml .shtm .stm
+</IfModule>
+
+# 4. Browsers must not guess an active type from file content.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+</IfModule>

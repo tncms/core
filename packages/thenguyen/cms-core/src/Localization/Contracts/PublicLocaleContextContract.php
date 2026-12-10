@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization\Contracts;
 
 /**
- * CORE-L10N.1B — the single, read-only view of the current request's locales.
+ * The single, read-only view of the current request's locales.
  *
  * It resolves ONE public-content locale for the whole request, so Product, Category, Brand
  * and every other resource render in the same locale (fixing the audit's cross-resource

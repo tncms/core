@@ -8,7 +8,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-L10N.1B (Phase P3.3) — the ONE builder of a {@see LocalizationContext}
+ * The ONE builder of a {@see LocalizationContext}
  * from the current-resource authority.
  *
  * Language switcher, SEO alternates, and any future consumer build their

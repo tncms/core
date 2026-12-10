@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate E (H-4): an owner may answer the batched
+ * An owner may answer the batched
  * indexability question per locale. Core asks once per owner per chunk with
  * the chunk locale; the page asks with the page locale. Owners on the
  * original locale-blind contract behave exactly as before.

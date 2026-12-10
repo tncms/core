@@ -2,7 +2,7 @@
     {{-- Read-only overview of the effective dictionary with ownership. Inherited (Core/Plugin)
          entries are read-only; project overrides are edited in the form below. --}}
     <section class="space-y-4">
-        {{-- CORE-H-Z1-REMEDIATION-R1 H-C3 (WCAG 1.3.1 / 3.3.2 / 4.1.2): the filters had no label (the two selects
+        {{-- WCAG 1.3.1 / 3.3.2 / 4.1.2: the filters had no label (the two selects
              had no accessible name; the search box relied on its placeholder). Each now has a visible <label for>. --}}
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>

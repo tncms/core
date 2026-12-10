@@ -10,7 +10,7 @@ use Tests\TestCase;
 use ZipArchive;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-10: a theme ZIP overwrite replaced themes/{slug} but never republished
+ * A theme ZIP overwrite replaced themes/{slug} but never republished
  * public/themes/{slug}. That is harmless for an inactive theme (activation publishes atomically) and the active
  * theme cannot be overwritten — but the PARENT of the active child theme could be: its new views went live at
  * once against stale public assets (mixed asset authority). Overwriting a theme the active theme inherits from
@@ -55,7 +55,7 @@ final class ThemeParentOverwriteTest extends TestCase
 
     private function activateWithoutPublishing(string $slug): void
     {
-        settings()->set('theme.active', $slug, 'string', ['is_public' => true, 'autoload' => true]);
+        \Tests\Support\ProtectedSettingsFixture::set('theme.active', $slug, 'string', ['is_public' => true, 'autoload' => true]);
         settings()->clearCache();
         app('cms.theme')->flushRegistry();
     }
@@ -63,12 +63,12 @@ final class ThemeParentOverwriteTest extends TestCase
     public function test_the_parent_of_the_active_theme_cannot_be_overwritten(): void
     {
         $installer = app('cms.extension_installer');
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('base', '1.0.0', css: 'v1'))->success);
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('kid', '1.0.0', parent: 'base'))->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('base', '1.0.0', css: 'v1'), actor: \Tests\Support\TrustedLifecycle::actor())->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('kid', '1.0.0', parent: 'base'), actor: \Tests\Support\TrustedLifecycle::actor())->success);
         $this->activateWithoutPublishing('kid');
         $this->assertSame(['kid'], app('cms.theme')->activeDependentsOf('base'));
 
-        $result = $installer->installThemeFromZip($this->themeZip('base', '2.0.0', css: 'v2'), true);
+        $result = $installer->installThemeFromZip($this->themeZip('base', '2.0.0', css: 'v2'), true, actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->assertFalse($result->success, 'overwriting a live parent must be refused');
         $this->assertStringContainsString('Switch themes before overwriting', (string) $result->message);
@@ -78,12 +78,12 @@ final class ThemeParentOverwriteTest extends TestCase
     public function test_an_unrelated_inactive_theme_can_still_be_overwritten(): void
     {
         $installer = app('cms.extension_installer');
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('base', '1.0.0', css: 'v1'))->success);
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('kid', '1.0.0', parent: 'base'))->success);
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('other', '1.0.0'))->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('base', '1.0.0', css: 'v1'), actor: \Tests\Support\TrustedLifecycle::actor())->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('kid', '1.0.0', parent: 'base'), actor: \Tests\Support\TrustedLifecycle::actor())->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('other', '1.0.0'), actor: \Tests\Support\TrustedLifecycle::actor())->success);
         $this->activateWithoutPublishing('kid');
 
-        $this->assertTrue($installer->installThemeFromZip($this->themeZip('other', '2.0.0', css: 'v2'), true)->success);
+        $this->assertTrue($installer->installThemeFromZip($this->themeZip('other', '2.0.0', css: 'v2'), true, actor: \Tests\Support\TrustedLifecycle::actor())->success);
         $this->assertSame('v2', File::get($this->root.'/themes/other/assets/site.css'));
     }
 }

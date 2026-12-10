@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\TrustedComponents;
 
 /**
- * One form submission target a trusted component may use (CORE-EXTENSION-TRUST
- * S2-R1). Declared by the provider in its {@see TrustedComponentPolicy}; a
+ * One form submission target a trusted component may use.
+ * Declared by the provider in its {@see TrustedComponentPolicy}; a
  * component form whose action is not a declared target is never rendered.
  *
  * - route:      a named route OWNED by the provider's plugin (its action

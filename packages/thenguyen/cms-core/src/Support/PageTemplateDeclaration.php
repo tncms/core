@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Support;
 
 /**
  * An immutable, validated page-template declaration from a theme manifest
- * (CORE-THEME-2: active-theme page templates).
+ * (active-theme page templates).
  *
  * Declared in theme.json:
  *

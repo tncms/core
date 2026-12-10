@@ -15,8 +15,8 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionContext;
 use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
 
 /**
- * CORE-USER-LIFECYCLE-1 — MySQL (InnoDB) certification of the Core-owned
- * guarantees SQLite cannot prove (§11): the pre-delete lifecycle runs inside a
+ * MySQL (InnoDB) certification of the Core-owned
+ * guarantees SQLite cannot prove: the pre-delete lifecycle runs inside a
  * real transaction, a veto rolls back real row locks, a concurrent supported
  * delete cannot bypass the lifecycle's row lock, batch ordering is deterministic,
  * and a batch veto leaves no partial Core-owned state.

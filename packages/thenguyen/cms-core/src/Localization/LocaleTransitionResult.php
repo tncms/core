@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N A2 — the immutable diagnostics record of one locale transition.
+ * The immutable diagnostics record of one locale transition.
  *
  * It exposes exactly what a future `cms:localization:diagnose` needs — the
  * current, requested and resolved locales, whether a preference was persisted,

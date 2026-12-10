@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Support\TrustedScripts;
 
 /**
  * Aggregated CSP sources required by a set of trusted external scripts
- * (CORE-EXTENSION-TRUST S1, ADR D-3). REPORTING ONLY: Core never turns this
+ * — REPORTING ONLY: Core never turns this
  * into a Content-Security-Policy header. Operators who run a CSP at the edge
  * use it to see exactly which origins the active, approved extensions need.
  */

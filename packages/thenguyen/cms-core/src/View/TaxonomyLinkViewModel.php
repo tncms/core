@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\View;
 
 /**
- * A public taxonomy-term link (CORE-BLOG-1). Immutable presentation contract for
+ * A public taxonomy-term link. Immutable presentation contract for
  * category/tag navigation: localized label, canonical locale-aware URL, and an
  * optional published-post count that is ONLY populated when a trustworthy count
  * is available (the dormant cms_terms.count column is never surfaced here).

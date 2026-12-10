@@ -12,10 +12,10 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (TD-R2): a stored writing.default_category_id that no longer names a category
+ * A stored writing.default_category_id that no longer names a category
  * must not block saving unrelated settings, must not be silently replaced or cleared, and must be shown
  * as unavailable. Choosing a non-existent category explicitly is still refused. Same rule as Reading's
- * page selects (CORE-P11-1).
+ * page selects.
  */
 final class DeletedDefaultCategoryTest extends TestCase
 {
@@ -27,7 +27,7 @@ final class DeletedDefaultCategoryTest extends TestCase
         parent::setUp();
         $this->setUpSitemapSite();
         app('cms.taxonomy')->ensureCoreTaxonomies();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
     }
 
     private function category(string $name): int
@@ -154,7 +154,7 @@ final class DeletedDefaultCategoryTest extends TestCase
         // Admin A opened the page while the stored category was missing; admin B then chose a valid one.
         // A's later save is refused on the category field (the missing id is no longer the stored one) and
         // writes nothing, instead of silently reverting B's fix. Other visible fields remain
-        // last-writer-wins page-wide (TD-R1, accepted debt).
+        // last-writer-wins page-wide (accepted debt).
         $this->deletedCategory();
         $valid = $this->category('Hop le');
         $stale = $this->form();

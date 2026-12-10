@@ -20,8 +20,8 @@ final class PreparedContent
 
     /**
      * Apply the owner's override after SeoManager::forContent(), or the
-     * neutral noindex head when the owner's SEO provider failed
-     * (CORE-38-TOPLIST-SEAMS-R1).
+     * neutral noindex head when the owner's SEO provider failed.
+     *
      */
     public function applySeo(SeoManager $seo): void
     {
@@ -32,7 +32,7 @@ final class PreparedContent
         }
     }
 
-    /** Managed pages are dynamically controlled: browsers must revalidate (D-4). */
+    /** Managed pages are dynamically controlled: browsers must revalidate. */
     public function finalize(Response $response): Response
     {
         if ($this->ownership !== null && $response->getStatusCode() === 200) {

@@ -17,7 +17,7 @@ use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Services\LocalePreferenceManager;
 
 /**
- * CORE-P12-4 — an editor instance keeps the content locale it was opened in.
+ * An editor instance keeps the content locale it was opened in.
  *
  * The content editing locale is a per-user/session preference (?locale= →
  * users.editing_locale → session). Opening another tab on ?locale=en updates
@@ -37,9 +37,9 @@ final class EditorInstanceLocaleTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         app('cms.taxonomy')->ensureCoreTaxonomies();
-        app('cms.settings')->set('theme.active', 'default');
+        \Tests\Support\ProtectedSettingsFixture::set('theme.active', 'default');
         $this->admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$this->admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($this->admin);
         $this->actingAs($this->admin);
     }
 

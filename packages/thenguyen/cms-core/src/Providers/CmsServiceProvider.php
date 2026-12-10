@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TheNguyen\CMS\Providers;
 
+use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
 use TheNguyen\CMS\Console\Commands\ClearSettingsCacheCommand;
@@ -72,6 +73,7 @@ use TheNguyen\CMS\Services\DemoMenuImporter;
 use TheNguyen\CMS\Services\DemoPageImporter;
 use TheNguyen\CMS\Services\ExtensionInstaller;
 use TheNguyen\CMS\Services\ExtensionInstallFilesystem;
+use TheNguyen\CMS\Services\ExtensionInstallTransaction;
 use TheNguyen\CMS\Services\ExtensionManager;
 use TheNguyen\CMS\Services\ExtensionTranslationManager;
 use TheNguyen\CMS\Services\FormHookBridge;
@@ -93,6 +95,7 @@ use TheNguyen\CMS\Services\PermalinkManager;
 use TheNguyen\CMS\Services\PermissionManager;
 use TheNguyen\CMS\Services\PluginAssetPublisher;
 use TheNguyen\CMS\Services\PluginDatabaseManager;
+use TheNguyen\CMS\Services\PluginDependencyResolver;
 use TheNguyen\CMS\Services\PluginInstallationGuard;
 use TheNguyen\CMS\Services\PluginLifecycleManager;
 use TheNguyen\CMS\Services\PresetRepository;
@@ -117,6 +120,7 @@ use TheNguyen\CMS\Services\ThemeOptionManager;
 use TheNguyen\CMS\Services\ThemePageReferenceResolver;
 use TheNguyen\CMS\Services\UserDeletionManager;
 use TheNguyen\CMS\Services\WidgetManager;
+use TheNguyen\CMS\Support\CmsPath;
 use TheNguyen\CMS\Support\Hooks\HookContext;
 use TheNguyen\CMS\Support\Hooks\HookDefinition;
 use TheNguyen\CMS\Widgets\CategoriesWidget;
@@ -148,11 +152,15 @@ class CmsServiceProvider extends ServiceProvider
 
     private const MIGRATIONS_PATH = __DIR__.'/../../database/migrations';
 
+    /** Setting holding the Core version whose first boot already ensured the uploads guard. */
+    public const UPLOADS_GUARD_VERSION_KEY = 'media.uploads_guard_core_version';
+
     public function register(): void
     {
         $this->mergeConfigFrom(self::CONFIG_PATH, 'cms');
         $this->mergeConfigFrom(self::CONFIG_SECTIONS_PATH, 'cms-sections');
         $this->mergeConfigFrom(self::CONFIG_COMPONENTS_PATH, 'cms-components');
+        $this->registerUploadsDisk();
 
         // Translation Engine foundation (Phase 8.0): the reusable localization
         // platform service. Additive — nothing consumes it yet.
@@ -166,7 +174,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.settings', fn () => new SettingsManager);
         $this->app->alias('cms.settings', SettingsManager::class);
 
-        // Canonical CMS Cache policy (CORE-OPTIMIZE-1). Single authority for
+        // Canonical CMS Cache policy. Single authority for
         // "is TNCMS application optimization caching enabled?" — read by
         // audited Core optimization caches (e.g. cms.public_cache) and the
         // future plugin seam. Governs application caches only; never sessions,
@@ -174,7 +182,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.cache_policy', fn () => new CmsCachePolicy);
         $this->app->alias('cms.cache_policy', CmsCachePolicy::class);
 
-        // Core Mail Platform (CORE-MAIL-1 · ADR-CORE-MAIL-001/002/003). One resolver, one
+        // Core Mail Platform. One resolver, one
         // settings authority (cms_settings via SettingsManager), one secret authority
         // (Laravel Crypt). Laravel Mail remains the transport; these auto-wire SettingsManager.
         $this->app->singleton(\TheNguyen\CMS\Mail\MailSettingsRepository::class);
@@ -190,7 +198,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.public_cache', fn () => new PublicContentCacheManager);
         $this->app->alias('cms.public_cache', PublicContentCacheManager::class);
 
-        // CMS Cache operations & diagnostics (CORE-OPTIMIZE-2). The warmer is the
+        // CMS Cache operations & diagnostics. The warmer is the
         // bounded, single-flight warm mechanism for the one managed domain
         // (public_content); diagnostics is the read-only aggregator over the
         // existing policy + public-cache authorities. Neither is a second policy
@@ -208,7 +216,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.cache_diagnostics', \TheNguyen\CMS\Services\Cache\CmsCacheDiagnostics::class);
 
-        // Frontend/runtime optimization (CORE-OPTIMIZE-3). The policy is the
+        // Frontend/runtime optimization. The policy is the
         // response/runtime settings authority (optimize.response.*) — NOT a second
         // cache authority; cms.cache_policy still owns CMS caching. Runtime
         // diagnostics is the read-only aggregator over the response policy + the
@@ -250,7 +258,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.assets', fn () => new AssetRegistry);
         $this->app->alias('cms.assets', AssetRegistry::class);
 
-        // Extension trust (CORE-EXTENSION-TRUST S1): server-derived plugin
+        // Extension trust: server-derived plugin
         // identity, administrator approvals, and the trusted external script
         // registry. All three are stateless singletons — per-request state lives
         // on the Request's attributes — so they are safe under persistent workers.
@@ -265,7 +273,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.trusted_scripts', \TheNguyen\CMS\Services\TrustedExternalScriptRegistry::class);
 
-        // Trusted interactive components (CORE-EXTENSION-TRUST S2). Provider
+        // Trusted interactive components. Provider
         // registrations live for the app lifetime and freeze at the first matched
         // route; vault, diagnostics and nesting state live on the Request.
         $this->app->singleton('cms.trusted_components', fn ($app) => new \TheNguyen\CMS\Services\TrustedComponentRegistry(
@@ -274,7 +282,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.trusted_components', \TheNguyen\CMS\Services\TrustedComponentRegistry::class);
 
-        // Content response, SEO context and ownership (CORE-CONTENT-EXT-R1).
+        // Content response, SEO context and ownership.
         // None of these hold per-request state; SEO providers live for the app
         // lifetime like trusted components.
         $this->app->singleton('cms.content_ownership', fn ($app) => new \TheNguyen\CMS\Content\Extension\ContentOwnershipRegistry(
@@ -297,7 +305,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.content_response', \TheNguyen\CMS\Content\Extension\ContentResponsePipeline::class);
 
-        // Sitemap index + plugin providers (CORE-SITEMAP-R1).
+        // Sitemap index + plugin providers.
         $this->app->singleton('cms.sitemap_providers', fn ($app) => new \TheNguyen\CMS\Sitemap\SitemapProviderRegistry(
             $app->make('cms.extension_identity'),
             $app->make('cms.extension'),
@@ -308,7 +316,7 @@ class CmsServiceProvider extends ServiceProvider
             $app->make('cms.extension_identity'),
         ));
         $this->app->alias('cms.sitemap', \TheNguyen\CMS\Sitemap\SitemapManager::class);
-        // Operator policy + read-only diagnostics (CORE-SITEMAP-ADMIN-R1).
+        // Operator policy + read-only diagnostics.
         $this->app->singleton('cms.sitemap_settings', fn () => new \TheNguyen\CMS\Sitemap\SitemapSettings);
         $this->app->alias('cms.sitemap_settings', \TheNguyen\CMS\Sitemap\SitemapSettings::class);
         $this->app->singleton('cms.sitemap_diagnostics', fn () => new \TheNguyen\CMS\Sitemap\SitemapDiagnostics);
@@ -327,7 +335,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.account', fn ($app) => new AccountManager($app->make('cms.frontend_auth')));
         $this->app->alias('cms.account', AccountManager::class);
 
-        // Account Extension Registry (CORE-P12-2/3): plugins add their own account
+        // Account Extension Registry: plugins add their own account
         // navigation entries in their own namespace; Core and other plugins' entries
         // cannot be replaced or removed.
         $this->app->singleton('cms.account.extensions', fn ($app) => new \TheNguyen\CMS\Account\AccountExtensionRegistry(
@@ -336,7 +344,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.account.extensions', \TheNguyen\CMS\Account\AccountExtensionRegistry::class);
 
-        // Frontend system-page view resolver (CORE-FRONTEND-SYSTEM-VIEW-RESOLVER-1).
+        // Frontend system-page view resolver.
         // The ONE Core-owned theme-first resolver for the non-content frontend
         // system pages (login, register, forgot/reset password, account dashboard,
         // search). Each page is addressed by a fixed key => [theme override, Core
@@ -346,12 +354,12 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.system_view', fn () => new \TheNguyen\CMS\View\SystemViewResolver);
         $this->app->alias('cms.system_view', \TheNguyen\CMS\View\SystemViewResolver::class);
 
-        // CORE-40-ACCOUNT-SHELL-LOCALE-R1: the ONE URL contract for Core's auth/account
+        // The ONE URL contract for Core's auth/account
         // routes and their locale-prefixed `.localized` twins (cms_localized_route()).
         $this->app->singleton('cms.localized_route_url', fn ($app) => new \TheNguyen\CMS\Localization\LocalizedRouteUrl($app->make('cms.language')));
         $this->app->alias('cms.localized_route_url', \TheNguyen\CMS\Localization\LocalizedRouteUrl::class);
 
-        // User deletion lifecycle authority (CORE-USER-LIFECYCLE-1,
+        // User deletion lifecycle authority (
         // v1.0.0-beta.7.1.31). The single Core-owned path for deleting user
         // accounts, with a synchronous typed vetoable pre-delete contract. A veto
         // aborts before the row + its FK cascade are removed; an unexpected
@@ -375,12 +383,12 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.content', ContentManager::class);
 
-        // Structured-content authority (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+        // Structured-content authority.
         $this->app->singleton('cms.content.guards', fn ($app) => new \TheNguyen\CMS\ContentAuthority\ContentWriteGuardRegistry($app->make('cms.extension_identity')));
         $this->app->alias('cms.content.guards', \TheNguyen\CMS\ContentAuthority\ContentWriteGuardRegistry::class);
         $this->app->singleton('cms.content.gate', fn ($app) => new \TheNguyen\CMS\ContentAuthority\ContentWriteGate($app->make('cms.permission'), $app->make('cms.content.guards')));
         $this->app->alias('cms.content.gate', \TheNguyen\CMS\ContentAuthority\ContentWriteGate::class);
-        // Public read-only content action decisions (CORE-CONTENT-ACTION-AUTHORIZATION-R1).
+        // Public read-only content action decisions.
         $this->app->singleton('cms.content.actions', fn ($app) => new \TheNguyen\CMS\ContentAuthority\ContentActionAuthority($app->make('cms.permission')));
         $this->app->alias('cms.content.actions', \TheNguyen\CMS\ContentAuthority\ContentActionAuthority::class);
 
@@ -389,21 +397,21 @@ class CmsServiceProvider extends ServiceProvider
             $app->make('cms.html'),
         ));
         $this->app->alias('cms.taxonomy', TaxonomyManager::class);
-        // Bounded, read-only term search + exact-id lookup for pickers and plugins (CORE-P16-1).
+        // Bounded, read-only term search + exact-id lookup for pickers and plugins.
         $this->app->singleton('cms.taxonomy.directory', fn ($app) => new \TheNguyen\CMS\Taxonomy\Directory\TaxonomyDirectory(
             $app->make('cms.localization.config'),
             $app->make('cms.localization.content_url'),
             $app->make('cms.settings'),
         ));
         $this->app->alias('cms.taxonomy.directory', \TheNguyen\CMS\Taxonomy\Directory\TaxonomyDirectory::class);
-        // Public taxonomy narrowing of caller-owned Content queries + strict related content (CORE-P17-1).
+        // Public taxonomy narrowing of caller-owned Content queries + strict related content.
         $this->app->singleton('cms.taxonomy.content_constraint', fn () => new \TheNguyen\CMS\Taxonomy\Query\ContentTaxonomyConstraint);
         $this->app->alias('cms.taxonomy.content_constraint', \TheNguyen\CMS\Taxonomy\Query\ContentTaxonomyConstraint::class);
 
         $this->app->singleton('cms.media', fn () => new MediaManager);
         $this->app->alias('cms.media', MediaManager::class);
 
-        // Owner-scoped frontend media library (CORE-40-FRONTEND-MEDIA-R1): the stable plugin-facing
+        // Owner-scoped frontend media library: the stable plugin-facing
         // API behind GET/POST /account/media. Authorization is enforced inside the service.
         $this->app->singleton('cms.media.frontend', fn ($app) => new \TheNguyen\CMS\Media\Frontend\FrontendMediaLibrary(
             $app->make('cms.media'),
@@ -412,7 +420,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.media.frontend', \TheNguyen\CMS\Media\Frontend\FrontendMediaLibrary::class);
 
-        // Asset-by-ID lookup for plugins (CORE-P12-1): bounded, read-only, DTO results, explicit scopes.
+        // Asset-by-ID lookup for plugins: bounded, read-only, DTO results, explicit scopes.
         $this->app->singleton('cms.media.assets', fn ($app) => new \TheNguyen\CMS\Media\MediaAssetDirectory($app->make('cms.permission')));
         $this->app->alias('cms.media.assets', \TheNguyen\CMS\Media\MediaAssetDirectory::class);
 
@@ -435,7 +443,7 @@ class CmsServiceProvider extends ServiceProvider
 
         $this->app->singleton('cms.theme', fn () => new ThemeManager);
 
-        // Theme-first plugin view namespaces (CORE-PLATFORM-SEAMS-R1).
+        // Theme-first plugin view namespaces.
         $this->app->singleton('cms.plugin_views', fn ($app) => new \TheNguyen\CMS\Services\PluginViewRegistry($app->make('cms.theme')));
         $this->app->alias('cms.plugin_views', \TheNguyen\CMS\Services\PluginViewRegistry::class);
         $this->app->alias('cms.theme', ThemeManager::class);
@@ -452,7 +460,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.theme_assets', fn ($app) => new ThemeAssetManifestResolver($app->make('cms.theme')));
         $this->app->alias('cms.theme_assets', ThemeAssetManifestResolver::class);
 
-        // Active-theme page-template registry (CORE-THEME-2): resolves
+        // Active-theme page-template registry: resolves
         // theme.json "page_templates" (+ parent chain) into the allowlist that
         // backs the Page editor selector and frontend template resolution.
         $this->app->singleton('cms.page_templates', fn ($app) => new PageTemplateRegistry($app->make('cms.theme')));
@@ -463,7 +471,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.theme_option', fn ($app) => new ThemeOptionManager($app->make('cms.theme')));
         $this->app->alias('cms.theme_option', ThemeOptionManager::class);
 
-        // Theme Options `page` reference resolver (CORE-THEME-PAGE-REFERENCE-1):
+        // Theme Options `page` reference resolver:
         // turns a stored canonical page id into a public, locale-aware URL at read
         // time (published + non-deleted pages only), via the canonical URL service.
         $this->app->singleton('cms.theme_page_reference', fn ($app) => new ThemePageReferenceResolver(
@@ -490,7 +498,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.locale_preference', LocalePreferenceManager::class);
 
-        // CORE-L10N.1B — Localization Platform foundation. Read-only facades over the
+        // Localization Platform foundation. Read-only facades over the
         // existing language + locale-preference authorities; they introduce NO second
         // configuration or persistence store. Plugins consume these contracts and can
         // never override any global localization value they expose.
@@ -507,7 +515,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->alias('cms.localization.public_locale', PublicLocaleContext::class);
         $this->app->bind(PublicLocaleContextContract::class, 'cms.localization.public_locale');
 
-        // CORE-L10N.1B (P3.3) — the ONE request-scoped authority for the current
+        // The ONE request-scoped authority for the current
         // frontend resource, plus the single factory that turns it into a
         // LocalizationContext. REQUEST-SCOPED so state never leaks across requests,
         // queue jobs, Octane requests, or tests. SEO/switcher/canonical/hreflang
@@ -520,7 +528,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.localization.context_factory', CurrentLocalizationContextFactory::class);
 
-        // P3.3B — the render-boundary writer. The controller / render pipeline
+        // The render-boundary writer. The controller / render pipeline
         // publishes the current resource through this (SEO never does).
         // REQUEST-SCOPED so it always writes the current request's authority.
         $this->app->scoped('cms.localization.current_resource_publisher', fn ($app) => new CurrentResourcePublisher(
@@ -528,7 +536,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.localization.current_resource_publisher', CurrentResourcePublisher::class);
 
-        // CORE-L10N A2 — the ONE canonical locale transition runtime (cms.locale.switch).
+        // The ONE canonical locale transition runtime (cms.locale.switch).
         // Single authority for changing the public locale: validate → resolve
         // safe redirect → persist preference → refresh current locale → emit
         // LocaleChanged. Plugins request a change here; they never implement it.
@@ -540,7 +548,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.localization.transition', \TheNguyen\CMS\Localization\LocaleTransition::class);
 
-        // CORE-L10N.1B — the single URL builder + the Core-owned routing strategies.
+        // The single URL builder + the Core-owned routing strategies.
         $this->app->singleton('cms.localization.url_generator', fn ($app) => new LocalizedUrlGenerator(
             $app->make('cms.language'),
         ));
@@ -559,14 +567,14 @@ class CmsServiceProvider extends ServiceProvider
         // Plugins register a RouteDictionarySourceInterface here during their provider boot
         // (ExtensionManager registers all plugin providers BEFORE any plugin routes load, so the
         // set is complete before the Dictionary is first composed). The Runtime never sees it.
-        // CORE-PLATFORM-SEAMS-R1: plugin-code registrations are identity-checked.
+        // Plugin-code registrations are identity-checked.
         $this->app->singleton(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class, fn ($app) => new \TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry(
             new \TheNguyen\CMS\Content\Extension\CallSitePlugin($app->make('cms.extension_identity'), [
                 (new \ReflectionClass(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class))->getFileName(),
             ]),
         ));
 
-        // CORE-PLATFORM-SEAMS-R1: the single Dictionary finalization point. Early
+        // The single Dictionary finalization point. Early
         // consumers (host search routes) defer dictionary-generated routes here.
         $this->app->singleton('cms.localized_routes', fn ($app) => new \TheNguyen\CMS\Localization\Routing\LocalizedRouteRegistrar(
             $app->make(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class),
@@ -577,7 +585,7 @@ class CmsServiceProvider extends ServiceProvider
         // payload. The persistence store is the base (lowest-priority) source; plugin sources
         // (from the registry above) merge on top by the frozen (priority, id) precedence.
         // Composition happens once at boot — never during a request.
-        // CORE-LOTTERY-P05-SEAMS-1: plugin sources pass Core's policy first; a refused
+        // Plugin sources pass Core's policy first; a refused
         // source contributes nothing (both parties of a plugin collision are refused).
         $this->app->singleton(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionaryComposer::class, fn ($app) => new \TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionaryComposer(
             self::acceptedDictionarySources($app),
@@ -620,7 +628,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->bind(LocalizationStrategyContract::class, fn ($app) => $app->make('cms.localization.strategies')
             ->active($app->make('cms.localization.config')->routingStrategy()));
 
-        // CORE-L10N.1B — the localized-resource resolver registry, seeded with the built-in Core
+        // The localized-resource resolver registry, seeded with the built-in Core
         // resolvers. Core resources register through the SAME abstraction as plugins; plugins add
         // their resolvers to this singleton during boot. Duplicate keys fail fast.
         $this->app->singleton('cms.localization.resolvers', function ($app) {
@@ -647,7 +655,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.localization.switch_targets', LocaleSwitchTargetService::class);
 
-        // CORE-L10N.1B (P3.2) — the ONE canonical resource→public-URL application
+        // The ONE canonical resource→public-URL application
         // service. content_url()/term_url()/menu/sitemap/widgets/EditorUrls and
         // the Preview + SEO services all resolve a localized public URL through
         // here, so there is exactly one slug/route/prefix policy. It composes the
@@ -659,7 +667,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.localization.content_url', LocalizedContentUrlService::class);
 
-        // CORE-L10N.1B (P3.1) — the ONE locale-aware Preview URL producer for the
+        // The ONE locale-aware Preview URL producer for the
         // Page/Post editor launcher + list tables. It delegates localized route
         // construction to the canonical content-URL service and signed preview
         // identity to the PreviewManager; it owns no localization policy.
@@ -675,14 +683,22 @@ class CmsServiceProvider extends ServiceProvider
 
         // Users / Roles / Permissions Core (v1.0.0-beta.3).
         $this->app->singleton('cms.permission', fn () => new PermissionManager);
+        // Shared security audit writer.
+        $this->app->singleton('cms.security_audit', fn () => new \TheNguyen\CMS\Security\SecurityAudit);
+        $this->app->alias('cms.security_audit', \TheNguyen\CMS\Security\SecurityAudit::class);
+        $this->app->singleton(\TheNguyen\CMS\Security\LifecycleJournal::class, fn ($app) => new \TheNguyen\CMS\Security\LifecycleJournal($app->make('cms.security_audit')));
+        // Protected-role authority.
+        $this->app->singleton(\TheNguyen\CMS\Security\Identity\PrivilegedIdentityService::class, fn ($app) => new \TheNguyen\CMS\Security\Identity\PrivilegedIdentityService($app->make('cms.security_audit')));
+        // Role definitions are changed only through this authority.
+        $this->app->singleton(\TheNguyen\CMS\Security\Rbac\RoleDefinitionService::class, fn ($app) => new \TheNguyen\CMS\Security\Rbac\RoleDefinitionService($app->make('cms.security_audit'), $app->make('cms.permission')));
         $this->app->alias('cms.permission', PermissionManager::class);
 
-        // Account Profile Field Engine registry (CORE-ACCOUNT-PROFILE-1, P1-A).
+        // Account Profile Field Engine registry.
         // In-memory definition registry; persistence is explicit via reconcile().
         $this->app->singleton('cms.user_profile_fields', fn () => new \TheNguyen\CMS\Profile\UserProfileFieldRegistry);
         $this->app->alias('cms.user_profile_fields', \TheNguyen\CMS\Profile\UserProfileFieldRegistry::class);
 
-        // Account Profile value engine (CORE-ACCOUNT-PROFILE-1, P1-B): the single
+        // Account Profile value engine: the single
         // privacy-aware read/write authority. Every access enforces per-field
         // visibility/editability here — there is no raw bypass path.
         $this->app->singleton('cms.user_profile', fn () => new \TheNguyen\CMS\Profile\UserProfileManager(
@@ -698,7 +714,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.user_profile_fields.admin', \TheNguyen\CMS\Profile\ProfileFieldAdminService::class);
 
-        // Public profile read API (CORE-EXTENSION-TRUST S3): always-public,
+        // Public profile read API: always-public,
         // consent-gated projection for content renderers. Stateless.
         $this->app->singleton('cms.public_profile', fn () => new \TheNguyen\CMS\Profile\PublicProfileProvider);
         $this->app->alias('cms.public_profile', \TheNguyen\CMS\Profile\PublicProfileProvider::class);
@@ -708,7 +724,7 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->alias('cms.maintenance', MaintenanceManager::class);
 
         // Web Installer Core (v1.0.0-beta.6).
-        // First-run environment bootstrap authorities (CORE-INSTALLER-2): the
+        // First-run environment bootstrap authorities: the
         // ephemeral pre-install key + the atomic .env writer. Registered as
         // singletons so the installer resolves one instance per request (and tests
         // can override the writer to inject an atomic-move failure).
@@ -717,12 +733,26 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.installer', fn () => new InstallerManager);
         $this->app->alias('cms.installer', InstallerManager::class);
 
-        // Manual Core Upgrade orchestrator (CORE-UPGRADE-1). The single
+        // Manual Core Upgrade orchestrator. The single
         // `cms.upgrade` authority: durable state + lock + backup + apply/recovery.
-        $this->app->singleton('cms.upgrade', fn () => new \TheNguyen\CMS\Upgrade\UpgradeManager);
+        $this->app->singleton('cms.upgrade', function () {
+            // An older package's CLI bridge loads ITS engine before booting this site: refuse one that would
+            // not keep the installed security baseline before it can change anything.
+            if (! \defined(\TheNguyen\CMS\Upgrade\UpgradeManager::class.'::ENFORCES_SECURITY_BASELINE')) {
+                $refusal = 'This upgrade engine predates security baselines and cannot upgrade a security-patched Core. Use the upgrade bridge of a package that keeps the installed security fixes.';
+                if (PHP_SAPI === 'cli') {
+                    // A bridge script resolves this at its top level: a rendered exception would still exit 0.
+                    fwrite(STDERR, 'REFUSED: '.$refusal.PHP_EOL);
+                    exit(1);
+                }
+                throw new \RuntimeException($refusal);
+            }
+
+            return new \TheNguyen\CMS\Upgrade\UpgradeManager;
+        });
         $this->app->alias('cms.upgrade', \TheNguyen\CMS\Upgrade\UpgradeManager::class);
 
-        // Remote update layer (CORE-UPGRADE-2). The `cms.update` facade: HTTPS
+        // Remote update layer. The `cms.update` facade: HTTPS
         // discovery + secure download + verification + verified handoff into the
         // `cms.upgrade` engine above. Read-only discovery only from the admin;
         // it never applies an upgrade.
@@ -751,12 +781,17 @@ class CmsServiceProvider extends ServiceProvider
         $this->app->singleton('cms.extension_install_fs', fn () => new ExtensionInstallFilesystem);
         $this->app->alias('cms.extension_install_fs', ExtensionInstallFilesystem::class);
 
+        // Package trust gate for manual installs. Lazy: constructed only
+        // when the installer is resolved; no boot, request or frontend work.
+        $this->app->singleton('cms.package_trust_gate', fn () => new \TheNguyen\CMS\PackageTrust\ManualInstallTrustGate);
+
         // Theme/Plugin ZIP Installer (v1.0.0-beta.2).
         $this->app->singleton('cms.extension_installer', fn ($app) => new ExtensionInstaller(
             $app->make('cms.extension'),
             $app->make('cms.theme'),
             $app->make('cms.plugin_asset_publisher'),
             $app->make('cms.extension_install_fs'),
+            $app->make('cms.package_trust_gate'),
         ));
         $this->app->alias('cms.extension_installer', ExtensionInstaller::class);
 
@@ -774,10 +809,16 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.plugin_installation_guard', PluginInstallationGuard::class);
 
+        // Plugin `requires` authority: one
+        // evaluator for activation, deactivation, uninstall, boot order and install.
+        $this->app->singleton('cms.plugin_dependencies', fn () => new PluginDependencyResolver);
+        $this->app->alias('cms.plugin_dependencies', PluginDependencyResolver::class);
+
         $this->app->singleton('cms.plugin_lifecycle', fn ($app) => new PluginLifecycleManager(
             $app->make('cms.extension'),
             $app->make('cms.plugin_database'),
             $app->make('cms.plugin_installation_guard'),
+            $app->make('cms.plugin_dependencies'),
         ));
         $this->app->alias('cms.plugin_lifecycle', PluginLifecycleManager::class);
 
@@ -827,7 +868,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.section_resolver', SectionResolver::class);
 
-        // CORE-BLOG-1: secure post-detail presentation resolvers. Each is an
+        // Secure post-detail presentation resolvers. Each is an
         // additive, independently testable contract (Option B). The related
         // selector is shared with the Page Builder related source above.
         $this->app->singleton(RelatedContentSelector::class);
@@ -874,7 +915,7 @@ class CmsServiceProvider extends ServiceProvider
         ));
         $this->app->alias('cms.demo_menu_importer', DemoMenuImporter::class);
 
-        // Demo pages importer (CORE-THEME-2): Core-owned writes for the Pages a
+        // Demo pages importer: Core-owned writes for the Pages a
         // theme demo preset declares (incl. their page-template identifiers).
         $this->app->singleton('cms.demo_page_importer', fn ($app) => new DemoPageImporter(
             $app->make(ContentManager::class),
@@ -927,19 +968,49 @@ class CmsServiceProvider extends ServiceProvider
 
     /**
      * Password-reset and email-verification mail links follow the locale of the
-     * request that triggers them (CORE-40-ACCOUNT-SHELL-LOCALE-R1): a reset asked
+     * request that triggers them: a reset asked
      * for on /en/forgot-password links to /en/reset-password/{token}. Outside a
      * request (queue, CLI) the default locale applies, i.e. the unprefixed URL
      * Laravel generated before. Only Laravel's own notifications are affected;
      * the Filament admin reset uses its own notification and URL.
      *
      * Their origin is the trusted APP_URL origin, never the request
-     * (CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1): both links carry a capability, so
+     * because both links carry a capability, so
      * a forged Host or forwarded header must not choose where the token or the
      * signature is sent. The SEO `CMS_CANONICAL_HOST=request` policy does not
      * apply. When APP_URL is unusable the guard cancels the mail (fail closed)
      * and logs the configuration problem.
      */
+    /**
+     * The public `uploads` disk, rooted at the
+     * public uploads tree the media library already serves directly (CmsPath::uploads(),
+     * default public/uploads) with URLs under <app.url>/uploads. Plugins publish public
+     * files with Storage::disk('uploads')->put('<plugin-slug>/...') and need no
+     * `storage:link`. Everything on it is web-accessible: never store private data there.
+     *
+     * Merged into config at register time (no I/O, no query), so `config:cache` keeps it;
+     * a host-defined `uploads` disk wins. Laravel's `public` disk is left untouched.
+     */
+    private function registerUploadsDisk(): void
+    {
+        if ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached()) {
+            return;
+        }
+
+        if (is_array(config('filesystems.disks.uploads'))) {
+            return;
+        }
+
+        config(['filesystems.disks.uploads' => [
+            'driver' => 'local',
+            'root' => CmsPath::uploads(),
+            'url' => rtrim((string) config('app.url'), '/').'/uploads',
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ]]);
+    }
+
     private function registerLocalizedAuthNotificationUrls(): void
     {
         \Illuminate\Auth\Notifications\ResetPassword::createUrlUsing(static fn ($user, string $token): string => app('cms.localized_route_url')->route('password.reset', [
@@ -962,7 +1033,7 @@ class CmsServiceProvider extends ServiceProvider
     }
 
     /**
-     * CORE-P12-4: Livewire posts every component update to its own endpoint
+     * Livewire posts every component update to its own endpoint
      * (`web` only) and re-applies just the *persistent* middleware of the page's
      * original route. Core's locale and frontend account middleware are made
      * persistent, so a component on a `cms.locale` / `cms.auth` route (Core or
@@ -988,7 +1059,7 @@ class CmsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Named limiters for /account/media (CORE-40-FRONTEND-MEDIA-R1), keyed by the signed-in user
+     * Named limiters for /account/media, keyed by the signed-in user
      * (IP only as a fallback). Limits are read per request, so a setting change applies at once.
      * The 429 body follows the media API's JSON error contract.
      */
@@ -1005,7 +1076,7 @@ class CmsServiceProvider extends ServiceProvider
             \Illuminate\Cache\RateLimiting\Limit::perMinute(\TheNguyen\CMS\Media\Frontend\FrontendMediaLimits::uploadsPerMinute())
                 ->by('media-upload|'.$key($request))
                 ->response($tooMany),
-            // CORE-P12-1: many accounts from one client cannot multiply the per-user ceiling.
+            // Many accounts from one client cannot multiply the per-user ceiling.
             \Illuminate\Cache\RateLimiting\Limit::perMinute(\TheNguyen\CMS\Media\Frontend\FrontendMediaLimits::ipUploadsPerMinute())
                 ->by('media-upload-ip|'.$request->ip())
                 ->response($tooMany),
@@ -1026,6 +1097,28 @@ class CmsServiceProvider extends ServiceProvider
 
         $this->ensureDirectoriesExist();
 
+        // Settings request memo: a queue worker keeps this
+        // singleton across jobs, so each job starts from the shared store. Only touches an
+        // already-resolved manager; no work on HTTP requests.
+        $this->app['events']->listen(\Illuminate\Queue\Events\JobProcessing::class, function (): void {
+            if ($this->app->resolved('cms.settings')) {
+                $this->app->make('cms.settings')->flushRequestMemo();
+            }
+
+            if ($this->app->resolved('cms.localization.content_url')) {
+                $this->app->make('cms.localization.content_url')->flushTaxonomyTypes();
+            }
+        });
+
+        // Term URL taxonomy-type memo follows taxonomy writes in this process.
+        $flushTaxonomyTypes = function (): void {
+            if ($this->app->resolved('cms.localization.content_url')) {
+                $this->app->make('cms.localization.content_url')->flushTaxonomyTypes();
+            }
+        };
+        \TheNguyen\CMS\Models\Taxonomy::saved($flushTaxonomyTypes);
+        \TheNguyen\CMS\Models\Taxonomy::deleted($flushTaxonomyTypes);
+
         // Asset Registry (v1.0.0-beta.7.1.13.1): register no-output dependency
         // anchors so plugins/themes can depend on 'tncms.frontend'/'tncms.admin'
         // without a missing-dependency warning. DB-free; safe on a fresh boot.
@@ -1033,7 +1126,7 @@ class CmsServiceProvider extends ServiceProvider
         $assets->registerMarker('tncms.frontend', 'frontend');
         $assets->registerMarker('tncms.admin', 'admin');
 
-        // Account Profile Field Engine permissions (CORE-ACCOUNT-PROFILE-1, P1-B).
+        // Account Profile Field Engine permissions.
         // Registered in-memory here (DB-free, like plugin permissions); persisted
         // when PermissionManager::syncDefaults() runs at install/seed. Value
         // cleanup on user deletion is handled by the DB FK ON DELETE CASCADE
@@ -1044,16 +1137,45 @@ class CmsServiceProvider extends ServiceProvider
         $permissions->register(\TheNguyen\CMS\Profile\UserProfileManager::PERM_VIEW_PRIVATE, 'View private profile fields', 'Users', "Read other users' owner/admin-visibility profile values.");
         $permissions->register(\TheNguyen\CMS\Profile\UserProfileManager::PERM_EDIT_OTHERS, 'Edit other users\' profile fields', 'Users', "Write other users' profile values.");
 
-        // Trusted external scripts (CORE-EXTENSION-TRUST S1, ADR D-2). A dedicated
+        // Trusted external scripts. A dedicated
         // permission, granted to NO role by default (super admins only, until an
         // administrator assigns it) and checked strictly (never fail-open).
         $permissions->register('trusted_scripts.manage', 'Approve trusted external scripts', 'Plugins', 'Review, approve and revoke third-party scripts declared by plugins.');
 
-        // Pages that carried a trusted external script are never cached (D-5).
+        // Pages that carried a trusted external script are never cached.
         // A no-op on every other response.
-        $this->app['router']->pushMiddlewareToGroup('web', \TheNguyen\CMS\Http\Middleware\TrustedScriptCacheHeaders::class);
+        (new \TheNguyen\CMS\Http\MiddlewareGroupRegistrar($this->app))->append('web', \TheNguyen\CMS\Http\Middleware\TrustedScriptCacheHeaders::class);
 
-        // CORE-UNIFIED-OWNERSHIP-R1: mark every HTTP request (any route group,
+        // Sensitive (admin/auth/account/Livewire/session-changing) responses carry the
+        // full origin no-store contract.
+        // Outermost in the group so it also sees redirects, 419 and rendered errors.
+        // Both are registered through the HTTP Kernel so a plugin's Kernel group mutation
+        // cannot drop them.
+        (new \TheNguyen\CMS\Http\MiddlewareGroupRegistrar($this->app))->prepend('web', \TheNguyen\CMS\Http\Middleware\SensitiveResponseCacheHeaders::class);
+
+        // Sessions established before a password,
+        // e-mail or privileged role change of their user are invalidated. The admin
+        // panel registers the same middleware in its own stack.
+        $this->app['router']->pushMiddlewareToGroup('web', \TheNguyen\CMS\Http\Middleware\EnforceSecurityRevision::class);
+        // Canonical e-mail credential lookups.
+        \Illuminate\Support\Facades\Auth::provider('tncms-eloquent', fn ($app, array $config) => new \TheNguyen\CMS\Security\Identity\CanonicalUserProvider($app['hash'], $config['model']));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, static function (\Illuminate\Auth\Events\Login $event): void {
+            try {
+                if (app()->bound('request') && request()->hasSession()) {
+                    \TheNguyen\CMS\Security\SecurityRevision::stamp(request()->session(), $event->user);
+                }
+            } catch (\Throwable) {
+                // No session to stamp (console guard).
+            }
+        });
+
+        // A queue worker is long-lived; every job
+        // is a unit of work and resolves authority afresh.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobProcessing::class, static function (): void {
+            app('cms.permission')->flushResolutionCache();
+        });
+
+        // Mark every HTTP request (any route group,
         // admin included) for content-write actor binding and audit correlation.
         if ($this->app->bound(\Illuminate\Contracts\Http\Kernel::class)) {
             $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
@@ -1062,13 +1184,13 @@ class CmsServiceProvider extends ServiceProvider
             }
         }
 
-        // Trusted interactive component slots (S2, D-9): attached by the Core
+        // Trusted interactive component slots: attached by the Core
         // frontend and preview routes, opt-in for plugin routes via the alias.
         // Provider registration closes at the first matched route (boot only).
         $this->app['router']->aliasMiddleware('cms.trusted_slots', \TheNguyen\CMS\Http\Middleware\ResolveTrustedSlots::class);
         $this->app['events']->listen(\Illuminate\Routing\Events\RouteMatched::class, function (): void {
             $this->app->make('cms.trusted_components')->freeze();
-            // Content write guards register during boot only (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+            // Content write guards register during boot only.
             $this->app->make('cms.content.guards')->freeze();
         });
 
@@ -1078,7 +1200,7 @@ class CmsServiceProvider extends ServiceProvider
         // Installer and core (web.php) routes are always registered below.
         $installed = $this->cmsInstalled();
 
-        // Zero-CLI install (CORE-DIST-1-H2): before the CMS is installed, a fresh
+        // Zero-CLI install: before the CMS is installed, a fresh
         // shared-hosting extract has no APP_KEY, so cookie/session encryption would
         // throw on the first request and the /install wizard would be unreachable.
         // Prepend a key-bootstrap middleware to the "web" group so it runs ahead of
@@ -1088,14 +1210,9 @@ class CmsServiceProvider extends ServiceProvider
             // a redirect response can still set an encrypted session cookie), then
             // the friendly first-run redirect leads any non-installer request to
             // the wizard (§24).
-            $this->app['router']->prependMiddlewareToGroup(
-                'web',
-                \TheNguyen\CMS\Http\Middleware\RedirectToInstaller::class,
-            );
-            $this->app['router']->prependMiddlewareToGroup(
-                'web',
-                \TheNguyen\CMS\Http\Middleware\EnsureInstallerAppKey::class,
-            );
+            $webGroup = new \TheNguyen\CMS\Http\MiddlewareGroupRegistrar($this->app);
+            $webGroup->prepend('web', \TheNguyen\CMS\Http\Middleware\RedirectToInstaller::class);
+            $webGroup->prepend('web', \TheNguyen\CMS\Http\Middleware\EnsureInstallerAppKey::class);
         }
 
         // The "theme::" Blade namespace is filesystem-only and must resolve even
@@ -1129,8 +1246,10 @@ class CmsServiceProvider extends ServiceProvider
             $this->registerThemeCustomCss();
 
             // Core Mail Platform: bridge persisted mail settings into Laravel Mail once, at
-            // boot (guarded; no-op when mail settings are disabled/invalid). CORE-MAIL-1.
+            // boot (guarded; no-op when mail settings are disabled/invalid).
             $this->app->make(\TheNguyen\CMS\Mail\MailConfigurationBridge::class)->apply();
+
+            $this->ensureUploadsGuardOncePerVersion();
         }
 
         $this->loadMigrationsFrom(self::MIGRATIONS_PATH);
@@ -1183,6 +1302,30 @@ class CmsServiceProvider extends ServiceProvider
      * false (skipping all DB-dependent boot steps) on a fresh, unmigrated, or
      * unreachable database instead of failing the boot.
      */
+    /**
+     * First boot of each Core version ensures the public uploads execution guard.
+     *
+     * An upgrade applied by an older engine (e.g. .41 → .42 through the web wizard) never runs this
+     * release's finalisation, and an existing uploads tree is otherwise only guarded on the next media
+     * write. Per request this costs one memoised settings read; the filesystem is touched only when the
+     * recorded version differs. A customised guard is kept (UploadsGuard policy). The version is recorded
+     * even when the guard cannot be written, so a read-only tree is reported once, not on every request.
+     */
+    private function ensureUploadsGuardOncePerVersion(): void
+    {
+        try {
+            $settings = $this->app->make('cms.settings');
+            if ($settings->get(self::UPLOADS_GUARD_VERSION_KEY) === \TheNguyen\CMS\Support\CmsInfo::VERSION) {
+                return;
+            }
+
+            $this->app->make(\TheNguyen\CMS\Media\UploadsGuard::class)->ensureQuietly();
+            $settings->set(self::UPLOADS_GUARD_VERSION_KEY, \TheNguyen\CMS\Support\CmsInfo::VERSION, 'string');
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     private function cmsInstalled(): bool
     {
         try {
@@ -1204,7 +1347,7 @@ class CmsServiceProvider extends ServiceProvider
      */
     private function registerPublicCacheInvalidation(): void
     {
-        // After commit, coalesced (CORE-STRUCTURED-CONTENT-AUTHORITY-R1): a flush
+        // After commit, coalesced: a flush
         // inside the transaction let another request refill the cache with the
         // old committed data under the new version.
         $flush = static function (): void {
@@ -1242,8 +1385,8 @@ class CmsServiceProvider extends ServiceProvider
 
     /**
      * Sitemap chunk boundaries depend only on which content and terms exist in
-     * which locale, so only those models bump Core's sitemap version
-     * (CORE-SITEMAP-R1 ADR D5). Children are rendered live and need no hook.
+     * which locale, so only those models bump Core's sitemap version.
+     * Children are rendered live and need no hook.
      */
     private function registerSitemapInvalidation(): void
     {
@@ -1260,7 +1403,7 @@ class CmsServiceProvider extends ServiceProvider
             $model::deleted($bump);
         }
 
-        // The page rendered at `/` is excluded from `pages` (CORE-SITEMAP-S02):
+        // The page rendered at `/` is excluded from `pages`:
         // the settings that choose it re-partition Core the same way.
         $settingBump = static function (\TheNguyen\CMS\Models\Setting $setting) use ($bump): void {
             $key = ($setting->group !== null && $setting->group !== '' ? $setting->group.'.' : '').$setting->key;
@@ -1302,8 +1445,8 @@ class CmsServiceProvider extends ServiceProvider
         }
 
         // Persist permission definitions of plugins activated / re-installed on
-        // a previous request, now that their providers have registered them
-        // (CORE-STRUCTURED-CONTENT-AUTHORITY-R1). Never grants or removes a role.
+        // a previous request, now that their providers have registered them.
+        // Never grants or removes a role.
         $this->app->booted(function (): void {
             try {
                 $this->app->make('cms.plugin_lifecycle')->syncPendingPermissions();
@@ -1528,12 +1671,14 @@ class CmsServiceProvider extends ServiceProvider
                 ['cms.theme.before_content', 'Theme placeholder rendered before the main content.', [], 'Theme'],
                 ['cms.theme.after_content', 'Theme placeholder rendered after the main content.', [], 'Theme'],
                 ['cms.theme.footer', 'Theme placeholder rendered before the closing </body>.', [], 'Theme'],
-                // Plugin lifecycle (PluginLifecycleManager). Only the activation/deactivation events fire today;
-                // the upgrade/uninstall seams are not called by Core and are deliberately not catalogued.
+                // Plugin lifecycle (PluginLifecycleManager). Activation, deactivation and uninstall events fire;
+                // the upgrade seams are not called by Core and are deliberately not catalogued.
                 ['cms.plugin.before_activate', 'Fires before a plugin is activated, before its database schema is installed.', ['plugin' => \TheNguyen\CMS\Support\Plugin::class], 'Plugin'],
                 ['cms.plugin.after_activate', 'Fires after a plugin has been activated.', ['plugin' => \TheNguyen\CMS\Support\Plugin::class], 'Plugin'],
                 ['cms.plugin.before_deactivate', 'Fires before a plugin is deactivated.', ['plugin' => \TheNguyen\CMS\Support\Plugin::class], 'Plugin'],
                 ['cms.plugin.after_deactivate', 'Fires after a plugin has been deactivated.', ['plugin' => \TheNguyen\CMS\Support\Plugin::class], 'Plugin'],
+                ['cms.plugin.before_uninstall', 'Fires before an inactive plugin is uninstalled, before its own uninstaller runs and while its files still exist. purge_data is true when the operator asked to delete its data. Observers only: a throwing listener never blocks the uninstall (CORE-PLUGIN-DEPENDENCY-UNINSTALL-R1).', ['plugin' => \TheNguyen\CMS\Support\Plugin::class, 'purge_data' => 'bool'], 'Plugin'],
+                ['cms.plugin.after_uninstall', 'Fires after a plugin directory has been removed. The plugin value was captured before removal; its code is gone, so only other extensions can listen (CORE-PLUGIN-DEPENDENCY-UNINSTALL-R1).', ['plugin' => \TheNguyen\CMS\Support\Plugin::class, 'purge_data' => 'bool'], 'Plugin'],
                 ['cms.scripts.settings.loading', 'Fires before admin-managed scripts.* settings are registered into the Global Script Manager, letting plugins inject their own settings-managed scripts. Receives the target ScriptManager (v1.0.0-beta.7.1.13.3).', ['manager' => \TheNguyen\CMS\Services\ScriptManager::class], 'Scripts'],
             ];
 
@@ -1804,7 +1949,7 @@ class CmsServiceProvider extends ServiceProvider
             base_path('modules'),
             base_path('themes'),
             base_path('plugins'),
-            public_path('uploads'),
+            CmsPath::uploads(),
             public_path('themes'),
             public_path('vendor/cms'),
         ];
@@ -1812,6 +1957,12 @@ class CmsServiceProvider extends ServiceProvider
         foreach ($paths as $path) {
             if (! File::isDirectory($path)) {
                 File::makeDirectory($path, 0755, true, true);
+
+                // A newly created uploads tree gets its execution guard at once; an
+                // existing tree is never probed here (no per-request check).
+                if ($path === CmsPath::uploads()) {
+                    app(\TheNguyen\CMS\Media\UploadsGuard::class)->ensureQuietly();
+                }
             }
         }
     }
@@ -1822,11 +1973,11 @@ class CmsServiceProvider extends ServiceProvider
         // frontend group AND active plugins can strip a duplicate default-locale
         // prefix (301 → canonical). Registered before any route file loads.
         $this->app['router']->aliasMiddleware('cms.canonical-locale', RedirectDefaultLocalePrefix::class);
-        // CORE-SEO-RELEASE-HARDENING-R1 (H1): the canonical host authority for public pages.
+        // The canonical host authority for public pages.
         $this->app['router']->aliasMiddleware('cms.canonical-host', \TheNguyen\CMS\Http\Middleware\ApplyCanonicalHost::class);
         $this->app['router']->aliasMiddleware('cms.plugin-active', \TheNguyen\CMS\Http\Middleware\EnsurePluginActive::class);
 
-        // CORE-L10N A1: the ONE Core locale-apply runtime. Any route group (core
+        // The ONE Core locale-apply runtime. Any route group (core
         // or plugin) attaches "cms.locale" to establish the request's public
         // locale via the active strategy — so plugins never write locale
         // bootstrap and Core stays the sole locale runtime.
@@ -1854,8 +2005,8 @@ class CmsServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(self::ROUTES_INSTALLER);
         }
 
-        // Manual Core Upgrade wizard (CORE-UPGRADE-1) — the inverse of /install:
-        // registered ONLY when the site is installed (§9), before the frontend
+        // Manual Core Upgrade wizard — the inverse of /install:
+        // registered ONLY when the site is installed, before the frontend
         // catch-all so /upgrade never resolves as a page slug, and outside the
         // maintenance gate (frontend-only) so it stays reachable during apply.
         if ($installed && file_exists(self::ROUTES_UPGRADE)) {
@@ -1896,7 +2047,7 @@ class CmsServiceProvider extends ServiceProvider
         }
 
         // Normally already finalized between plugin passes; this covers boots that
-        // skip plugins (pre-install). Idempotent (CORE-PLATFORM-SEAMS-R1).
+        // skip plugins (pre-install). Idempotent.
         $this->finalizeLocalizedRoutes();
         $this->warnOnUnsupportedRuntime();
 
@@ -1919,7 +2070,7 @@ class CmsServiceProvider extends ServiceProvider
         );
         $registry = $app->make(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class);
 
-        // CORE-PLATFORM-SEAMS-R2: composing locks the registry, so only Core's
+        // Composing locks the registry, so only Core's
         // finalization (or a post-boot read) may trigger it — never an early read.
         $app->make('cms.localized_routes')->assertReadable(
             ! $app instanceof \Illuminate\Foundation\Application || $app->isBooted(),
@@ -1952,7 +2103,7 @@ class CmsServiceProvider extends ServiceProvider
 
     /**
      * Long-running workers (Octane / Swoole / RoadRunner / FrankenPHP worker mode)
-     * are NOT a supported TN CMS runtime (CORE-PLATFORM-SEAMS-R2): plugin view
+     * are NOT a supported TN CMS runtime: plugin view
      * namespaces and boot-time registries are per worker. Warn once per worker so
      * operators see it; persisted-state checks (cms.plugin-active, cms_plugin_view)
      * still fail closed for a deactivated plugin.
@@ -1983,6 +2134,7 @@ class CmsServiceProvider extends ServiceProvider
                 DemoResetCommand::class,
                 PluginActivateCommand::class,
                 PluginDeactivateCommand::class,
+                \TheNguyen\CMS\Console\Commands\PluginUninstallCommand::class,
                 PluginListCommand::class,
                 \TheNguyen\CMS\Console\Commands\ContentOwnerCommand::class,
                 \TheNguyen\CMS\Console\Commands\ContentOwnershipReconcileCommand::class,
@@ -1992,7 +2144,107 @@ class CmsServiceProvider extends ServiceProvider
                 ThemePublishCommand::class,
                 DiagnoseLocalizationCommand::class,
                 \TheNguyen\CMS\Console\Commands\MediaPurgeDeletedFilesCommand::class,
+                \TheNguyen\CMS\Console\Commands\UploadsGuardCommand::class,
+                // Trusted operator identity workflows.
+                \TheNguyen\CMS\Console\Commands\Security\SecurityPreflightCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\ApproveIdentitiesCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\GrantSuperAdminCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\RevokeSuperAdminCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\CreateSuperAdminCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\ChangeIdentityEmailCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\RevokeSessionsCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\SecurityEventsCommand::class,
+                \TheNguyen\CMS\Console\Commands\Security\RecoverSecurityStateCommand::class,
             ]);
         }
+
+        \TheNguyen\CMS\Security\SystemContext::trackQueuedJobs($this->app);
+        \TheNguyen\CMS\Security\SystemContext::trackCommandsAndSchedule($this->app);
+
+        // The resolved name (abbreviations included), for the process's own command and every Artisan::call(),
+        // console or HTTP (the web installer and updater run migrations through Artisan::call()).
+        $this->app['events']->listen(\Illuminate\Console\Events\CommandStarting::class, static function (\Illuminate\Console\Events\CommandStarting $event): void {
+            self::enterCommandCoordination((string) $event->command, $event->input);
+        });
+        $this->app['events']->listen(\Illuminate\Console\Events\CommandFinished::class, static function (\Illuminate\Console\Events\CommandFinished $event): void {
+            self::leaveCommandCoordination((string) $event->command, $event->input);
+        });
+    }
+
+    /**
+     * Console commands that change the database or Core-owned public files. A Core upgrade's rollback restores
+     * its database snapshot and promotes those files, so none of them may overlap an upgrade.
+     * Read-only commands (migrate:status, tncms:demo:list) are not listed.
+     */
+    public const UPGRADE_COORDINATED_COMMANDS = [
+        'migrate', 'migrate:fresh', 'migrate:refresh', 'migrate:reset', 'migrate:rollback', 'migrate:install',
+        'db:wipe', 'db:seed', 'tncms:demo:import', 'tncms:demo:reset', 'theme:publish',
+    ];
+
+    /** @var list<array{0: string, 1: bool, 2: bool}> one entry per coordinated command running in this process: [run key, holds the gate, holds the migration lock] */
+    private static array $commandHolds = [];
+
+    /**
+     * A coordinated command holds the Core-upgrade gate shared for its whole run,
+     * whether an operator launched it or code called Artisan::call(). It is refused while an upgrade holds its
+     * reservation or an attempt needs recovery, and an upgrade cannot start while it runs. The only reuse is
+     * authority this process already holds: the upgrade's own step (its OS execution lock) and a lifecycle
+     * operation's gate. Paired with {@see leaveCommandCoordination()} through CommandFinished, which Symfony
+     * dispatches after a success, a failure and an exception alike; a killed process loses its OS lock.
+     */
+    public static function enterCommandCoordination(string $command, ?object $input = null): void
+    {
+        if (! in_array($command, self::UPGRADE_COORDINATED_COMMANDS, true)) {
+            return;
+        }
+
+        self::$commandHolds[] = [self::commandRunKey($command, $input), false, false]; // CommandFinished pops it even when this start is refused
+        if (app('cms.upgrade')->lock()->executionHeldHere()) {
+            return;
+        }
+
+        try {
+            ExtensionInstallTransaction::enterForCommand();
+        } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException) {
+            throw new \RuntimeException('A Core upgrade is in progress or needs recovery. Database migrations are paused (with demo imports and theme publishing) until it is completed, recovered or discarded (see /upgrade).');
+        } catch (\Throwable $e) {
+            // Fail closed with a clear reason (e.g. storage/app not writable), never a raw lock error.
+            throw new \RuntimeException('Could not verify that no Core upgrade is in progress, so '.$command.' was not started: '.$e->getMessage(), 0, $e);
+        }
+        self::$commandHolds[array_key_last(self::$commandHolds)][1] = true;
+
+        // One database maintenance operation at a time on this node.
+        if (str_starts_with($command, 'migrate') || $command === 'db:wipe' || $command === 'db:seed') {
+            try {
+                ExtensionInstallTransaction::enterMigrationRun();
+            } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException $e) {
+                throw new \RuntimeException($e->getMessage().' '.$command.' was not started.');
+            }
+            self::$commandHolds[array_key_last(self::$commandHolds)][2] = true;
+        }
+    }
+
+    public static function leaveCommandCoordination(string $command, ?object $input = null): void
+    {
+        // Pop only this command's own entry: a finish whose start never reached this listener (an earlier
+        // listener threw) must not release an outer command's hold.
+        $top = self::$commandHolds === [] ? null : self::$commandHolds[array_key_last(self::$commandHolds)];
+        if ($top === null || $top[0] !== self::commandRunKey($command, $input)) {
+            return;
+        }
+
+        array_pop(self::$commandHolds);
+        if ($top[2]) {
+            ExtensionInstallTransaction::leaveMigrationRun();
+        }
+        if ($top[1]) {
+            ExtensionInstallTransaction::leaveForCommand();
+        }
+    }
+
+    /** CommandStarting and CommandFinished carry the same input instance, so a run is told apart from a same-name one. */
+    private static function commandRunKey(string $command, ?object $input): string
+    {
+        return $input === null ? $command : $command.'#'.spl_object_id($input);
     }
 }

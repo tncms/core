@@ -10,8 +10,8 @@ use TheNguyen\CMS\Services\PermissionManager;
 /**
  * The Core RBAC table for post / page content, shared by the write gate
  * ({@see ContentWriteGate}) and the read-only decision API
- * ({@see ContentActionAuthority}) so both judge with one rule set
- * (CORE-CONTENT-ACTION-AUTHORIZATION-R1).
+ * ({@see ContentActionAuthority}) so both judge with one rule set.
+ *
  *
  * `view`, `create`, `edit` and `delete` use the lenient check (fail-open only
  * while RBAC is not initialised, as `cms_can()`); `*_others` and `publish` are

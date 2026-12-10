@@ -9,7 +9,7 @@ use TheNguyen\CMS\Localization\SafeInternalRedirect;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — the post-sign-in "intended" destination for
+ * The post-sign-in "intended" destination for
  * frontend auth, replacing `redirect()->intended()`.
  *
  * The intended URL is pulled (consumed once — a stale value is never reused by a
@@ -26,10 +26,10 @@ final class FrontendIntendedUrl
     /** First path segments of the auth pages that must never be an intended target. */
     private const AUTH_SEGMENTS = ['login', 'register', 'logout', 'forgot-password', 'reset-password', 'email'];
 
-    /** Livewire's own endpoints: `/livewire/...` and the hashed `/livewire-<hex>/update` (CORE-P14-1). */
+    /** Livewire's own endpoints: `/livewire/...` and the hashed `/livewire-<hex>/update`. */
     private const LIVEWIRE_SEGMENT = '/^livewire(-[0-9a-f]+)?$/';
 
-    /** Query keys never carried into a stored or followed destination (CORE-P14-1). */
+    /** Query keys never carried into a stored or followed destination. */
     private const SENSITIVE_QUERY_KEYS = [
         'token', '_token', 'access_token', 'refresh_token', 'id_token', 'auth', 'auth_token',
         'signature', 'sig', 'password', 'secret', 'api_key', 'apikey', 'api-key', 'key', 'otp', 'code', 'state',
@@ -48,7 +48,7 @@ final class FrontendIntendedUrl
     }
 
     /**
-     * CORE-P14-1 — remember the request as the post-sign-in destination, only when
+     * Remember the request as the post-sign-in destination, only when
      * it is a navigable page: a GET that is not a JSON request and that passes the
      * same checks as {@see pull()}. Anything else (a POST, a JSON call, a Livewire
      * endpoint) clears the stored value — the Referer is never read. On a Livewire

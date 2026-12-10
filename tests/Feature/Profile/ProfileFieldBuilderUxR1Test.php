@@ -37,7 +37,7 @@ class ProfileFieldBuilderUxR1Test extends TestCase
 
     private function manager(): User
     {
-        $user = User::factory()->create();
+        $user = \Tests\Support\SuperAdminFixture::grant(User::factory()->create());
         $this->actingAs($user);
 
         return $user;

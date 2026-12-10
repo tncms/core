@@ -17,7 +17,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Services\ContentManager;
 
 /**
- * CORE-EDITOR-1B — Classic Editor content persistence matrix (§20 five-point
+ * Classic Editor content persistence matrix (five-point
  * proof, server half): the value present in Livewire/Filament form state MUST
  * be the value the server mutates, the DB persists, and a fresh mount
  * reloads — for Posts AND Pages, create AND edit, EN AND VI — without
@@ -38,7 +38,7 @@ final class ClassicEditorPersistenceTest extends TestCase
         // R1: publication / others' content use strict permissions that never fail
         // open, so the acting admin is an explicitly configured super-admin.
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 
@@ -131,7 +131,7 @@ final class ClassicEditorPersistenceTest extends TestCase
         // templates. Point the setting at the shipped default theme directly —
         // a full activate() would republish public/themes/default and dirty
         // the repo working tree from inside the test run.
-        app('cms.settings')->set('theme.active', 'default');
+        \Tests\Support\ProtectedSettingsFixture::set('theme.active', 'default');
 
         Livewire::test(CreatePage::class)
             ->fillForm([

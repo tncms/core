@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\Account\AccountNavItem;
 
 /**
- * CORE-P12-2/3 — the legacy `cms.account.navigation_items` filter.
+ * The legacy `cms.account.navigation_items` filter.
  *
  * The filter stays supported for adding a plugin's own items, but its output is
  * untrusted: it can no longer remove or replace Core items, and malformed or

@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Support\Account\AccountNavItem;
 
 /**
- * CORE-P12-2/3 — Account Extension Registry (`cms.account.extensions`).
+ * Account Extension Registry (`cms.account.extensions`).
  *
  * A plugin registers only entries in its own namespace (`{slug}.{name}`); the
  * owner is derived from the registering call site, never from the descriptor.

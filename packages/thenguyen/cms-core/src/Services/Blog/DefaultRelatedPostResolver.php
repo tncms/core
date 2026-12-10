@@ -10,7 +10,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\View\PostCardViewModel;
 
 /**
- * Default related-post resolver (CORE-BLOG-1).
+ * Default related-post resolver.
  *
  * Reuses the shared {@see RelatedContentSelector} relation algorithm (the same
  * one the Page Builder related source uses) over a published, locale-scoped,

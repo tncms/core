@@ -14,7 +14,7 @@ use TheNguyen\CMS\Media\Frontend\FrontendMediaLibrary;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * CORE-P12-1 — owner self-deletion: `deleteOwn()` and DELETE /account/media/{id}.
+ * Owner self-deletion: `deleteOwn()` and DELETE /account/media/{id}.
  */
 final class FrontendMediaOwnerDeleteTest extends TestCase
 {

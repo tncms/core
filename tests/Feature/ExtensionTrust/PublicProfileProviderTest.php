@@ -22,7 +22,7 @@ use TheNguyen\CMS\Profile\PublicProfileProvider;
 use TheNguyen\CMS\Profile\UserProfileManager;
 
 /**
- * CORE-EXTENSION-TRUST S3 — the public profile provider (S3-API-CONTRACT §1-3).
+ * The public profile provider.
  *
  * The audience is always public: there is no viewer input, so an editor, an
  * admin or the subject themself get exactly what a guest gets. Subjects must
@@ -215,7 +215,7 @@ final class PublicProfileProviderTest extends TestCase
     /**
      * Each malformed reference is derived from the opted-in subject's real id, so that a lenient parser
      * (cast, trim, numeric-string) would land on an eligible subject. The ids are never assumed: MySQL keeps
-     * AUTO_INCREMENT across RefreshDatabase's rolled-back transactions (CORE-RELEASE-BLOCKERS-R1, TD-P12A-1).
+     * AUTO_INCREMENT across RefreshDatabase's rolled-back transactions.
      *
      * @return array<string, array{0: \Closure(int): (int|string)}>
      */

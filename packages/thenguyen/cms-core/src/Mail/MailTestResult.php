@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Mail;
 
 /**
- * The immutable, safe result of a mail diagnostic (Program Core Mail · Phase CORE-MAIL-1 ·
- * ADR-CORE-MAIL-002).
+ * The immutable, safe result of a mail diagnostic.
+ *
  *
  * A connection test or a test-email attempt reduces to this: success, a short human summary,
  * and whether the check was even applicable (e.g. a connection test against a non-SMTP

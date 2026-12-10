@@ -1,5 +1,5 @@
 {{-- Account layout — the STABLE extend target for every account page, Core's and
-     plugins' (CORE-40-ACCOUNT-SHELL-LOCALE-R1). It renders no markup itself: it
+     plugins'. It renders no markup itself: it
      prepares the shared contract data and extends the resolved shell —
 
        theme::account.layout   when the active theme ships one

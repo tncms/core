@@ -11,7 +11,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Services\Blog\RelatedContentSelector;
 
 /**
- * CORE-P17-1 legacy guard: the strict public seam is additive. The existing `RelatedContentSelector`
+ * Legacy guard: the strict public seam is additive. The existing `RelatedContentSelector`
  * (Page Builder related source, default post-detail related list) keeps its documented behaviour, including the
  * automatic-mode "latest excluding self" degradation for a term-less post and the same_author/current_post_only modes.
  */

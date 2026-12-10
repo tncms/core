@@ -17,6 +17,8 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
+use TheNguyen\CMS\Security\SecurityInvariantViolation;
+use TheNguyen\CMS\Security\Settings\ScriptSettingsService;
 use TheNguyen\CMS\Services\ScriptSettingsRegistrar;
 use TheNguyen\CMS\Support\Scripts\ScriptAsset;
 
@@ -45,7 +47,10 @@ class ScriptSettingsPage extends Page
 
     public static function canAccess(): bool
     {
-        return cms_can('settings.manage');
+        // Script settings inject code into
+        // every public page; Super Administrator only. Filament re-checks this on
+        // mount and on every Livewire request; the writer re-checks it again.
+        return app('cms.permission')->isSuperAdmin(auth()->user());
     }
 
     public static function getNavigationLabel(): string
@@ -159,7 +164,7 @@ class ScriptSettingsPage extends Page
                     ])
                     ->columns(1)
                     ->addActionLabel(tn_trans('Add JSON-LD block'))
-                    // ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): Move up / Move down buttons besides drag.
+                    // Move up / Move down buttons besides drag (WCAG 2.1.1 / 2.5.7).
                     ->reorderableWithButtons()
                     ->default([]),
             ])
@@ -208,7 +213,7 @@ class ScriptSettingsPage extends Page
                     ])
                     ->columns(2)
                     ->addActionLabel(tn_trans('Add external script'))
-                    // ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): Move up / Move down buttons besides drag.
+                    // Move up / Move down buttons besides drag (WCAG 2.1.1 / 2.5.7).
                     ->reorderableWithButtons()
                     ->default([]),
             ])
@@ -239,7 +244,7 @@ class ScriptSettingsPage extends Page
                     ])
                     ->columns(2)
                     ->addActionLabel(tn_trans('Add embed'))
-                    // ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): Move up / Move down buttons besides drag.
+                    // Move up / Move down buttons besides drag (WCAG 2.1.1 / 2.5.7).
                     ->reorderableWithButtons()
                     ->default([]),
             ])
@@ -365,7 +370,7 @@ class ScriptSettingsPage extends Page
             ])
             ->columns(1)
             ->addActionLabel($addLabel)
-            // ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): Move up / Move down buttons besides drag.
+            // Move up / Move down buttons besides drag (WCAG 2.1.1 / 2.5.7).
             ->reorderableWithButtons()
             ->default([]);
     }
@@ -373,10 +378,9 @@ class ScriptSettingsPage extends Page
     public function save(): void
     {
         $state = $this->form->getState();
-        $s = app('cms.settings');
-        $opts = ['is_public' => false, 'autoload' => true];
+        $values = [];
 
-        $s->set('scripts.enabled', (bool) ($state['enabled'] ?? true), 'boolean', $opts);
+        $values['scripts.enabled'] = [(bool) ($state['enabled'] ?? true), 'boolean'];
 
         // Verification: keep value only, stripped of markup; drop empties.
         $verifications = [];
@@ -387,12 +391,12 @@ class ScriptSettingsPage extends Page
                 $verifications[$provider] = $value;
             }
         }
-        $s->set('scripts.verifications', $verifications, 'array', $opts);
+        $values['scripts.verifications'] = [$verifications, 'array'];
 
-        $s->set('scripts.json_ld', $this->cleanRows($state['json_ld'] ?? [], ['key', 'enabled', 'json']), 'array', $opts);
-        $s->set('scripts.head_inline', $this->cleanRows($state['head_inline'] ?? [], ['key', 'enabled', 'priority', 'code']), 'array', $opts);
-        $s->set('scripts.footer_inline', $this->cleanRows($state['footer_inline'] ?? [], ['key', 'enabled', 'priority', 'code']), 'array', $opts);
-        $s->set('scripts.embeds', $this->cleanRows($state['embeds'] ?? [], ['key', 'enabled', 'position', 'priority', 'html']), 'array', $opts);
+        $values['scripts.json_ld'] = [$this->cleanRows($state['json_ld'] ?? [], ['key', 'enabled', 'json']), 'array'];
+        $values['scripts.head_inline'] = [$this->cleanRows($state['head_inline'] ?? [], ['key', 'enabled', 'priority', 'code']), 'array'];
+        $values['scripts.footer_inline'] = [$this->cleanRows($state['footer_inline'] ?? [], ['key', 'enabled', 'priority', 'code']), 'array'];
+        $values['scripts.embeds'] = [$this->cleanRows($state['embeds'] ?? [], ['key', 'enabled', 'position', 'priority', 'html']), 'array'];
 
         // Split the merged external repeater back into head/footer keys.
         $head = $footer = [];
@@ -413,10 +417,28 @@ class ScriptSettingsPage extends Page
                 $head[] = $clean;
             }
         }
-        $s->set('scripts.head_external', $head, 'array', $opts);
-        $s->set('scripts.footer_external', $footer, 'array', $opts);
+        $values['scripts.head_external'] = [$head, 'array'];
+        $values['scripts.footer_external'] = [$footer, 'array'];
 
-        $s->clearCache();
+        // One serialized, audited write through the
+        // script settings owner (Super Administrator + recent authentication).
+        try {
+            app(ScriptSettingsService::class)->save(auth()->user(), $values);
+        } catch (SecurityInvariantViolation $e) {
+            $notification = Notification::make()->title(tn_trans('Scripts not saved'))->body($e->getMessage())->danger()->persistent();
+
+            if ($e->reasonCode() === 'reauth_required') {
+                $notification->actions([
+                    \Filament\Actions\Action::make('confirm')
+                        ->label(tn_trans('Confirm password'))
+                        ->url(ConfirmPasswordPage::urlReturningTo(static::getUrl())),
+                ]);
+            }
+
+            $notification->send();
+
+            return;
+        }
 
         $diagnostics = $this->registrar()->diagnostics();
 

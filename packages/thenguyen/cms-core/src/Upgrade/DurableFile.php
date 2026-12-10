@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Verified, crash-aware file writes for upgrade metadata (CORE-UPGRADE-DISK-QUOTA-P0-R1).
+ * Verified, crash-aware file writes for upgrade metadata.
  *
  * A write is complete only when every byte was accepted, the stream flushed and
  * (where the runtime supports it) fsync'd, the handle closed cleanly, and the

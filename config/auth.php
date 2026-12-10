@@ -61,7 +61,8 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            // Eloquent with canonical e-mail lookups.
+            'driver' => 'tncms-eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
         ],
 

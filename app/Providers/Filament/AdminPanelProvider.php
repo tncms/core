@@ -42,9 +42,9 @@ class AdminPanelProvider extends PanelProvider
             // Admin URL segment is configurable (collected by the web installer);
             // changing it requires a route cache clear.
             ->path((string) config('cms.admin_path', 'admin'))
-            // ER-8 (CORE-H-Z1-REMEDIATION-R3): Filament's sign-in page with the e-mail field's input purpose.
+            // Filament's sign-in page with the e-mail field's input purpose.
             ->login(Login::class)
-            // ER-9 (CORE-H-Z1-REMEDIATION-R3): Filament's toast for an expired session is sent through another
+            // Filament's toast for an expired session is sent through another
             // Livewire request, which fails with 419 too, so nothing appeared. It is hidden; the Core
             // session-timeout dialog (below) handles 419 and keeps the unsaved form.
             ->hiddenErrorNotification(419)
@@ -97,7 +97,7 @@ class AdminPanelProvider extends PanelProvider
                 // static string rather than a translated key.
                 'TNCMS Migration' => NavigationGroup::make(fn (): string => 'TNCMS Migration'),
                 'Users' => NavigationGroup::make(fn (): string => tn_trans('Users')),
-                // Core SEO tools (CORE-SITEMAP-ADMIN-R1: XML Sitemap).
+                // Core SEO tools (XML Sitemap).
                 'SEO' => NavigationGroup::make(fn (): string => tn_trans('SEO')),
                 'CMS' => NavigationGroup::make(fn (): string => tn_trans('CMS')),
             ])
@@ -111,10 +111,13 @@ class AdminPanelProvider extends PanelProvider
             // Extra navigation items contributed by plugins (cms.admin.navigation).
             ->navigationItems($this->adminArrayFilter('cms.admin.navigation', []))
             ->middleware([
+                // Outermost: admin responses (redirects and errors included) are no-store.
+                \TheNguyen\CMS\Http\Middleware\SensitiveResponseCacheHeaders::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
                 AuthenticateSession::class,
+                \TheNguyen\CMS\Http\Middleware\EnforceSecurityRevision::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
                 SubstituteBindings::class,
@@ -124,7 +127,7 @@ class AdminPanelProvider extends PanelProvider
             // Align the framework locale with the CMS locale so Filament's
             // own built-in strings (Create/Save/Delete/Search/pagination)
             // follow the same language as the TN CMS interface (beta.5.1).
-            // Persistent (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1): Livewire replays
+            // Persistent: Livewire replays
             // only persistent route middleware on /livewire/update, so without
             // this every action re-rendered in the site default locale. Same
             // position in the route stack as before; on an update the replay
@@ -150,72 +153,72 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => $this->renderAdminAssets(),
             )
             // Core accessibility overrides: closed off-canvas sidebar out of the Tab
-            // order below lg (A11) and the AA Core link class (A5). Static, Core-owned
-            // markup (CORE-RELEASE-BLOCKERS-R1-CLOSURE).
+            // order below lg and the AA Core link class. Static, Core-owned
+            // markup.
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.admin.a11y-overrides')->render(),
             )
             // Escape closes the open off-canvas sidebar below lg and returns focus to its
-            // opener (CORE-ADMIN-A11Y-R2 A12). Signed-in admin pages only.
+            // opener. Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.sidebar-escape')->render() : '',
             )
-            // A14 (WCAG 4.1.2): moves the multi-select value badges, whose "Remove" buttons are
-            // interactive, out of the select trigger button (CORE-A14-FINAL-CLOSURE-R1). Acts only
+            // WCAG 4.1.2: moves the multi-select value badges, whose "Remove" buttons are
+            // interactive, out of the select trigger button. Acts only
             // on selects carrying the Core hook added in boot(). Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.select-a11y')->render() : '',
             )
-            // H-N2 (WCAG 2.4.3): returns focus to the control that opened a Filament action dialog
-            // when it closes (CORE-H-Z1-REMEDIATION-R1). Signed-in admin pages only.
+            // WCAG 2.4.3: returns focus to the control that opened a Filament action dialog
+            // when it closes. Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.action-focus')->render() : '',
             )
-            // H-N4 (WCAG 1.3.1 / 4.1.2): associates a server validation error with its native control
-            // (aria-invalid + aria-describedby) after each Livewire morph (CORE-H-Z1-REMEDIATION-R1).
+            // WCAG 1.3.1 / 4.1.2: associates a server validation error with its native control
+            // (aria-invalid + aria-describedby) after each Livewire morph.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.field-errors')->render() : '',
             )
-            // O-N11 (WCAG 2.4.3): after a Save that stays on the page, moves focus lost to <body> to the
-            // first invalid field or back to the save control (CORE-H-Z1-REMEDIATION-R2). Registered after
+            // WCAG 2.4.3: after a Save that stays on the page, moves focus lost to <body> to the
+            // first invalid field or back to the save control. Registered after
             // field-errors so its morph hook runs after the error association. Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.save-focus')->render() : '',
             )
-            // L-2 (WCAG 2.4.3): after a same-page Livewire call (no dialog, no save) whose button disabled
+            // WCAG 2.4.3: after a same-page Livewire call (no dialog, no save) whose button disabled
             // itself while loading, moves focus lost to <body> back to that control, its equivalent, or the
-            // destination it declared (CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1). Signed-in admin pages only.
+            // destination it declared. Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.call-focus')->render() : '',
             )
-            // H-N6 (WCAG 1.3.1 / 4.1.2): names KeyValue key/value inputs after their column headers;
-            // acts only on fields carrying the Core hook added in boot() (CORE-H-Z1-REMEDIATION-R1).
+            // WCAG 1.3.1 / 4.1.2: names KeyValue key/value inputs after their column headers;
+            // acts only on fields carrying the Core hook added in boot().
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.key-value-a11y')->render() : '',
             )
-            // ER-6 (WCAG 1.4.13): Filament tooltips become hoverable and Escape-dismissible
-            // (CORE-H-Z1-REMEDIATION-R3). Signed-in admin pages only.
+            // WCAG 1.4.13: Filament tooltips become hoverable and Escape-dismissible.
+            // Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.tooltip-a11y')->render() : '',
             )
-            // ER-9 (WCAG 2.2.1): warns before the idle session ends, offers to stay signed in, and after the
-            // end (or any 419) keeps the page and lets the user continue once signed in again
-            // (CORE-H-Z1-REMEDIATION-R3). Signed-in admin pages only.
+            // WCAG 2.2.1: warns before the idle session ends, offers to stay signed in, and after the
+            // end (or any 419) keeps the page and lets the user continue once signed in again.
+            // Signed-in admin pages only.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => Filament::auth()->check() ? view('filament.admin.session-timeout')->render() : '',
             )
-            // R2-F1 (WCAG 2.4.11): while a notification overlaps the focused element, the notification stack moves
-            // to the vertical edge away from it (CORE-H-Z1-R2-F1-CLOSURE-R1). Every panel page, the sign-in page too.
+            // WCAG 2.4.11: while a notification overlaps the focused element, the notification stack moves
+            // to the vertical edge away from it. Every panel page, the sign-in page too.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('filament.admin.notification-focus')->render(),
@@ -234,7 +237,7 @@ class AdminPanelProvider extends PanelProvider
             ->authenticatedRoutes(function (): void {
                 Route::get('cms-media-search', MediaSearchController::class)
                     ->name('cms-media-search');
-                // ER-9: user-initiated session continuation for the session-timeout dialog.
+                // User-initiated session continuation for the session-timeout dialog.
                 Route::get('cms-session', SessionStatusController::class)
                     ->name('cms-session');
             });
@@ -242,7 +245,7 @@ class AdminPanelProvider extends PanelProvider
 
     public function boot(): void
     {
-        // A14 (CORE-A14-FINAL-CLOSURE-R1): every Filament Select, including subclasses such as
+        // Every Filament Select, including subclasses such as
         // TermSelect, gets the Core Alpine hook through Filament's public configureUsing() and
         // extraAlpineAttributes(merge: true) APIs. Native selects never render Alpine attributes.
         Select::configureUsing(function (Select $select): void {
@@ -252,13 +255,13 @@ class AdminPanelProvider extends PanelProvider
             );
         });
 
-        // H-N6 (CORE-H-Z1-REMEDIATION-R1): every Filament KeyValue gets the Core Alpine hook that
+        // Every Filament KeyValue gets the Core Alpine hook that
         // names its key/value inputs (key-value-a11y.blade.php). The value is a constant.
         KeyValue::configureUsing(function (KeyValue $keyValue): void {
             $keyValue->extraAlpineAttributes(['x-tn-key-value-a11y' => ''], merge: true);
         });
 
-        // H-N7 (CORE-H-Z1-REMEDIATION-R1): Filament resolves notifications through the container, so
+        // Filament resolves notifications through the container, so
         // this child class names the icon-only close button. Bound only when nothing else bound it.
         if (! $this->app->bound(Notification::class)) {
             $this->app->bind(Notification::class, AccessibleNotification::class);

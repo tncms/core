@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Child process for ContentRevisionMySqlConcurrencyTest
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1). Boots the real application against
+ * — boots the real application against
  * the DISPOSABLE MySQL database named in DB_DATABASE and performs one content
  * operation, printing one JSON line per event. It refuses to run against any
  * database whose name does not start with "cdq_scr1_".
@@ -51,7 +51,10 @@ switch ($mode) {
         Artisan::call('migrate', ['--force' => true]);
         (new TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder)->run();
         $user = App\Models\User::query()->create(['name' => 'SCR1', 'email' => 'scr1@example.invalid', 'password' => bcrypt('x')]);
-        (new TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder)->run(); // first user becomes super admin
+        (new TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder)->run();
+        // The seeder no longer makes the first user Super Admin;
+        // the writer acts as an explicit super-admin role holder.
+        DB::table('cms_role_user')->insert(['role_id' => (int) DB::table('cms_roles')->where('slug', 'super-admin')->value('id'), 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
         $post = app('cms.content')->create(
             ['type' => 'post', 'status' => 'draft', 'locale' => 'en', 'title' => 'Original', 'author_id' => $user->id],
             ContentWriteContext::system('install_seed'),

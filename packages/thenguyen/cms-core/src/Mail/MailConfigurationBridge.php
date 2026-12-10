@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Mail;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * The boot-time Laravel Mail bridge (Program Core Mail · Phase CORE-MAIL-1 · ADR-CORE-MAIL-002).
+ * The boot-time Laravel Mail bridge.
  *
  * It asks {@see MailConfigurationResolver} for the effective configuration and, when the
  * persisted layer wins, applies it to Laravel's `config('mail.*')` and purges the affected

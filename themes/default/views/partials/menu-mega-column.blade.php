@@ -10,7 +10,7 @@
 @php($icon = (is_string($meta['icon'] ?? null) && trim($meta['icon']) !== '') ? trim($meta['icon']) : null)
 @php($description = (is_string($meta['description'] ?? null) && trim($meta['description']) !== '') ? trim($meta['description']) : null)
 <li class="menu__mega-col">
-    {{-- CORE-MENU-URL-1: rejected unsafe URL → heading label, never an executable href. --}}
+    {{-- Rejected unsafe URL → heading label, never an executable href. --}}
     @php($columnLinkable = ($column['linkable'] ?? true) && ($column['url'] ?? '') !== '')
     @if ($columnLinkable)
         <a href="{{ $column['url'] }}"

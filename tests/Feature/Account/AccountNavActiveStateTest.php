@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\Account\AccountNavItem;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — account navigation active state: an item is active only
+ * Account navigation active state: an item is active only
  * when its URL (absolute or root-relative) is the current URL on this host, ignoring the
  * current request's query string. No prefix matching, so no false positives.
  */

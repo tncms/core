@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — named limiters for the frontend auth POST
+ * Named limiters for the frontend auth POST
  * endpoints (routes/auth.php, unprefixed and localized twins share them).
  *
  * - Every bucket includes the client IP, so there is no global bucket one

@@ -10,8 +10,8 @@ use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 
 /**
- * Trusted, server-derived context of a content write
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * Trusted, server-derived context of a content write.
+ *
  *
  * Nothing in here can be chosen by a request: there is no public constructor,
  * the extension slug is derived from the calling plugin's file on disk, and a
@@ -75,7 +75,7 @@ final class ContentWriteContext
             throw new LogicException('An extension content-write context can only be created by the code of an active plugin.');
         }
 
-        // CORE-UNIFIED-OWNERSHIP-R1: a plugin cannot act as someone other
+        // A plugin cannot act as someone other
         // than the signed-in user. While an HTTP request is served the actor
         // must BE the signed-in user; outside one (CLI/queue) an explicit
         // actor is still accepted for ordinary writes, but ownership changes

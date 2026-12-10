@@ -14,7 +14,7 @@ use TheNguyen\CMS\ContentAuthority\ContentActionReason;
 use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 
 /**
- * CORE-CONTENT-AUTHORIZATION-R2 Gate C — `ContentActionContext::asOwningExtension()`.
+ * `ContentActionContext::asOwningExtension()`.
  *
  * The owning plugin (identity derived from its code on disk, re-verified at decision
  * time against `cms_contents.managed_by`) gets Core's RBAC decision for its own
@@ -131,7 +131,7 @@ class ExtensionOwnedAuthorizationTest extends TestCase
         })->call(app('cms.extension'));
 
         // Deactivated after the context was created, then a context created while inactive.
-        app('cms.extension')->deactivatePlugin('r2-owner');
+        app('cms.extension')->deactivatePlugin('r2-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertSame(ContentActionReason::OwnershipDenied, $this->actions()->decision($editor, 'edit', $post->id, $context)->reason, 'deactivated');
         $this->assertSame(ContentActionReason::OwnershipDenied, $decider->decide($editor, 'edit', $post->id, 'en', asOwner: true)->reason, 'inactive');

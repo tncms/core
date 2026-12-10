@@ -7,7 +7,7 @@ namespace Tests\Feature\Theme;
 use PHPUnit\Framework\TestCase;
 
 /**
- * CORE-40 TG-DEFAULT-A1 / A2: source-level regression for the Core-shipped
+ * Source-level regression for the Core-shipped
  * default theme. The browser evidence (computed colours, real hover / focus) is
  * authoritative; this guards the shared rules those results come from.
  *

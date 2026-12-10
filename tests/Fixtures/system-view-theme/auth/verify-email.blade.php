@@ -1,4 +1,4 @@
-{{-- Fixture theme verify-email override (CORE-40-ACCOUNT-SHELL-LOCALE-R1). Self-contained,
+{{-- Fixture theme verify-email override. Self-contained,
      with NO robots meta, to prove the X-Robots-Tag header still enforces noindex. --}}
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

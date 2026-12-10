@@ -15,9 +15,9 @@ use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * CORE-EXTENSION-TRUST S2 — end-to-end through the HTTP kernel, the default
- * theme and the unchanged `cms_html()` sanitizer (brief §3.2–§3.4, §4;
- * matrix T1/T2/T9/T17, acceptance S2-1/3/4/5).
+ * End-to-end through the HTTP kernel, the default
+ * theme and the unchanged
+ * `cms_html()` sanitizer.
  */
 final class TrustedSlotResolutionTest extends TestCase
 {

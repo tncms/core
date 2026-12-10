@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Services\HtmlSanitizer;
 
 /**
- * CORE-HTML-LIBXML-UTF8-COMPAT-R1: valid UTF-8 HTML must survive sanitization on every supported libxml.
+ * Valid UTF-8 HTML must survive sanitization on every supported libxml.
  *
  * On libxml 2.11.x–2.12.x an http-equiv charset switch at the start of the parse fails with "Memory allocation
  * failed" and drops the synthetic root, so cms_html() silently returned ''. These cases must keep producing the

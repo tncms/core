@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Services;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-THEME-PAGE-REFERENCE-1 — the public, theme-agnostic resolver for a Theme
+ * The public, theme-agnostic resolver for a Theme
  * Options `page` field.
  *
  * A `page` option stores a stable canonical page id (never a slug or URL). This

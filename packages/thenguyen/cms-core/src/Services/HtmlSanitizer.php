@@ -25,7 +25,7 @@ use TheNguyen\CMS\Support\Html\SafeHtmlId;
  * so their text survives. URLs are scheme-checked to block javascript:/data:
  * vectors. External `target="_blank"` links get `rel="noopener noreferrer"`.
  *
- * A bounded accessibility contract (CORE-HTML-SANITIZER-A11Y-R1) additionally keeps an `id` in the Core-reserved
+ * A bounded accessibility contract additionally keeps an `id` in the Core-reserved
  * authored-content namespace `cms-content-*` (`SafeHtmlId`; first occurrence wins) on any kept element and the
  * three `AccessibleAttributePolicy` ARIA attributes on their element sets; `aria-labelledby` must resolve to
  * ids kept in the same fragment. Every other id is removed, so content can never claim a runtime id. Invalid
@@ -93,7 +93,7 @@ class HtmlSanitizer
     }
 
     /**
-     * Write-path entry point (CORE-POST40-MAINTENANCE-P0-R1): identical output to {@see sanitize()}, but a parser
+     * Write-path entry point: identical output to {@see sanitize()}, but a parser
      * failure that loses the content root throws instead of returning '' so a caller never persists an empty body
      * in place of valid authored content. Input that legitimately sanitizes to nothing still returns ''.
      *

@@ -15,20 +15,20 @@ use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Models\WidgetArea;
 
 /**
- * CORE-H-Z1-REMEDIATION-R2: residual findings left by R1, mitigated in Core without editing vendor/.
+ * Residual findings, mitigated in Core without editing vendor/.
  * PHPUnit guards structure, scope, server behaviour and the vendor seams; focus movement, accessible
- * names, invalid state and error descriptions are proven in Chrome and Firefox
- * (docs/core-h-z1-remediation-r2/03-06, 08).
+ * names, invalid state and error descriptions are proven in Chrome and Firefox.
  *
- *  - R2-1 H-N4 residual (WCAG 1.3.1 / 4.1.2): a Filament JavaScript select has no element with its
+ *
+ *  - WCAG 1.3.1 / 4.1.2: a Filament JavaScript select has no element with its
  *    label's id, so its server error was never associated; Core now marks its trigger button.
- *  - R2-2 H-N2 residual (WCAG 2.4.3): a confirmed table action that removes its own opener left focus
+ *  - WCAG 2.4.3: a confirmed table action that removes its own opener left focus
  *    on <body>; Core moves it to the table the action changed.
- *  - R2-3 O-N11 (WCAG 2.4.3): a Save disables its own button (wire:loading) and focus fell to <body>;
+ *  - WCAG 2.4.3: a Save disables its own button (wire:loading) and focus fell to <body>;
  *    Core returns it to the first invalid field, or to the save control.
- *  - R2-4 O-N10 (WCAG 4.1.2 / 2.4.6 / 3.3.2): a single JavaScript select was named by its placeholder or
+ *  - WCAG 4.1.2 / 2.4.6 / 3.3.2: a single JavaScript select was named by its placeholder or
  *    value; Core names it after the field label.
- *  - R2-5: the Widgets "Copy JSON" export is generated on demand instead of on every page render.
+ *  - The Widgets "Copy JSON" export is generated on demand instead of on every page render.
  *  - Filament's partial re-render (an action dialog after a validation error) bypasses Livewire's
  *    `morphed` hook; the Core scripts also listen to Livewire's public message interceptor.
  */
@@ -36,11 +36,11 @@ final class HZ1R2ResidualRemediationTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Filament / Livewire files whose behaviour the R2 integrations depend on (sha256). */
+    /** Filament / Livewire files whose behaviour the integrations depend on (sha256). */
     private const PINS = [
         // Filament's partial renderer morphs with Alpine.morph, outside Livewire's morph hooks.
         'vendor/filament/support/resources/js/partials.js' => 'f8499c45f4e67d3ed15546f5c48d7252b35bbffeb310e96780e2f1a4c9f439c3',
-        // The table markup the H-N2 residual focuses: .fi-ta, table.fi-ta-table, .fi-ta-empty-state-heading.
+        // The table markup focus is moved to: .fi-ta, table.fi-ta-table, .fi-ta-empty-state-heading.
         'vendor/filament/tables/resources/views/index.blade.php' => '080a214b4f8a0c25510bfc428f8bb4325c8599b8906d53fc31f00d84579d330e',
     ];
 
@@ -53,7 +53,7 @@ final class HZ1R2ResidualRemediationTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $this->admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$this->admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($this->admin);
         $this->actingAs($this->admin);
     }
 

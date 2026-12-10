@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Services\Cache;
 
 /**
- * Immutable outcome of a CMS cache operation (CORE-OPTIMIZE-2 §15).
+ * Immutable outcome of a CMS cache operation.
  *
  * A small, honest record an operator surface can render without reconstructing
  * state: which operation ran against which stable domain ID, whether it actually

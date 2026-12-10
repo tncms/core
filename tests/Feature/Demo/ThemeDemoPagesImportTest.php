@@ -15,7 +15,7 @@ use TheNguyen\CMS\Services\ThemeManager;
 use TheNguyen\CMS\Support\DemoPackage;
 
 /**
- * CORE-THEME-2 — theme-scoped demo presets: native `pages` import (with
+ * Theme-scoped demo presets: native `pages` import (with
  * page-template identifiers and homepage assignment), preview/dry-run,
  * idempotent re-import, rollback ownership and active-theme scoping.
  */
@@ -113,7 +113,7 @@ final class ThemeDemoPagesImportTest extends TestCase
 
     public function test_preview_reports_plan_without_any_write(): void
     {
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $before = Content::query()->count();
         $plan = $this->importer()->preview($this->package());
@@ -132,7 +132,7 @@ final class ThemeDemoPagesImportTest extends TestCase
 
     public function test_import_creates_pages_with_templates_homepage_and_symbolic_keys(): void
     {
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $result = $this->importer()->import($this->package());
 
@@ -166,7 +166,7 @@ final class ThemeDemoPagesImportTest extends TestCase
 
     public function test_reimport_is_idempotent_and_reuses_the_same_pages(): void
     {
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->importer()->import($this->package());
         $first = settings()->get('demo.imports.dm-a.starter')['imported_keys'];
@@ -184,7 +184,7 @@ final class ThemeDemoPagesImportTest extends TestCase
 
     public function test_reset_removes_only_importer_pages_and_restores_settings(): void
     {
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         // Owner content that must survive, created BEFORE the import.
         $own = app(ContentManager::class)->create([
@@ -216,7 +216,7 @@ final class ThemeDemoPagesImportTest extends TestCase
         // that left soft-deleted rows kept the unique (locale, slug) translation
         // index occupied and the next import failed. Reset must purge
         // importer-owned pages for real.
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->importer()->import($this->package());
         $this->assertTrue($this->importer()->reset($this->package())->success);
@@ -234,24 +234,24 @@ final class ThemeDemoPagesImportTest extends TestCase
 
     public function test_admin_surface_lists_only_active_theme_presets(): void
     {
-        $this->themes()->activate('dm-b');
+        $this->themes()->activate('dm-b', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $page = new ImportDemoPage;
         $ids = array_column($page->packages(), 'id');
 
         $this->assertNotContains('theme:dm-a:starter', $ids, 'inactive-theme preset must not be importable');
 
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
         $ids = array_column((new ImportDemoPage)->packages(), 'id');
         $this->assertContains('theme:dm-a:starter', $ids);
     }
 
     public function test_imported_preset_stays_listed_after_theme_switch_for_reset(): void
     {
-        $this->themes()->activate('dm-a');
+        $this->themes()->activate('dm-a', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->importer()->import($this->package());
 
-        $this->themes()->activate('dm-b');
+        $this->themes()->activate('dm-b', actor: \Tests\Support\TrustedLifecycle::actor());
         $rows = (new ImportDemoPage)->packages();
         $row = collect($rows)->firstWhere('id', 'theme:dm-a:starter');
 

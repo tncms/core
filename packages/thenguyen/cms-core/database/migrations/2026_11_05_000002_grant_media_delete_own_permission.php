@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-P12-1 — data-only, additive, idempotent.
+ * Data-only, additive, idempotent.
  *
  * Adds the `media.delete_own` permission and grants it to every role that can already upload its
  * own frontend media (`media.upload_own`): whoever may fill their quota may also free it. The

@@ -80,8 +80,8 @@ final class PluginAssetPublisher
 
     /**
      * Validate a plugin's declared asset source and return its real path — the ONE source-validation
-     * authority, shared by {@see publish()} and the staged installer preflight
-     * (CORE-PLUGIN-UPGRADE-ATOMIC-ROLLBACK-R1). Null when no `assets` block is declared.
+     * authority, shared by {@see publish()} and the staged installer preflight.
+     * Null when no `assets` block is declared.
      *
      * Throws (with a message that names only the plugin-relative source) when the declaration is
      * malformed/unsafe, the source is missing, escapes the plugin root, or contains a link.

@@ -12,7 +12,7 @@ use TheNguyen\CMS\Models\Widget;
 use TheNguyen\CMS\Models\WidgetArea;
 
 /**
- * CORE-40-H-Z1-M4 — an inactive widget row on the populated Widgets page was drawn at 70 % opacity, which
+ * An inactive widget row on the populated Widgets page was drawn at 70 % opacity, which
  * pulled its description and its "Disabled" badge below 4.5:1 (WCAG 1.4.3). The state is carried by the badge
  * text and the dashed border, so the text must keep full opacity; only the decorative (aria-hidden) type icon
  * may be dimmed.
@@ -25,7 +25,7 @@ final class InactiveWidgetContrastTest extends TestCase
     {
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create(['admin_locale' => 'en']);
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $area = WidgetArea::query()->create(['name' => 'Sidebar', 'slug' => 'm4-sidebar', 'is_active' => true, 'sort_order' => 1]);
         Widget::query()->create(['area_id' => $area->id, 'widget_type' => 'text', 'sort_order' => 1, 'is_active' => true, 'settings' => []]);
         Widget::query()->create(['area_id' => $area->id, 'widget_type' => 'text', 'sort_order' => 2, 'is_active' => false, 'settings' => []]);

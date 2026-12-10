@@ -8,8 +8,8 @@ use LogicException;
 use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 
 /**
- * Optional context of a content action decision (CORE-CONTENT-ACTION-AUTHORIZATION-R1,
- * extended by CORE-CONTENT-AUTHORIZATION-R2). Immutable; every option returns a copy.
+ * Optional context of a content action decision.
+ * Immutable; every option returns a copy.
  *
  * - locale: the content locale the action targets. The code is trimmed and
  *   lower-cased like the editor's `?locale=`; it is validated by the decision

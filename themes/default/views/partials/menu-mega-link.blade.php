@@ -8,7 +8,7 @@
 @php($icon = (is_string($meta['icon'] ?? null) && trim($meta['icon']) !== '') ? trim($meta['icon']) : null)
 @php($description = (is_string($meta['description'] ?? null) && trim($meta['description']) !== '') ? trim($meta['description']) : null)
 <li class="menu__mega-item">
-    {{-- CORE-MENU-URL-1: non-linkable (rejected unsafe URL) renders as a label. --}}
+    {{-- Non-linkable (rejected unsafe URL) renders as a label. --}}
     @php($nodeLinkable = ($node['linkable'] ?? true) && ($node['url'] ?? '') !== '')
     @if ($nodeLinkable)
         <a href="{{ $node['url'] }}"

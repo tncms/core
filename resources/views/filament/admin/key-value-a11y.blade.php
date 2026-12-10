@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R1 H-N6 (WCAG 1.3.1 / 4.1.2, axe `label`): name the key and value inputs of
+    WCAG 1.3.1 / 4.1.2 (axe `label`): name the key and value inputs of
     Filament's KeyValue field.
 
     Root cause (vendor, Filament 5.6.6 key-value.blade.php): each row renders two text inputs with no

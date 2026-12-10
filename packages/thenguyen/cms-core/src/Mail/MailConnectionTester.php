@@ -9,8 +9,8 @@ use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use TheNguyen\CMS\Mail\Mailables\MailTestMail;
 
 /**
- * Mail diagnostics — connection test and test email (Program Core Mail · Phase CORE-MAIL-1 ·
- * ADR-CORE-MAIL-002/003).
+ * Mail diagnostics — connection test and test email.
+ *
  *
  * It exercises the CURRENTLY-CONFIGURED Laravel mailer (as applied by
  * {@see MailConfigurationBridge}). The connection test is transport-only: for SMTP it opens

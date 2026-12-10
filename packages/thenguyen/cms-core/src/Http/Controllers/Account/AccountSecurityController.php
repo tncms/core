@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use TheNguyen\CMS\Services\AccountManager;
 use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
@@ -59,7 +58,7 @@ class AccountSecurityController
             'current_password' => ['required', 'string'],
             'email' => [
                 'required', 'string', 'email', new SafeEmailAddress, 'max:255',
-                Rule::unique('users', 'email')->ignore($user->getKey()),
+                new \TheNguyen\CMS\Validation\Rules\IdentityEmail((int) $user->getKey()),
             ],
         ]);
 

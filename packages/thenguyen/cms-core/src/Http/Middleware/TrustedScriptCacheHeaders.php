@@ -12,8 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use TheNguyen\CMS\Services\TrustedExternalScriptRegistry;
 
 /**
- * Keeps pages that carry a trusted external script out of every cache
- * (CORE-EXTENSION-TRUST S1, ADR D-5).
+ * Keeps pages that carry a trusted external script out of every cache.
+ *
  *
  * Pushed onto the `web` group, so it wraps the frontend route middleware
  * (including {@see OptimizeResponseHeaders}) and runs LAST on the way out. It

@@ -9,8 +9,8 @@ use TheNguyen\CMS\Localization\Dictionary\LocalizedRouteSegment;
 use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 
 /**
- * Core-owned validation of plugin route-segment sources before composition
- * (CORE-LOTTERY-P05-SEAMS-1 Gate D). Pure: no I/O, no state.
+ * Core-owned validation of plugin route-segment sources before composition.
+ * Pure: no I/O, no state.
  *
  * Each {@see PluginRouteDictionarySource} is checked against the Core base
  * payload, the active locales and every other plugin source. A source that
@@ -19,7 +19,7 @@ use TheNguyen\CMS\Localization\Dictionary\RouteKey;
  * collide, BOTH are refused (never last-writer-wins), so Core and every
  * uninvolved plugin keep working.
  *
- * Missing-locale policy (CORE-PLATFORM-SEAMS-R2), per key and active locale:
+ * Missing-locale policy, per key and active locale:
  *   1. an explicit segment for the locale is used;
  *   2. the DEFAULT locale without one uses the route key — the existing Core
  *      contract (the default locale renders the canonical key); it is validated

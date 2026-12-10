@@ -10,7 +10,7 @@ use TheNguyen\CMS\Localization\RouteDescriptor;
 use TheNguyen\CMS\Services\PermalinkManager;
 
 /**
- * CORE-L10N.1B — shared logic for the built-in Content (page/post) resolvers.
+ * Shared logic for the built-in Content (page/post) resolvers.
  *
  * It reproduces the legacy per-locale content path exactly: the locale's stored slug
  * ({@see \TheNguyen\CMS\Models\Content::localeSlug()}) combined with the permalink base for the

@@ -13,7 +13,7 @@ use TheNguyen\CMS\Media\MediaAsset;
 use TheNguyen\CMS\Media\MediaAssetDirectory;
 
 /**
- * CORE-P12-1 — asset-by-ID lookup contract `app('cms.media.assets')`: explicit scopes, no
+ * Asset-by-ID lookup contract `app('cms.media.assets')`: explicit scopes, no
  * enumeration, no cross-user disclosure, bounded batch, one query, no paths in the result.
  */
 final class MediaAssetDirectoryTest extends TestCase

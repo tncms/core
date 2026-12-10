@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Public-profile consent flag (CORE-EXTENSION-TRUST S3, owner decision Q1-B).
+ * Public-profile consent flag.
  *
  * Data rows only — no schema change. Seeds the locked Core group `core` and the
  * boolean field `core.public_profile` (owner-visible, owner-editable, default

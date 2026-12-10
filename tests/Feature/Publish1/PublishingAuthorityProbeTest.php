@@ -17,7 +17,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteException;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-PUBLISH-1 inherited findings P1 / P2 / P4 (CLI) / P5 / P6, plus the
+ * The inherited publishing findings, plus the
  * scheduling permission rules, probed at the service boundary and the admin
  * bulk action on the current HEAD.
  *

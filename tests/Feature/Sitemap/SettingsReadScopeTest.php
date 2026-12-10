@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-R1: SettingsManager::withinReadScope() memoizes reads for one
+ * SettingsManager::withinReadScope() memoizes reads for one
  * bounded batch only; outside a scope every read still sees the shared store
- * (the R2 stale-worker rule), and writes inside a scope are visible at once.
+ * (the stale-worker rule), and writes inside a scope are visible at once.
  */
 final class SettingsReadScopeTest extends TestCase
 {

@@ -8,8 +8,8 @@ use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 use Throwable;
 
 /**
- * Read-only frontend/runtime optimization diagnostics aggregator (CORE-OPTIMIZE-3
- * §14). The smallest authority that composes the EXISTING optimization
+ * Read-only frontend/runtime optimization diagnostics aggregator.
+ * The smallest authority that composes the EXISTING optimization
  * authorities — {@see CmsOptimizationPolicy} (response policy) and
  * {@see CmsCacheDiagnostics} (cache health) — plus a bounded static-asset
  * capability probe, into one stable, machine-readable, secret-free snapshot for

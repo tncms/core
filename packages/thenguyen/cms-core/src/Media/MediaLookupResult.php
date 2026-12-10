@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Media;
 
 /**
- * Result of a bounded media lookup (CORE-P12-1). Every distinct requested id lands in exactly one
+ * Result of a bounded media lookup. Every distinct requested id lands in exactly one
  * bucket. `missing` covers unknown, deleted, private and not-permitted ids alike, so a caller can
  * never tell them apart (no enumeration through the lookup).
  */

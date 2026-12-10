@@ -9,7 +9,7 @@ use TheNguyen\CMS\Content\Extension\LegacyOwnershipReconciler;
 
 /**
  * Operator procedure for a development database that ran the unreleased
- * CONTENT-EXT `cms_content_ownership` table (CORE-UNIFIED-OWNERSHIP-R1).
+ * CONTENT-EXT `cms_content_ownership` table.
  *
  *   (no option)          dry run: report what would be adopted and every conflict
  *   --apply              map into managed_by + owner policies (refuses on conflicts)

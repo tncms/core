@@ -9,10 +9,11 @@ use TheNguyen\CMS\Localization\LocalizationContext;
 use TheNguyen\CMS\Localization\LocalizedResourceResolverRegistry;
 use TheNguyen\CMS\Localization\LocalizedUrlGenerator;
 use TheNguyen\CMS\Models\Content;
+use TheNguyen\CMS\Models\Taxonomy;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-L10N.1B (Phase P3.2) — the ONE canonical resource-to-public-URL
+ * The ONE canonical resource-to-public-URL
  * application service.
  *
  * It is the single seam every consumer uses to turn a canonical resource +
@@ -38,6 +39,17 @@ use TheNguyen\CMS\Models\Term;
  */
 final class LocalizedContentUrlService
 {
+    /**
+     * Taxonomy type by taxonomy id, for terms whose `taxonomy` relation is not loaded
+     * — one lookup per taxonomy per lifetime instead
+     * of one per term. Bounded by the taxonomies actually encountered (a handful). Never
+     * static; dropped on any Taxonomy save/delete and before each queue job
+     * ({@see flushTaxonomyTypes()}).
+     *
+     * @var array<int, string|null>
+     */
+    private array $taxonomyTypes = [];
+
     public function __construct(
         private readonly LocalizedResourceResolverRegistry $resolvers,
         private readonly LocalizedUrlGenerator $generator,
@@ -101,11 +113,33 @@ final class LocalizedContentUrlService
         }
 
         if ($resource instanceof Term) {
-            $type = $resource->taxonomy?->type ?? 'category';
+            $type = $this->taxonomyType($resource) ?? 'category';
 
             return new LocalizationContext($type, null, $resource);
         }
 
         return null;
+    }
+
+    /** Drop the taxonomy type memo (taxonomy writes, queue job boundaries). */
+    public function flushTaxonomyTypes(): void
+    {
+        $this->taxonomyTypes = [];
+    }
+
+    private function taxonomyType(Term $term): ?string
+    {
+        if ($term->relationLoaded('taxonomy') || $term->taxonomy_id === null) {
+            return $term->taxonomy?->type;
+        }
+
+        $id = (int) $term->taxonomy_id;
+
+        if (! array_key_exists($id, $this->taxonomyTypes)) {
+            $type = Taxonomy::query()->whereKey($id)->value('type');
+            $this->taxonomyTypes[$id] = $type === null ? null : (string) $type;
+        }
+
+        return $this->taxonomyTypes[$id];
     }
 }

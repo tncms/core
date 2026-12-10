@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Durable update state (CORE-UPGRADE-2, §persistence).
+ * Durable update state.
  *
  * Persists ONLY the non-sensitive facts an operator needs between visits: the
  * last discovery check, the last download and the last verification. It never

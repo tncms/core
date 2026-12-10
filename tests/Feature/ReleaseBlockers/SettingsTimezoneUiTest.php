@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1-CLOSURE — TZ-1 / TZ-4 (brief §7). Publishing uses only the application
+ * Publishing uses only the application
  * timezone (APP_TIMEZONE). Settings → General → Timezone (`general.timezone`) never moves a publication
  * time, but it IS read by at least one installed theme (33game maintenance countdown), so the field is
  * kept and its UI is made accurate: the effective publishing timezone is shown read-only, and the field
@@ -27,7 +27,7 @@ final class SettingsTimezoneUiTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create(['admin_locale' => 'en']);
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
         app('cms.language')->setCurrent('en');
     }

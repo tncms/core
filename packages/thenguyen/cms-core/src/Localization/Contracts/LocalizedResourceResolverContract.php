@@ -8,7 +8,7 @@ use TheNguyen\CMS\Localization\LocalizationContext;
 use TheNguyen\CMS\Localization\RouteDescriptor;
 
 /**
- * CORE-L10N.1B — the single resource abstraction of the localization platform.
+ * The single resource abstraction of the localization platform.
  *
  * A resolver provides localization FACTS for one kind of resource. Core resources (page, post,
  * category, tag, home) register resolvers exactly like plugins do — there is no second resolver

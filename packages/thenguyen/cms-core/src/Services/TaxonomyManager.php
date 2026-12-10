@@ -62,7 +62,7 @@ class TaxonomyManager
                 'featured_image' => $this->normalizeFeaturedImage($taxonomy, $data, null),
                 'sort_order' => $data['sort_order'] ?? 0,
                 'count' => 0,
-                // Per-item robots restriction (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1).
+                // Per-item robots restriction.
                 'seo_robots' => ResourceRobotsPolicy::normalize($data['seo_robots'] ?? null),
             ]);
 
@@ -258,8 +258,8 @@ class TaxonomyManager
     }
 
     /**
-     * Sanitize a description for storage; a sanitizer failure refuses the write instead of storing an empty value
-     * (CORE-POST40-MAINTENANCE-P0-R1).
+     * Sanitize a description for storage; a sanitizer failure refuses the write instead of storing an empty value.
+     *
      *
      * @throws ValidationException
      */

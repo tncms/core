@@ -17,7 +17,7 @@ use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 
 /**
  * In-memory registry of user profile field definitions
- * (Account Profile Field Engine, P1-A — CORE-ACCOUNT-PROFILE-1).
+ * (Account Profile Field Engine).
  *
  * Mirrors the PermissionManager idiom: plugins/Core register definitions in
  * their service provider (in-memory, no DB), and persistence happens only when
@@ -27,10 +27,10 @@ use TheNguyen\CMS\Services\ExtensionIdentityResolver;
  * Registration never silently overwrites: a key owned by another source, or the
  * same source with an incompatible definition, is a hard collision. Registering
  * a field does NOT grant any read access to user values; the privacy-aware read
- * API (UserProfileManager) is P1-B.
+ * API is UserProfileManager.
  *
- * Plugin registrations (CORE-EXTENSION-TRUST S3, G-3): when the call comes from
- * plugin code, the source is derived from the S1 extension identity
+ * Plugin registrations: when the call comes from
+ * plugin code, the source is derived from the extension identity
  * (`plugin:{slug}`), never trusted from the argument, and keys must sit in the
  * plugin's own namespace. Core and host-app callers keep the declared source.
  */
@@ -335,7 +335,7 @@ class UserProfileFieldRegistry
 
     /**
      * The source a registration is recorded under. Plugin code (nearest stack
-     * frame under the plugins root) gets `plugin:{slug}` from the S1 identity
+     * frame under the plugins root) gets `plugin:{slug}` from the extension identity
      * resolver; it may restate that source but never claim another one. Calls
      * with no plugin frame (Core, host app) keep the declared source.
      */

@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Content\Extension\ContentSeoOverride;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate D1/D2 (H-3a, H-3b): an owner SEO failure
+ * An owner SEO failure
  * yields a neutral, noindex head (never editable Core metadata that may have
  * drifted), and an owner can explicitly suppress the social image so Core
  * never substitutes the featured or site image.

@@ -1,4 +1,4 @@
-{{-- Account navigation (CORE-40-ACCOUNT-SHELL-LOCALE-R1): the items from
+{{-- Account navigation: the items from
      app('cms.account')->navigationItems() — Core and plugin items, already
      permission-filtered, priority-sorted, locale-aware and active-marked — plus the
      cms.account.navigation render area. Expects $accountNav. --}}

@@ -36,6 +36,7 @@ final class ImportResult
         public readonly array $skipped = [],
         public readonly array $warnings = [],
         public readonly array $errors = [],
+        public readonly array $blocked = [],
     ) {}
 
     /**
@@ -68,6 +69,7 @@ final class ImportResult
         array $updated = [],
         array $skipped = [],
         array $warnings = [],
+        array $blocked = [],
     ): self {
         return new self(
             success: true,
@@ -79,7 +81,14 @@ final class ImportResult
             updated: $updated,
             skipped: $skipped,
             warnings: $warnings,
+            blocked: $blocked,
         );
+    }
+
+    /** A completed import that skipped blocked settings is not a full success. */
+    public function isPartial(): bool
+    {
+        return $this->success && $this->blocked !== [];
     }
 
     /**
@@ -98,6 +107,7 @@ final class ImportResult
             'skipped' => $this->skipped,
             'warnings' => $this->warnings,
             'errors' => $this->errors,
+            'blocked' => $this->blocked,
         ];
     }
 }

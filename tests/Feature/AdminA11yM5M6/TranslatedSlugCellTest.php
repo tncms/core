@@ -16,7 +16,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-40-H-Z1-M5 (WCAG 2.4.4, 4.1.2, Level A). The Posts / Pages / Categories / Tags
+ * WCAG 2.4.4, 4.1.2, Level A. The Posts / Pages / Categories / Tags
  * lists show the slug in the content editing language. A row without a translation in
  * that language has no slug there, and the cell used to render as a focusable empty
  * row link (<a class="fi-ta-col"></a>), a link without an accessible name.
@@ -40,7 +40,7 @@ final class TranslatedSlugCellTest extends TestCase
     private function admin(string $uiLocale): User
     {
         $admin = User::factory()->create(['admin_locale' => $uiLocale]);
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
 
         return $admin;
     }

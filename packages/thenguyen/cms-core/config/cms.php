@@ -35,7 +35,7 @@ return [
         'mode' => env('CMS_DEPLOYMENT_MODE', 'public_root'),
 
         /*
-         | Canonical host authority (CORE-SEO-RELEASE-HARDENING-R1). "configured"
+         | Canonical host authority. "configured"
          | (default): Core public pages and SEO endpoints requested on any host
          | other than the APP_URL host build their absolute URLs from the APP_URL
          | origin. "request": the legacy behaviour, URLs follow the request host.
@@ -83,7 +83,7 @@ return [
         'max_upload_size' => (int) env('CMS_MEDIA_MAX_UPLOAD_SIZE', 8 * 1024 * 1024),
 
         // Ceiling for width x height of an uploaded raster image (decompression-bomb guard,
-        // CORE-P12-1). Checked from the header only; no pixel is decoded at upload time.
+        // max_pixels). Checked from the header only; no pixel is decoded at upload time.
         'max_pixels' => (int) env('CMS_MEDIA_MAX_PIXELS', 50_000_000),
 
         'allowed_extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'pdf'],
@@ -110,7 +110,7 @@ return [
         // javascript:/data: URLs stripped) before being stored.
         'allow_svg' => (bool) env('CMS_MEDIA_ALLOW_SVG', false),
 
-        // Owner-scoped frontend media library (CORE-40-FRONTEND-MEDIA-R1). The site settings
+        // Owner-scoped frontend media library. The site settings
         // media.frontend_quota_mb / media.frontend_max_dimension / media.frontend_uploads_per_minute
         // override these; every value is clamped to a safe range at use.
         'frontend' => [
@@ -156,9 +156,11 @@ return [
     ],
 
     /*
-     | Emails always treated as super admins, regardless of assigned roles — a
-     | safety net so the CMS owner can never be locked out of the admin. Set the
-     | CMS_SUPER_ADMIN_EMAILS env var as a comma-separated list.
+     | DEPRECATED, grants NOTHING. Super Admin authority is
+     | the protected `super-admin` role only. This list is read solely by the
+     | upgrade preflight (`cms:security:preflight`) to report legacy email-only
+     | owners, who are never promoted automatically. Recover access with
+     | `php artisan cms:security:grant-super-admin --confirm-ownership`.
      */
     'super_admin_emails' => array_values(array_filter(array_map(
         'trim',
@@ -166,7 +168,36 @@ return [
     ))),
 
     /*
-     | Structured-content authority (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+     | Package trust enforcement for manual extension installs
+     | See
+     | TheNguyen\CMS\PackageTrust\PackageTrustMode.
+     |   legacy   (default) pre-bootstrap .41 behaviour: no trust decision.
+     |   test     engineering/certification: verifies against test_bootstrap;
+     |            TRUSTED_TEST may install.
+     |   enforced production policy: requires the production bootstrap a future
+     |            Core release pins; none ships yet, so every install fails closed.
+     | Any other value is treated as enforced (fail closed).
+     */
+    'package_trust' => [
+        'mode' => env('CMS_PACKAGE_TRUST_MODE', 'legacy'),
+        // Absolute path to a tncms.trust.bootstrap/v1 TEST bootstrap (test mode only).
+        'test_bootstrap' => env('CMS_PACKAGE_TRUST_TEST_BOOTSTRAP'),
+    ],
+
+    /*
+     | Security upgrade approval. The infrastructure
+     | operator approves the reviewed privileged identity set by fingerprint. Prefer
+     | the file storage/app/security/identity-approval (no config cache involved);
+     | this env value is the alternative. It never grants a role, is bound to the
+     | current identity state and target migration, and is spent after one cutover:
+     | remove it afterwards (and run `php artisan config:clear` if config is cached).
+     */
+    'security' => [
+        'identity_approval' => env('TN_CMS_SECURITY_IDENTITY_APPROVAL'),
+    ],
+
+    /*
+     | Structured-content authority.
      | Extra bounded reasons host code may use for ContentWriteContext::system()
      | (unattended host jobs that write content without a user). Core's own
      | reasons (install_seed, demo_import) are always allowed. Plugin code can
@@ -232,7 +263,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Remote Updates (CORE-UPGRADE-2)
+    | Remote Updates
     |--------------------------------------------------------------------------
     | Read-only remote update discovery. When enabled with a configured HTTPS
     | feed URL, the admin "Software updates" page reports the latest available
@@ -251,7 +282,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Sitemap (CORE-SITEMAP-R1)
+    | Sitemap
     |--------------------------------------------------------------------------
     | /sitemap.xml is an index of chunked child sitemaps. chunk_size is the
     | number of URLs per child (default 2000, clamped 500..50000); the admin

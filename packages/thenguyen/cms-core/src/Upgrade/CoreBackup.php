@@ -8,7 +8,7 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Core file + .env backup authority (CORE-UPGRADE-1, §17/§18/§19/§20/§41).
+ * Core file + .env backup authority.
  *
  * The SINGLE file-backup implementation (no per-directory one-off code). It
  * snapshots every LIVE Core-owned file — the exact set the apply engine may
@@ -209,7 +209,7 @@ final class CoreBackup
 
     /**
      * Make the live Core-owned tree EXACTLY equal $baseline (rel => sha256) and
-     * verify it (CORE-UPGRADE-WIN-R1). Files absent from the baseline were created
+     * verify it. Files absent from the baseline were created
      * during the upgrade (cache / asset regeneration, promoted files) and are
      * removed; changed or missing files are rewritten from the verified backup
      * archive via temp-file + rename. Never writes outside Core ownership.

@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — General settings and built-in content types:
+ * General settings and built-in content types:
  * persistence, public effect, authorization and server-side validation.
  */
 final class SitemapAdminSettingsTest extends TestCase

@@ -8,8 +8,8 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Official Core-upgrade package: identity, verification and safe staging
- * (CORE-UPGRADE-1, §13/§14/§22).
+ * Official Core-upgrade package: identity, verification and safe staging.
+ *
  *
  * Wraps an uploaded/selected .zip stored in PROTECTED storage (never public/,
  * never executed from public/). It reads the two package manifests

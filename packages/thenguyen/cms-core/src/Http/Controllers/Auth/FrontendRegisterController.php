@@ -44,7 +44,7 @@ class FrontendRegisterController
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', new SafeEmailAddress, 'max:255', 'unique:users,email'],
+            'email' => ['required', 'string', 'email', new SafeEmailAddress, 'max:255', new \TheNguyen\CMS\Validation\Rules\IdentityEmail],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 

@@ -12,14 +12,14 @@ use TheNguyen\CMS\Models\Content;
 use Tests\TestCase;
 
 /**
- * CORE-FREEZE-4 (WORK B/C/G/H) — the current-resource render-boundary runtime.
+ * The current-resource render-boundary runtime.
  *
  * Locks the ONE authoritative frontend flow:
  *
  *     locale → resolve → publish current resource → SEO → render
  *
  * These tests prove the render boundary publishes the correct resource BEFORE
- * SEO is attached (the CORE-FREEZE-4 reorder), that a preview renders under its
+ * SEO is attached, that a preview renders under its
  * own locale, and — resolving Conflict 2 — that LanguageManager stays the single
  * locale-STATE authority: only the classified entry points ({@see FrontendController}
  * and the {@see \TheNguyen\CMS\Http\Middleware\ApplyPublicLocale} middleware, plus
@@ -39,7 +39,7 @@ final class CurrentResourceRuntimeTest extends TestCase
         $this->core = base_path('packages/thenguyen/cms-core/src');
 
         // English default (unprefixed), Vietnamese secondary (prefixed) — matching
-        // the CORE-FREEZE-4 examples (EN /home, VI /vi/trang-chu).
+        // the examples (EN /home, VI /vi/trang-chu).
         $language = app('cms.language');
         $language->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]);
         $language->create(['code' => 'vi', 'name' => 'Vietnamese', 'native_name' => 'Tiếng Việt', 'is_default' => false, 'is_active' => true, 'sort_order' => 2]);

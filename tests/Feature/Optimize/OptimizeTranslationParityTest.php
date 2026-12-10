@@ -7,7 +7,7 @@ namespace Tests\Feature\Optimize;
 use Tests\TestCase;
 
 /**
- * CORE-OPTIMIZE-1 — EN/VI translation parity (§31). The new Optimize strings
+ * EN/VI translation parity. The new Optimize strings
  * must exist in both language files, VI must be actually translated, and the
  * two files must remain key-for-key symmetric.
  */

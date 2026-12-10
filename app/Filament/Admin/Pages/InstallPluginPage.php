@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Admin\Concerns\InstallsWithPackageTrust;
+use App\Filament\Admin\Pages\Concerns\RunsLifecycleOperations;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
@@ -12,6 +14,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
+use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Support\InstallResult;
 
 /**
@@ -25,6 +28,9 @@ use TheNguyen\CMS\Support\InstallResult;
  */
 class InstallPluginPage extends Page
 {
+    use InstallsWithPackageTrust;
+    use RunsLifecycleOperations;
+
     protected static ?string $slug = 'plugins/install';
 
     protected static ?string $navigationLabel = 'Install Plugin';
@@ -51,7 +57,8 @@ class InstallPluginPage extends Page
 
     public static function canAccess(): bool
     {
-        return cms_can('plugins.install');
+        // Installing code is Super Administrator only.
+        return \TheNguyen\CMS\Security\LifecycleActor::mayRun();
     }
 
     /**
@@ -85,6 +92,8 @@ class InstallPluginPage extends Page
                             ->storeFiles(true)
                             ->required(),
 
+                        ...$this->packageTrustComponents(),
+
                         Toggle::make('overwrite')
                             ->label(tn_trans('Overwrite existing files'))
                             ->helperText(tn_trans('If a plugin with the same slug exists, replace it. An active plugin cannot be overwritten — deactivate it first.'))
@@ -106,15 +115,23 @@ class InstallPluginPage extends Page
             return;
         }
 
-        $absolute = Storage::disk('local')->path($path);
-
-        $result = extension_installer()->installPluginFromZip(
-            $absolute,
+        // The lifecycle actor (Super Administrator only) and the package-trust
+        // inputs reach the installer together.
+        $result = $this->runLifecycle(fn (LifecycleActor $actor) => $this->installWithPackageTrust($state, $path, fn (string $zip, ?string $attestation, ?string $confirmed) => extension_installer()->installPluginFromZip(
+            $zip,
             (bool) ($state['overwrite'] ?? false),
-        );
+            $actor,
+            $attestation,
+            $confirmed,
+        )));
 
-        // The uploaded archive is no longer needed once the installer has run.
-        Storage::disk('local')->delete($path);
+        if ($result === null) {
+            // Refused before anything ran: no trust round is pending, so drop both uploads.
+            $this->pendingOverride = null;
+            Storage::disk('local')->delete(array_values(array_filter([$path, $this->trustUploadPath($state['attestation'] ?? null)])));
+
+            return;
+        }
 
         $this->notify($result);
 
@@ -153,7 +170,7 @@ class InstallPluginPage extends Page
 
         Notification::make()
             ->title(tn_trans('Plugin not installed'))
-            ->body($result->message)
+            ->body($this->trustNotificationBody($result))
             ->danger()
             ->send();
     }

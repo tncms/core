@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support;
 
 /**
- * Canonical Theme Options groups (CORE-THEME-OPTIONS-UX-1, v1.0.0-beta.7.1.31).
+ * Canonical Theme Options groups (v1.0.0-beta.7.1.31).
  *
  * A theme option *section* may declare a `group` naming the admin tab it belongs
  * to. Core — not the theme — owns the tab identity (label + icon + order) so the

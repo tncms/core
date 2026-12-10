@@ -8,7 +8,7 @@ use TheNguyen\CMS\Localization\Contracts\LocalizationStrategyContract;
 use TheNguyen\CMS\Localization\Exceptions\LocalizationStrategyException;
 
 /**
- * CORE-L10N.1B — the registry of Core-owned localization strategies.
+ * The registry of Core-owned localization strategies.
  *
  * Registration is fail-fast: a duplicate strategy key throws immediately (never a silent
  * override). Resolving the active strategy for an unknown configured key throws (fail closed)

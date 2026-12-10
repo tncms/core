@@ -14,7 +14,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 §8 — a disposable consumer harness that behaves like a
+ * A disposable consumer harness that behaves like a
  * structured-content plugin's frontend author (Toplist-shaped): it keeps its own draft and
  * published documents and references Core media by id. It never reads cms_media directly;
  * every decision goes through app('cms.media.frontend'). The real Toplist plugin is untouched.

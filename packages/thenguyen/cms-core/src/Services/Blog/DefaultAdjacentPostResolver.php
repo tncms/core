@@ -10,7 +10,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\View\AdjacentPostViewModel;
 
 /**
- * Default adjacent-post navigation (CORE-BLOG-1).
+ * Default adjacent-post navigation.
  *
  * Semantics (frozen):
  * - "previous" = the immediately OLDER post; "next" = the immediately NEWER post.

@@ -15,7 +15,7 @@ use TheNguyen\CMS\Mail\MailSettingsRepository;
 use TheNguyen\CMS\Mail\MailSettingsValidator;
 
 /**
- * Core Mail Platform (Phase Pre-E9.8 · A3 · CORE-MAIL-1 · ADR-CORE-MAIL-001/002/003).
+ * Core Mail Platform.
  *
  * Proves the localized Core mail platform behavior extracted from the Pre-E9 snapshot:
  * one settings authority (cms_settings via SettingsManager), one resolver with a fail-safe
@@ -37,10 +37,26 @@ class CoreMailPlatformTest extends TestCase
         return app(MailSettingsRepository::class);
     }
 
+    /**
+     * The repository re-checks its actor; the
+     * persistence tests save as a Super Administrator with recent authentication.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function saveMail(array $input): void
+    {
+        $actor = \Tests\Support\SuperAdminFixture::grant(\App\Models\User::factory()->create());
+        $this->actingAs($actor);
+        $this->app['session.store']->start();
+        \TheNguyen\CMS\Security\RecentAuthentication::confirm($actor);
+
+        $this->repository()->save($input, $actor);
+    }
+
     /** A valid, enabled SMTP settings payload for the resolver/bridge to consume. */
     private function seedEnabledSmtp(): void
     {
-        $this->repository()->save([
+        $this->saveMail([
             'enabled' => true,
             'mailer' => 'smtp',
             'host' => 'smtp.example.test',
@@ -94,7 +110,7 @@ class CoreMailPlatformTest extends TestCase
         $this->seedEnabledSmtp();
 
         // Re-save with a blank password — the stored secret must survive.
-        $this->repository()->save([
+        $this->saveMail([
             'enabled' => true, 'mailer' => 'smtp', 'host' => 'smtp.example.test', 'port' => 587,
             'from_address' => 'no-reply@example.test', 'password' => '',
         ]);
@@ -102,7 +118,7 @@ class CoreMailPlatformTest extends TestCase
         $this->assertSame('s3cret', $this->repository()->decryptedPassword());
 
         // Explicit clear removes it.
-        $this->repository()->save([
+        $this->saveMail([
             'enabled' => true, 'mailer' => 'smtp', 'host' => 'smtp.example.test', 'port' => 587,
             'from_address' => 'no-reply@example.test', 'clear_password' => true,
         ]);
@@ -113,7 +129,7 @@ class CoreMailPlatformTest extends TestCase
     // 5. The resolver is fail-safe: disabled settings resolve to null (Laravel config stands).
     public function test_resolver_returns_null_when_disabled(): void
     {
-        $this->repository()->save([
+        $this->saveMail([
             'enabled' => false, 'mailer' => 'smtp', 'host' => 'smtp.example.test', 'port' => 587,
             'from_address' => 'no-reply@example.test',
         ]);

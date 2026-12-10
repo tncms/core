@@ -75,13 +75,22 @@ class AccountManager
     {
         do_action('cms.account.email.updating', $user, $this->context($request, ['email' => $newEmail]));
 
+        $before = (string) $user->getOriginal('email');
         $user->email = $newEmail;
 
         if ($this->auth->emailVerificationRequired()) {
             $user->email_verified_at = null;
         }
 
-        $user->save();
+        try {
+            // The identity change and its audit commit together.
+            \Illuminate\Support\Facades\DB::transaction(function () use ($user, $before, $newEmail): void {
+                $user->save();
+                app('cms.security_audit')->recordMutation('identity.email.self_change', \TheNguyen\CMS\Security\SecurityActor::from($user), 'user', (int) $user->getKey(), ['email' => $before], ['email' => $newEmail], 'self_service');
+            });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => __('This e-mail address is already in use.')]);
+        }
 
         // The email identifies the account: invalidate other sessions.
         $this->auth->rotateSessionsExceptCurrent($user, $request);
@@ -185,7 +194,7 @@ class AccountManager
 
     /**
      * Build the account navigation: Core items, then the plugin entries of the
-     * Account Extension Registry (`cms.account.extensions`, CORE-P12-2/3), then
+     * Account Extension Registry (`cms.account.extensions`), then
      * items added through the legacy `cms.account.navigation_items` filter.
      *
      * The legacy filter still receives the Core and registry items, but its

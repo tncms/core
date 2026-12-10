@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\AtomicEnvWriter;
 use Tests\TestCase;
 
 /**
- * CORE-INSTALLER-2 — atomic .env writer (§15, §42).
+ * Atomic .env writer.
  *
  * .env is written temp → flush → validate → rename so a failure never leaves a
  * partial, secret-bearing file: either the target is absent (fresh) or a previous

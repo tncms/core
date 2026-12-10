@@ -17,7 +17,7 @@ use TheNguyen\CMS\Taxonomy\Directory\TermSearchCriteria;
 use TheNguyen\CMS\Taxonomy\Directory\TermSummary;
 
 /**
- * CORE-P16-1: the Core taxonomy directory contract (cms.taxonomy.directory).
+ * The Core taxonomy directory contract (cms.taxonomy.directory).
  * Search, keyset cursor, exact-id lookup, label/locale policy, canonical URLs, bounds, query budget.
  */
 final class TaxonomyDirectoryTest extends TestCase
@@ -434,7 +434,7 @@ final class TaxonomyDirectoryTest extends TestCase
         $guest = $this->dir()->search(new TermSearchCriteria('category', 'vi'))->toArray();
         $this->actingAs(User::factory()->create());
         $member = $this->dir()->search(new TermSearchCriteria('category', 'vi'))->toArray();
-        config(['cms.super_admin_emails' => [auth()->user()->email]]);
+        \Tests\Support\SuperAdminFixture::grant(auth()->user());
         $admin = $this->dir()->search(new TermSearchCriteria('category', 'vi'))->toArray();
 
         $this->assertSame($guest, $member);

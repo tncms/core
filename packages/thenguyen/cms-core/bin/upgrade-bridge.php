@@ -1,7 +1,7 @@
 <?php
 
 /**
- * TN CMS Core — upgrade bridge (CORE-UPGRADE-WIN-R1).
+ * TN CMS Core — upgrade bridge.
  *
  * Runs a Core upgrade with the upgrade ENGINE SHIPPED IN THE TARGET PACKAGE
  * instead of the engine installed on the site. A site on 1.0.0-beta.7.1.34 /
@@ -156,6 +156,10 @@ if (isset($opts['package'])) {
     if (! in_array($engineDir.'/UpgradeTransaction.php', $engine, true) || ! in_array($engineDir.'/UpgradeManager.php', $engine, true)) {
         $fail('this package does not ship the transactional upgrade engine');
     }
+    // A package from before security baselines would remove the fixes of a security-patched Core.
+    if (! in_array($engineDir.'/SecurityBaseline.php', $engine, true) && is_file($site.'/'.ENGINE_PREFIX.'SecurityBaseline.php')) {
+        $fail('this package predates security baselines and cannot upgrade a security-patched Core');
+    }
     sort($engine);
     foreach ($engine as $file) {
         require_once $file; // defined BEFORE the site autoloader could load the installed (old) engine
@@ -187,6 +191,9 @@ if (isset($opts['package'])) {
 $finish = static function (array $res) use ($out): never {
     $outcome = (string) ($res['outcome'] ?? '');
     $out('outcome: '.$outcome, ($res['ok'] ?? false) === true, (string) ($res['reason'] ?? ''));
+    if (($res['maintenance_note'] ?? null) !== null) { // files and data can be verified while the site is still closed
+        echo '  MAINTENANCE: '.preg_replace('/[^\x20-\x7E]/', '?', (string) $res['maintenance_note'])."\n";
+    }
     echo match ($outcome) {
         TheNguyen\CMS\Upgrade\UpgradeOutcome::COMMITTED_VERIFIED => "BRIDGE: UPGRADED\n",
         TheNguyen\CMS\Upgrade\UpgradeOutcome::ROLLED_BACK_VERIFIED => "BRIDGE: ROLLED BACK (verified)\n",

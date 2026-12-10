@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * CORE-SEARCH-1-H1 — localized Search route integration.
+ * Localized Search route integration.
  *
  * The foundation tests proved provider/data locale correctness; this suite
  * proves FRONTEND multilingual correctness. "search" is a Route Segment

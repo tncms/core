@@ -13,7 +13,7 @@ use Symfony\Component\Mime\Address;
 use Tests\TestCase;
 
 /**
- * CORE-40-DEPENDENCY-SECURITY-R1 (A-ADV-1): an address carrying CR/LF must never pass
+ * An address carrying CR/LF must never pass
  * Core's unauthenticated e-mail validation or reach the mail layer.
  *
  * On laravel/framework v12.43.1 + symfony/mime v7.4.0 a quoted local part with CRLF
@@ -82,6 +82,9 @@ final class EmailHeaderInjectionTest extends TestCase
 
     public function test_plain_address_still_registers(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         Notification::fake();
         config(['cms.auth.registration_enabled' => true]);
 

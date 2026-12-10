@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Support\ExtensionDiscovery;
 use TheNguyen\CMS\Support\Plugin;
+use TheNguyen\CMS\Support\PluginBootPlan;
+use TheNguyen\CMS\Support\PluginDependencyReport;
 use TheNguyen\CMS\Support\Theme;
 
 /**
@@ -46,7 +49,7 @@ class ExtensionManager
     /**
      * Active plugins whose runtime could not be loaded by bootActivePlugins()
      * this request: registration threw, or a declared provider class does
-     * not exist (CORE-38-TOPLIST-SEAMS-R1).
+     * not exist.
      *
      * @var array<string, true>
      */
@@ -63,6 +66,13 @@ class ExtensionManager
 
     /** @var array<int, array<string, string>>|null */
     private ?array $invalidPluginsCache = null;
+
+    /**
+     * Per-request memo of the dependency boot plan over the active plugins.
+     * Pure manifest/registry computation;
+     * reset whenever the registry or the active set changes.
+     */
+    private ?PluginBootPlan $bootPlanCache = null;
 
     public function __construct(private readonly ThemeManager $themes) {}
 
@@ -134,6 +144,7 @@ class ExtensionManager
     {
         $this->pluginsCache = null;
         $this->invalidPluginsCache = null;
+        $this->bootPlanCache = null;
     }
 
     public function findPlugin(string $slug): ?Plugin
@@ -210,8 +221,21 @@ class ExtensionManager
      */
     public function activePluginSlugs(): array
     {
-        $value = settings(self::ACTIVE_PLUGINS_KEY, []);
+        return self::normalizeSlugs(settings(self::ACTIVE_PLUGINS_KEY, []));
+    }
 
+    /**
+     * The committed active state, for decisions taken
+     * under an extension's operation lock (never the request's cached snapshot).
+     */
+    public function isPluginActiveCommitted(string $slug): bool
+    {
+        return in_array($slug, self::normalizeSlugs(settings()->readCommitted(self::ACTIVE_PLUGINS_KEY, [])), true);
+    }
+
+    /** @return list<string> */
+    private static function normalizeSlugs(mixed $value): array
+    {
         if (! is_array($value)) {
             return [];
         }
@@ -219,6 +243,28 @@ class ExtensionManager
         $slugs = array_map(static fn ($v): string => is_string($v) ? $v : '', $value);
 
         return array_values(array_filter($slugs, static fn (string $s): bool => $s !== ''));
+    }
+
+    /**
+     * Read-modify-write of the active plugin list under the
+     * extension-state lock, on the committed list (never a pre-lock or cached snapshot), so
+     * concurrent activations and deactivations cannot lose each other's update.
+     *
+     * @param  \Closure(list<string>): ?list<string>  $mutate  null = no change
+     */
+    private function mutateActivePlugins(\Closure $mutate): bool
+    {
+        return \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($mutate): bool {
+            $next = $mutate(self::normalizeSlugs(settings()->readCommitted(self::ACTIVE_PLUGINS_KEY, [])));
+
+            if ($next === null) {
+                return false;
+            }
+
+            $this->storeActive($next);
+
+            return true;
+        });
     }
 
     /**
@@ -246,6 +292,25 @@ class ExtensionManager
     }
 
     /**
+     * The dependency boot plan over the active plugins: bootable plugins in
+     * dependency order, and the skipped ones with their reasons.
+     */
+    public function bootPlan(): PluginBootPlan
+    {
+        return $this->bootPlanCache ??= $this->dependencies()->bootPlan($this->activePlugins());
+    }
+
+    /**
+     * Active plugins that do not boot because their requirements are not met.
+     *
+     * @return array<string, PluginDependencyReport>
+     */
+    public function dependencySkippedPlugins(): array
+    {
+        return $this->bootPlan()->skipped;
+    }
+
+    /**
      * Configured active but its runtime failed to load this request (see
      * $unloadable). Configured-active alone does not mean the plugin's code is
      * running; owner-sensitive callers such as content ownership check this.
@@ -257,20 +322,54 @@ class ExtensionManager
     }
 
     /**
-     * Activate a plugin. The plugin must exist with a valid manifest. Idempotent.
+     * Activate a plugin through the ONE canonical lifecycle
+     * ({@see PluginLifecycleManager::activate()}): validate → requirements
+     * (`requires`) → before_activate →
+     * migrate → seed → verify → mark active → after_activate. True when the plugin
+     * is active afterwards (newly or already); false when it is missing/invalid,
+     * a requirement is unmet, or any required lifecycle step failed — it is then
+     * NOT active. Use PluginLifecycleManager::activate() for the reason.
+     * Idempotent: an already-active plugin reruns nothing.
      * Booting happens on the next request (or call bootActivePlugins()).
+     *
+     * This used to only add the slug to
+     * the registry, so a plugin could be reported active without its tables.
      */
-    public function activatePlugin(string $slug): bool
+    public function activatePlugin(string $slug, ?LifecycleActor $actor = null): bool
     {
+        /** @var PluginLifecycleManager $lifecycle */
+        $lifecycle = app('cms.plugin_lifecycle');
+
+        // The lifecycle authorizes the actor (Super Administrator or trusted command),
+        // takes the plugin's operation lock and journals the activation.
+        return $lifecycle->activate($slug, $actor)->success;
+    }
+
+    /**
+     * Registry primitive: add the slug to the active set (and drop a cached route
+     * table). Runs NO migration, seeder, verification or hook.
+     *
+     * @internal Called only by {@see PluginLifecycleManager::activate()} after the
+     *           plugin's lifecycle succeeded. Not a supported activation API; use
+     *           {@see activatePlugin()} or `cms.plugin_lifecycle`.
+     *
+     * Refused (`lifecycle_operation_required`) unless the caller runs inside a
+     * `plugin.activate` lifecycle operation of this process: the plugin's operation lock held and a
+     * committed `started` journal row without its outcome yet.
+     */
+    public function markPluginActive(string $slug, ?LifecycleActor $actor = null): bool
+    {
+        // Super Administrator or trusted command only.
+        LifecycleActor::authorize($actor, 'plugin.activate', $slug);
+        $this->assertInLifecycleOperation('plugin.activate', $slug);
+
         if ($this->findPlugin($slug) === null) {
             return false;
         }
 
-        $active = $this->activePluginSlugs();
+        $changed = $this->mutateActivePlugins(static fn (array $active): ?array => in_array($slug, $active, true) ? null : [...$active, $slug]);
 
-        if (! in_array($slug, $active, true)) {
-            $active[] = $slug;
-            $this->storeActive($active);
+        if ($changed) {
             $this->invalidateRouteCache();
         }
 
@@ -278,21 +377,47 @@ class ExtensionManager
     }
 
     /**
-     * Deactivate a plugin (remove it from the active registry). Idempotent —
-     * succeeds even if the plugin folder was already removed.
+     * Deactivate a plugin through the ONE canonical lifecycle ({@see PluginLifecycleManager::deactivate()}):
+     * authorized, under the plugin's operation lock, journaled, before/after_deactivate hooks. False when
+     * refused (busy, audit unavailable, an active plugin requires it) or when it was not active.
+     * Migrations are never rolled back.
+     *
+     * This used to write the registry directly (authorized, but
+     * without the plugin lock, the journal or the hooks).
      */
-    public function deactivatePlugin(string $slug): bool
+    public function deactivatePlugin(string $slug, ?LifecycleActor $actor = null): bool
     {
-        $active = $this->activePluginSlugs();
+        /** @var PluginLifecycleManager $lifecycle */
+        $lifecycle = app('cms.plugin_lifecycle');
 
-        if (! in_array($slug, $active, true)) {
+        return $lifecycle->deactivate($slug, $actor);
+    }
+
+    /**
+     * Registry primitive: remove the slug from the active set. Idempotent (false when it was not active).
+     * Refused (false) while an active plugin requires it.
+     *
+     * @internal Called only by {@see PluginLifecycleManager::deactivate()}; refused
+     *           (`lifecycle_operation_required`) outside a `plugin.deactivate` lifecycle operation of this
+     *           process. Use {@see deactivatePlugin()} or `cms.plugin_lifecycle`.
+     */
+    public function markPluginInactive(string $slug, ?LifecycleActor $actor = null): bool
+    {
+        // Super Administrator or trusted command only.
+        LifecycleActor::authorize($actor, 'plugin.deactivate', $slug);
+        $this->assertInLifecycleOperation('plugin.deactivate', $slug);
+
+        if ($this->dependencies()->deactivationBlockersOf($slug) !== []) {
             return false;
         }
 
-        $this->storeActive(array_values(array_filter(
-            $active,
-            static fn (string $s): bool => $s !== $slug,
-        )));
+        $changed = $this->mutateActivePlugins(static fn (array $active): ?array => in_array($slug, $active, true)
+            ? array_values(array_filter($active, static fn (string $s): bool => $s !== $slug))
+            : null);
+
+        if (! $changed) {
+            return false;
+        }
 
         $this->revokeTrustedScriptApprovals($slug);
         $this->forgetPluginViews($slug);
@@ -302,9 +427,21 @@ class ExtensionManager
     }
 
     /**
+     * The registry primitives change the active set only inside the matching lifecycle
+     * operation of this process (the plugin's operation lock held AND its `started` journal row open).
+     */
+    private function assertInLifecycleOperation(string $operation, string $slug): void
+    {
+        if (! ExtensionInstallTransaction::holds($this->pluginsRoot(), $slug)
+            || ! app(\TheNguyen\CMS\Security\LifecycleJournal::class)->isOpen($operation, $slug)) {
+            throw new \TheNguyen\CMS\Security\SecurityInvariantViolation('lifecycle_operation_required', 'The plugin registry changes only through the plugin lifecycle (cms.plugin_lifecycle).');
+        }
+    }
+
+    /**
      * A cached route table (`route:cache`) bakes in the active plugins' routes and
      * the localized segments they were generated from; drop it so the next boot
-     * rebuilds from the new active set (CORE-LOTTERY-P05-SEAMS-1).
+     * rebuilds from the new active set.
      */
     private function invalidateRouteCache(): void
     {
@@ -331,7 +468,7 @@ class ExtensionManager
 
     /**
      * Deactivation revokes every trusted external script approval the plugin
-     * holds (CORE-EXTENSION-TRUST S1, ADR D-2), so reactivating it can never
+     * holds, so reactivating it can never
      * silently restore a third-party script: an administrator must approve
      * again. Best-effort — a failure here must not block deactivation, and the
      * scripts stop rendering anyway because only ACTIVE plugins are consulted.
@@ -360,7 +497,22 @@ class ExtensionManager
      */
     public function bootActivePlugins(): void
     {
-        $plugins = $this->activePlugins();
+        // Dependencies boot before their
+        // dependents; a plugin whose requirements are no longer met (or that is
+        // in a cycle, or requires a skipped plugin) is not booted. Its configured
+        // active state is left untouched, it is reported unloadable, and the
+        // reason is logged, the same way a plugin that fails to register is isolated.
+        $plan = $this->bootPlan();
+        $plugins = $plan->plugins;
+
+        foreach ($plan->skipped as $slug => $report) {
+            $this->unloadable[$slug] = true;
+            Log::warning('TN CMS: plugin "'.$slug.'" was not booted: '.$report->message());
+        }
+
+        foreach ($plan->warnings as $slug => $report) {
+            Log::warning('TN CMS: plugin "'.$slug.'" booted with unmet requirements (it cannot be re-activated until they are met): '.implode('; ', $report->messages()).'.');
+        }
 
         // Two passes (P6.3). Pass 1 registers every active plugin's providers, views, and
         // migrations; pass 2 loads their web routes. Splitting the passes guarantees that ALL
@@ -369,7 +521,7 @@ class ExtensionManager
         // earliest boot-time consumer of the localized Route Dictionary (e.g. ecommerce's
         // reverse-route generation), so the source set must be complete first. For a single
         // active plugin the two passes are identical to the old per-plugin order.
-        // CORE-PLATFORM-SEAMS-R2: pass 1 is the dictionary registration window; a
+        // Pass 1 is the dictionary registration window; a
         // plugin that reads the dictionary here fails alone (lifecycle exception).
         try {
             if (app()->bound('cms.localized_routes')) {
@@ -394,8 +546,8 @@ class ExtensionManager
         }
 
         // Every source is registered: compose the Route Dictionary once and run
-        // routes deferred by earlier providers, ahead of plugin routes
-        // (CORE-PLATFORM-SEAMS-R1).
+        // routes deferred by earlier providers, ahead of plugin routes.
+        //
         try {
             if (app()->bound('cms.localized_routes')) {
                 app('cms.localized_routes')->finalize();
@@ -453,7 +605,7 @@ class ExtensionManager
     private function loadPluginRoutes(Plugin $plugin): void
     {
         // A plugin whose route-segment source Core refused serves no routes: its
-        // localized URLs would be wrong, so it fails closed alone (CORE-LOTTERY-P05-SEAMS-1).
+        // localized URLs would be wrong, so it fails closed alone.
         try {
             if (app(\TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class)->isRefused('plugin:'.$plugin->slug)) {
                 Log::warning('TN CMS: routes skipped for plugin "'.$plugin->slug.'": its route dictionary source was refused.');
@@ -470,7 +622,7 @@ class ExtensionManager
             $reserved = $this->reservedCoreRoutes();
 
             // cms.plugin-active: a route table that outlives a deactivation (route cache,
-            // a long-running worker) answers 404 for this plugin (CORE-PLATFORM-SEAMS-R2).
+            // a long-running worker) answers 404 for this plugin.
             Route::middleware(['web', 'cms.plugin-active:'.$plugin->slug])->group($routes);
 
             $this->refuseReservedPluginRoutes($plugin, $reserved);
@@ -496,7 +648,7 @@ class ExtensionManager
     }
 
     /**
-     * A plugin may not serve /robots.txt, /sitemap.xml or /sitemaps/* (CORE-SITEMAP-S01):
+     * A plugin may not serve /robots.txt, /sitemap.xml or /sitemaps/*:
      * a same-URI route would silently replace Core's endpoint. Its offending routes are
      * dropped and Core's are restored in place; its other routes load normally.
      *
@@ -671,7 +823,8 @@ class ExtensionManager
         $classes = [];
 
         try {
-            foreach ($this->activePlugins() as $plugin) {
+            // A plugin skipped by the dependency boot plan contributes no admin classes.
+            foreach ($this->bootPlan()->plugins as $plugin) {
                 $this->ensurePluginAutoload($plugin);
 
                 foreach ($extract($plugin) as $class) {
@@ -711,7 +864,9 @@ class ExtensionManager
 
     private function storeActive(array $slugs): void
     {
-        settings()->set(self::ACTIVE_PLUGINS_KEY, array_values(array_unique($slugs)), 'array', [
+        $this->bootPlanCache = null;
+
+        settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ACTIVE_PLUGINS_KEY, array_values(array_unique($slugs)), 'array', [
             'is_public' => false,
             'autoload' => true,
             'description' => 'Active plugin slugs',
@@ -747,6 +902,10 @@ class ExtensionManager
             path: $path,
             providers: $providers,
             requires: is_array($data['requires'] ?? null) ? $data['requires'] : [],
+            requiresMalformed: array_key_exists('requires', $data) && $data['requires'] !== null && ! is_array($data['requires']),
+            uninstaller: array_key_exists('uninstall', $data)
+                ? (is_string($data['uninstall']) ? trim($data['uninstall']) : '')
+                : null,
             homepage: $this->optionalString($data, 'homepage'),
             authorUri: $this->optionalString($data, 'author_uri'),
             supportEmail: $this->optionalString($data, 'support_email'),
@@ -843,6 +1002,11 @@ class ExtensionManager
         }
 
         return $missing;
+    }
+
+    private function dependencies(): PluginDependencyResolver
+    {
+        return app('cms.plugin_dependencies');
     }
 
     private function pluginsRoot(): string

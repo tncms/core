@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Http\Exceptions;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * A resource exists but has no translation in the requested enabled locale (owner policy A,
- * CORE-RELEASE-BLOCKERS-R1-CLOSURE). It is an ordinary 404 for every consumer, so the theme-first
+ * A resource exists but has no translation in the requested enabled locale (a
+ * localized 404). It is an ordinary 404 for every consumer, so the theme-first
  * error contract (FrontendErrorResponder) renders it; the responder only reads the extra data to
  * show a localized "not available in this language" message and a link to a translation that
  * exists. It never carries content of the other language.

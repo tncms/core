@@ -17,7 +17,7 @@ use TheNguyen\CMS\Localization\Strategies\SessionLocalizationStrategy;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B — P2 localization strategy engine.
+ * Localization strategy engine.
  *
  * Covers the stateless prefix + session strategies, the fail-fast/fail-closed registry, and
  * that the active strategy is driven solely by Core's `language.routing_strategy`. No existing

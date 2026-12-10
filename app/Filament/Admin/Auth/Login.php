@@ -7,7 +7,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 
 /**
- * Admin sign-in page (CORE-H-Z1-REMEDIATION-R3, ER-8, WCAG 1.3.5).
+ * Admin sign-in page (WCAG 1.3.5).
  *
  * Filament renders the e-mail field with autocomplete="on", which names no input purpose. In this
  * form the e-mail address is the account identifier, so it is marked "username" (the HTML token

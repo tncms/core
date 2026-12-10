@@ -8,13 +8,15 @@
     </x-filament::section>
 
     @forelse ($packages as $package)
-        {{-- L-2 (H-Z1 pre-rerun): focus destinations for the call-focus reader. After Reset the Reset button is
+        {{-- Focus destinations for the call-focus reader. After Reset the Reset button is
              gone, so focus goes to this package's Import button, else (inactive theme: no Import) to its name. --}}
         @php($demoKey = md5($package['id']))
         <x-filament::section>
             <x-slot name="heading">
                 <span id="tn-demo-name-{{ $demoKey }}" tabindex="-1">{{ $package['name'] }}</span>
-                @if ($package['imported'])
+                @if ($package['partial'] ?? false)
+                    <x-filament::badge color="warning" class="ms-2">{{ tn_trans('Imported with blocked settings') }}</x-filament::badge>
+                @elseif ($package['imported'])
                     <x-filament::badge color="success" class="ms-2">{{ tn_trans('Imported') }}</x-filament::badge>
                 @else
                     <x-filament::badge color="gray" class="ms-2">{{ tn_trans('Not imported') }}</x-filament::badge>

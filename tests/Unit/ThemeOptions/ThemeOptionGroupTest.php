@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Support\ThemeOptionGroup;
 
 /**
- * CORE-THEME-OPTIONS-UX-1 — the canonical group registry that owns the admin
+ * The canonical group registry that owns the admin
  * tab identity (label + icon + order). Core, not the theme, decides these.
  */
 final class ThemeOptionGroupTest extends TestCase

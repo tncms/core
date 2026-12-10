@@ -36,7 +36,7 @@ class ContentTranslation extends Model
     ];
 
     /**
-     * Model-level backstop (CORE-STRUCTURED-CONTENT-AUTHORITY-R1): a translation
+     * Model-level backstop: a translation
      * of extension-managed content may only be written inside a ContentManager
      * write. Ordinary content is unaffected (one lookup only for writes made
      * outside the content service).

@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R2, O-N11 (WCAG 2.4.3 Focus Order; supports 3.3.1): keep focus in a logical place
+    WCAG 2.4.3 Focus Order (supports 3.3.1): keep focus in a logical place
     after a Save that stays on the page.
 
     Root cause (vendor, Filament 5.6.6): every Core Admin save control (the form submit buttons of resource
@@ -16,7 +16,7 @@
       - after the Livewire response is morphed, if focus was lost (on <body>) and - for a page save - no
         dialog is open, or - for a dialog save - that dialog is still open (it failed validation):
           * when the form now shows server validation errors, focus moves to the first invalid control,
-            as marked by the H-N4 integration (aria-invalid, with its error as description), so the user
+            as marked by the field-error integration (aria-invalid, with its error as description), so the user
             lands on what failed and hears why;
           * otherwise focus returns to the save control (or, if Livewire replaced it, the control in the
             same form with the same accessible text). The success notification is already announced by
@@ -107,7 +107,7 @@
                 return candidates[i];
             }
         }
-        // CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1, L-2: a save that removes its own form (Homepage layout
+        // A save that removes its own form (Homepage layout
         // "Apply changes" closes the section editor) declares where focus goes instead, as element ids in
         // data-tn-focus-fallback (looked up with getElementById, never a constructed selector).
         for (var j = 0; j < state.fallback.length; j++) {
@@ -203,7 +203,7 @@
             return false;
         }
         Livewire.hook('morphed', scheduleRestore);
-        // CORE-H-Z1-REMEDIATION-R2: Filament re-renders schema parts (e.g. an action dialog's form after a
+        // Filament re-renders schema parts (e.g. an action dialog's form after a
         // validation error) through its own partial renderer (support/resources/js/partials.js), which
         // calls Alpine.morph directly, so Livewire's `morphed` hook does not fire for them. Livewire's public
         // message interceptor does; the handler runs on the next task, after Filament's microtask morph.

@@ -81,7 +81,7 @@ class ProfilePresentationTest extends TestCase
         return $keys;
     }
 
-    // ---------------- Gate B: viewer-context authorization ----------------
+    // ---------------- viewer-context authorization ----------------
 
     public function test_guest_viewer_sees_only_public_fields(): void
     {
@@ -270,7 +270,7 @@ class ProfilePresentationTest extends TestCase
         $this->assertSame(['custom.a'], $this->keysOf($this->presenter()->present($target, $target, ['custom.a'])));
     }
 
-    // ---------------- Gate B: helpers ----------------
+    // ---------------- helpers ----------------
 
     public function test_user_profile_value_helper_respects_viewer_and_hides_sensitive(): void
     {
@@ -302,7 +302,7 @@ class ProfilePresentationTest extends TestCase
         $this->assertContains('custom.phone', $this->keysOf(cms_profile_present($target)));
     }
 
-    // ---------------- Gate C: Blade partials ----------------
+    // ---------------- Blade partials ----------------
 
     public function test_fields_partial_escapes_html_and_renders_links_safely(): void
     {
@@ -341,7 +341,7 @@ class ProfilePresentationTest extends TestCase
         $this->assertSame('', trim($html));
     }
 
-    // ---------------- Gate D: extension registry ----------------
+    // ---------------- extension registry ----------------
 
     public function test_synthetic_provider_registers_and_reconciles_a_field(): void
     {

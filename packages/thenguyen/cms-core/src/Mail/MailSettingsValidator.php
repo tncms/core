@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Mail;
 
 /**
- * Structural validation of mail settings (Program Core Mail · Phase CORE-MAIL-1 ·
- * ADR-CORE-MAIL-003).
+ * Structural validation of mail settings.
+ *
  *
  * STRUCTURAL ONLY — it never opens a transport connection (that is {@see MailConnectionTester}).
  * It checks the mailer is one Laravel actually knows, that SMTP has a host + a valid port, that

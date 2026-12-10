@@ -15,10 +15,10 @@ use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * CORE-OPTIMIZE-3 §6/§18 — HTTP response header safety. The middleware only ever
+ * HTTP response header safety. The middleware only ever
  * annotates anonymous public HTML with a PRIVATE browser cache, and marks every
  * other request class no-store. It NEVER emits a shared/public cache directive, so
- * no response can become publicly cacheable by mistake — the core §6 guarantee.
+ * no response can become publicly cacheable by mistake — the core guarantee.
  */
 class OptimizeResponseHeadersTest extends TestCase
 {

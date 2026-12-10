@@ -55,7 +55,7 @@ final class PluginDictionaryProviderLifecycleTest extends TestCase
     public function test_activated_fixture_contributes_its_source_through_the_real_lifecycle(): void
     {
         $ext = app('cms.extension');
-        $ext->activatePlugin(self::FIXTURE_SLUG);
+        $ext->activatePlugin(self::FIXTURE_SLUG, actor: \Tests\Support\TrustedLifecycle::actor());
         $ext->flushRegistry();
         $ext->bootActivePlugins();
 
@@ -95,13 +95,13 @@ final class PluginDictionaryProviderLifecycleTest extends TestCase
     {
         $ext = app('cms.extension');
 
-        $ext->activatePlugin(self::FIXTURE_SLUG);
+        $ext->activatePlugin(self::FIXTURE_SLUG, actor: \Tests\Support\TrustedLifecycle::actor());
         $ext->flushRegistry();
         $ext->bootActivePlugins();
         $this->assertSame('cau-hoi-thuong-gap', app('cms.localization.dictionary')->projectSegment(RouteKey::of('faq'), 'vi'));
 
         // Deactivate, then rebuild from a fresh registry: the source is no longer contributed.
-        $ext->deactivatePlugin(self::FIXTURE_SLUG);
+        $ext->deactivatePlugin(self::FIXTURE_SLUG, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->freshRegistry();
         $ext->flushRegistry();
         $ext->bootActivePlugins();

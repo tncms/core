@@ -36,7 +36,7 @@ final class ThemeDemoPostsFrontendRenderTest extends TestCase
         app(TaxonomyManager::class)->ensureCoreTaxonomies();
         $this->makeThemeWithDemo($this->slug);
         $this->superAdmin();
-        app(ThemeManager::class)->activate($this->slug);
+        app(ThemeManager::class)->activate($this->slug, actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.demo_importer')->import($this->package());
     }
 

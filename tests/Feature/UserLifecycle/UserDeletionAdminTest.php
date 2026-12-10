@@ -16,7 +16,7 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionContext;
 use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
 
 /**
- * CORE-USER-LIFECYCLE-1 — certifies the real Filament UserResource delete paths
+ * Certifies the real Filament UserResource delete paths
  * route through the Core user-deletion authority: a normal delete succeeds, an
  * expected veto becomes a safe danger notification (no 500 / no false success /
  * record kept), and an unexpected handler failure fails closed. All handlers are
@@ -33,6 +33,7 @@ final class UserDeletionAdminTest extends TestCase
             'email' => 'admin@example.test',
             'password' => bcrypt('secret-password'),
         ]);
+        \Tests\Support\SuperAdminFixture::grant($user);
         $this->actingAs($user);
 
         return $user;

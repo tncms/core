@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use TheNguyen\CMS\Localization\LocaleTransition;
 
 /**
- * CORE-L10N A2 — the canonical public locale-switch endpoint (cms.locale.switch).
+ * The canonical public locale-switch endpoint (cms.locale.switch).
  *
  * A thin transport adapter over the ONE {@see LocaleTransition} runtime: it holds
  * no validation, persistence, or redirect logic of its own — it delegates the

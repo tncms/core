@@ -10,7 +10,7 @@ use TheNguyen\CMS\Localization\LocalizedRouteUrl;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * CORE-P14-1 — the ONE Core policy for sending a refused frontend request to an
+ * The ONE Core policy for sending a refused frontend request to an
  * auth page.
  *
  * Locale: the auth page is built in the locale of the request being refused.

@@ -57,7 +57,7 @@ class SettingsPage extends Page
     /**
      * Id selects whose stored 0 means "none" (the seeded default). It fills as
      * an empty select, which validates, instead of a 0 the options rule rejects
-     * and that would block saving every setting (CORE-P11-1).
+     * and that would block saving every setting.
      */
     private const ZERO_IS_NONE_SELECTS = [
         'reading_homepage_page_id',
@@ -136,7 +136,7 @@ class SettingsPage extends Page
                 Select::make('settings_locale')
                     ->label(tn_trans('Language'))
                     ->options(app('cms.language')->optionList())
-                    // ER-5 (WCAG 3.1.2): option labels are native language names; select-a11y marks them with lang.
+                    // WCAG 3.1.2: option labels are native language names; select-a11y marks them with lang.
                     ->extraAlpineAttributes(fn (): array => ['data-tn-option-lang' => implode(' ', app('cms.language')->nativeNameCodes())], merge: true)
                     ->native(false)
                     ->live()
@@ -169,9 +169,9 @@ class SettingsPage extends Page
                 TextInput::make('general_site_tagline')->label(tn_trans('Tagline'))->maxLength(255),
                 Textarea::make('general_site_description')->label(tn_trans('Site description'))->rows(3),
                 TextInput::make('general_admin_email')->label(tn_trans('Admin email'))->email()->rule(new SafeEmailAddress)->maxLength(255),
-                // TZ-1 (CORE-RELEASE-BLOCKERS-R1-CLOSURE): publishing uses only APP_TIMEZONE. It is
+                // Publishing uses only APP_TIMEZONE. It is
                 // shown read-only here; it is never changed from the admin and stored times are
-                // never converted (docs/core-release-blockers-r1/07).
+                // never converted.
                 Placeholder::make('general_publishing_timezone')
                     ->label(tn_trans('Publishing timezone'))
                     ->content(static fn (): string => tn_trans(':timezone (APP_TIMEZONE). Publish dates and scheduled posts are entered, stored and compared in this timezone. It can only be changed in the server configuration.', [
@@ -259,7 +259,7 @@ class SettingsPage extends Page
                     ->label(tn_trans('Default comment status'))
                     ->options(['open' => tn_trans('Open'), 'closed' => tn_trans('Closed')])
                     ->native(false),
-                // CORE-P16-1: bounded directory search (strict editing locale, as before).
+                // Bounded directory search (strict editing locale, as before).
                 TermSelect::make('writing_default_category_id')
                     ->label(tn_trans('Default category'))
                     ->taxonomy('category')
@@ -269,7 +269,7 @@ class SettingsPage extends Page
                 Select::make('writing_default_language')
                     ->label(tn_trans('Default language'))
                     ->options(app('cms.language')->optionList())
-                    // ER-5 (WCAG 3.1.2): option labels are native language names; select-a11y marks them with lang.
+                    // WCAG 3.1.2: option labels are native language names; select-a11y marks them with lang.
                     ->extraAlpineAttributes(fn (): array => ['data-tn-option-lang' => implode(' ', app('cms.language')->nativeNameCodes())], merge: true)
                     ->native(false),
                 Select::make('writing_default_post_format')
@@ -289,7 +289,7 @@ class SettingsPage extends Page
                 Toggle::make('media_organize_uploads_by_date')
                     ->label(tn_trans('Organize uploads into year/month folders')),
                 TextInput::make('media_max_upload_size_mb')->label(tn_trans('Max upload size (MB)'))->numeric()->minValue(1)->maxValue(512),
-                // Frontend own-media library limits (CORE-40-FRONTEND-MEDIA-R1).
+                // Frontend own-media library limits.
                 TextInput::make('media_frontend_quota_mb')->label(tn_trans('Frontend storage quota per user (MB)'))->numeric()->minValue(1)->maxValue(102400),
                 TextInput::make('media_frontend_max_dimension')->label(tn_trans('Frontend image max width/height (px)'))->numeric()->minValue(64)->maxValue(20000),
                 TextInput::make('media_frontend_uploads_per_minute')->label(tn_trans('Frontend uploads per user per minute'))->numeric()->minValue(1)->maxValue(120),
@@ -355,7 +355,7 @@ class SettingsPage extends Page
                     ])
                     ->native(false),
                 MediaPicker::make('seo_default_og_image', tn_trans('Default OG image')),
-                // XML sitemap settings have one editor: SEO → XML Sitemap (CORE-SITEMAP-ADMIN-R1).
+                // XML sitemap settings have one editor: SEO → XML Sitemap.
                 Placeholder::make('seo_sitemap_note')
                     ->label(tn_trans('XML Sitemap'))
                     ->content(fn (): HtmlString => new HtmlString(
@@ -412,7 +412,7 @@ class SettingsPage extends Page
     }
 
     /**
-     * Optimize — CMS Cache health center (CORE-OPTIMIZE-1 · CORE-OPTIMIZE-2). One
+     * Optimize — CMS Cache health center. One
      * canonical toggle plus honest diagnostics over the single managed cache
      * domain (public_content). Deliberately narrow: it governs reusable CMS
      * performance caches only, never sessions, logins or Laravel infrastructure
@@ -439,7 +439,7 @@ class SettingsPage extends Page
                         .'</div>'
                     )),
 
-                // Frontend Optimization (CORE-OPTIMIZE-3). Safe browser response
+                // Frontend Optimization. Safe browser response
                 // header semantics for anonymous public pages, plus read-only
                 // runtime diagnostics. Never applies to admin, logged-in, installer
                 // or upgrade responses.
@@ -468,7 +468,7 @@ class SettingsPage extends Page
 
     /**
      * Render the read-only runtime optimization diagnostics from the canonical
-     * runtime diagnostics authority (CORE-OPTIMIZE-3 §14). Recomputed on every
+     * runtime diagnostics authority. Recomputed on every
      * Livewire render, so "Refresh Diagnostics" needs only to re-render — it never
      * mutates. Exposes only safe values (status, TTL, capability flags); never a
      * path, credential or secret.
@@ -524,7 +524,7 @@ class SettingsPage extends Page
 
     /**
      * Render the read-only CMS Cache diagnostics table from the canonical
-     * diagnostics authority (CORE-OPTIMIZE-2 §28). Recomputed on every Livewire
+     * diagnostics authority. Recomputed on every Livewire
      * render, so "Refresh Diagnostics" needs only to re-render — it never mutates.
      * Exposes only safe, administrator-friendly values (status, driver name, TTL,
      * epoch, managed domain); never a path, credential or secret.
@@ -734,7 +734,7 @@ class SettingsPage extends Page
         foreach ($this->editable() as [$flat, $key, $type]) {
             // A field the form hides (e.g. the homepage page outside static
             // mode) is not dehydrated: its absence is not a request to clear
-            // it, so the stored value is kept (CORE-P11-1). A visible field
+            // it, so the stored value is kept. A visible field
             // the admin empties is present as null and is cleared.
             if (! array_key_exists($flat, $state)) {
                 continue;
@@ -915,11 +915,11 @@ class SettingsPage extends Page
             ['permalink_category_base', 'permalink.category_base', 'string', PermalinkManager::DEFAULT_CATEGORY_BASE],
             ['permalink_tag_base', 'permalink.tag_base', 'string', PermalinkManager::DEFAULT_TAG_BASE],
 
-            // Optimize — canonical CMS Cache toggle (CORE-OPTIMIZE-1). Default
+            // Optimize — canonical CMS Cache toggle. Default
             // enabled so existing sites keep caching until an admin opts out.
             ['optimize_cache_enabled', 'optimize.cache_enabled', 'boolean', true],
 
-            // Frontend response optimization (CORE-OPTIMIZE-3). Default OFF and TTL
+            // Frontend response optimization. Default OFF and TTL
             // 0 (revalidate) so an upgraded site keeps its existing response
             // headers until an admin opts in.
             ['optimize_response_enabled', 'optimize.response.enabled', 'boolean', false],
@@ -965,8 +965,8 @@ class SettingsPage extends Page
      * (deleted), labelled as unavailable, so an unchanged selection neither
      * blocks saving unrelated settings nor is silently cleared or replaced. Any
      * other id still needs a real category label, so choosing a missing or
-     * non-category term is refused (CORE-RELEASE-BLOCKERS-R1, TD-R2; the same
-     * rule as pageOptions(), CORE-P11-1).
+     * non-category term is refused (the same
+     * rule as pageOptions()).
      */
     private function defaultCategoryLabel(TermSelect $component, mixed $value): ?string
     {
@@ -992,7 +992,7 @@ class SettingsPage extends Page
      * Published + draft pages keyed by id, for the homepage/posts-page selects.
      * The page currently stored under $settingKey stays selectable even when it
      * is no longer listed (deleted), labelled as unavailable: an unchanged
-     * selection must neither block saving nor be silently cleared (CORE-P11-1).
+     * selection must neither block saving nor be silently cleared.
      *
      * @return array<int, string>
      */

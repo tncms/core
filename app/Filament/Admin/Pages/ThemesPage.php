@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Admin\Pages\Concerns\RunsLifecycleOperations;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\File;
+use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Services\ThemeManager;
 use TheNguyen\CMS\Support\Theme;
 
 class ThemesPage extends Page
 {
+    use RunsLifecycleOperations;
+
     protected static ?string $slug = 'themes';
 
     protected static ?string $navigationLabel = 'Themes';
@@ -57,7 +61,7 @@ class ThemesPage extends Page
             Action::make('installTheme')
                 ->label(tn_trans('Install Theme'))
                 ->icon('heroicon-m-arrow-up-tray')
-                ->visible(fn (): bool => cms_can('themes.install'))
+                ->visible(fn (): bool => \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                 ->url(InstallThemePage::getUrl()),
         ];
     }
@@ -104,13 +108,20 @@ class ThemesPage extends Page
 
     public function activate(string $slug): void
     {
-        if (! cms_can('themes.activate')) {
-            $this->denied();
+        // Super Administrator only; the service re-checks.
+        if (! \TheNguyen\CMS\Security\LifecycleActor::mayRun()) {
+            $this->denied('activate');
 
             return;
         }
 
-        if ($this->manager()->activate($slug)) {
+        $activated = $this->runLifecycle(fn (LifecycleActor $actor) => $this->manager()->activate($slug, $actor));
+
+        if ($activated === null) {
+            return;
+        }
+
+        if ($activated) {
             Notification::make()
                 ->title(tn_trans('Theme ":slug" activated', ['slug' => $slug]))
                 ->success()
@@ -135,13 +146,17 @@ class ThemesPage extends Page
      */
     public function delete(string $slug): void
     {
-        if (! cms_can('themes.delete')) {
-            $this->denied();
+        if (! \TheNguyen\CMS\Security\LifecycleActor::mayRun()) {
+            $this->denied('delete');
 
             return;
         }
 
-        $result = extension_installer()->deleteTheme($slug);
+        $result = $this->runLifecycle(fn (LifecycleActor $actor) => extension_installer()->deleteTheme($slug, $actor));
+
+        if ($result === null) {
+            return;
+        }
 
         if ($result->success) {
             Notification::make()
@@ -197,8 +212,12 @@ class ThemesPage extends Page
      * Notify the user that they lack permission for the requested action.
      * Defense-in-depth: the buttons are already hidden when unauthorized.
      */
-    private function denied(): void
+    private function denied(string $operation = 'lifecycle'): void
     {
+        // A page-level refusal is a security denial too
+        // (sanitized, rate-limited; the service re-checks and records its own).
+        app('cms.security_audit')->recordDenial('theme.'.$operation, \TheNguyen\CMS\Security\SecurityActor::from(auth()->user()), 'extension', null, 'page_not_super_admin');
+
         Notification::make()
             ->title(tn_trans('Permission denied'))
             ->body(tn_trans('You do not have permission to perform this action.'))

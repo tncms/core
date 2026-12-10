@@ -9,7 +9,7 @@ use RecursiveIteratorIterator;
 use Tests\TestCase;
 
 /**
- * CORE-HTML-SANITIZER-A11Y-R1 (revision 2): `cms-content-*` is reserved for sanitized authored content.
+ * `cms-content-*` is reserved for sanitized authored content.
  * Core-owned runtime code (PHP, Blade, JS, CSS of Core and the bundled default themes) must never use it for
  * controls, hooks or selectors. Documentation, the sanitizer's own validator and tests are classified separately.
  */

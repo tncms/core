@@ -13,12 +13,12 @@ use TheNguyen\CMS\Media\Frontend\FrontendMediaLibrary;
 use TheNguyen\CMS\Media\Frontend\FrontendMediaQuery;
 
 /**
- * JSON API of the owner-scoped frontend media library (CORE-40-FRONTEND-MEDIA-R1).
+ * JSON API of the owner-scoped frontend media library.
  *
  *   GET  /account/media   ?q=&cursor=&per_page=   → 200 {data: MediaSummary[], meta: {next_cursor, per_page}}
  *   POST /account/media   multipart `file`        → 201 {data: MediaSummary}
  *   DELETE /account/media/{id}                     → 200 {data: {deleted: true, quota: {used_bytes, limit_bytes}}}
- *                                                   (CORE-P12-1; 404 media_not_found, 409 media_in_use)
+ *                                                   (404 media_not_found, 409 media_in_use)
  *
  * Errors: {error: {code, message[, quota]}} with 403 media_permission_denied, 422 media_invalid /
  * media_invalid_query / media_quota_exceeded, 429 media_rate_limited, 503 media_busy,

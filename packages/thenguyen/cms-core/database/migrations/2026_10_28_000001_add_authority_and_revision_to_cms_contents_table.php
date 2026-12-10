@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Structured-content authority + shared revision (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * Structured-content authority + shared revision.
  *
  * `managed_by` is the durable extension-ownership marker (plugin slug, NULL for
  * ordinary content); it is only ever written through ContentManager (claimOwnership / detachOwnership / create with claimingOwnership()).

@@ -7,6 +7,7 @@ namespace TheNguyen\CMS\Services;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
+use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Support\ExtensionDiscovery;
 use TheNguyen\CMS\Support\Theme;
 use TheNguyen\CMS\Support\ThemeOptionGroup;
@@ -113,6 +114,14 @@ class ThemeManager
      * when the setting is unset/empty. This is the *explicit* selection, which
      * may not resolve to a theme on disk — use active() for the effective theme.
      */
+    /** The committed stored active slug (never the request cache). */
+    public function committedActiveSlug(): ?string
+    {
+        $slug = settings()->readCommitted(self::ACTIVE_KEY);
+
+        return is_string($slug) && $slug !== '' ? $slug : null;
+    }
+
     public function activeSlug(): ?string
     {
         $slug = settings(self::ACTIVE_KEY);
@@ -280,6 +289,9 @@ class ThemeManager
         'archives/index',
     ];
 
+    /** Journal: the reason recorded for the last activation (nested in deactivate). */
+    private ?string $lastActivationReason = null;
+
     /**
      * Activate (switch to) a theme by slug — transactional and safe.
      *
@@ -296,7 +308,79 @@ class ThemeManager
      * Nothing is mutated until step 5, so steps 2–4 act as a pre-flight that
      * cannot corrupt the live active theme.
      */
-    public function activate(string $slug): bool
+    public function activate(string $slug, ?LifecycleActor $actor = null): bool
+    {
+        LifecycleActor::authorize($actor, 'theme.activate', $slug);
+
+        // The theme and its parent chain are locked
+        // (sorted) against a concurrent delete, install or update of any of them, before the
+        // journal records `started`.
+        $locked = [$slug, ...$this->resolveParentChain($slug)['chain']];
+
+        try {
+            return ExtensionInstallTransaction::exclusively(
+                $this->themesRoot(),
+                $locked,
+                fn (): bool => $this->activateLocked($slug, $actor, $locked),
+            );
+        } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException) {
+            $this->lastActivationReason = \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE;
+            app(\TheNguyen\CMS\Security\LifecycleJournal::class)->recordBusy($actor, 'theme.activate', $slug);
+
+            return false;
+        }
+    }
+
+    /** @param  list<string>  $locked  the slugs whose operation locks this process holds */
+    private function activateLocked(string $slug, LifecycleActor $actor, array $locked): bool
+    {
+        // Review R1-J3: the parent chain resolved before locking may have changed (a concurrent
+        // update of the theme). Refuse as busy unless every theme in the current chain is locked.
+        if (array_diff([$slug, ...$this->resolveParentChain($slug)['chain']], $locked) !== []) {
+            throw new \TheNguyen\CMS\Exceptions\ExtensionInstallBusyException('The theme changed while it was being activated. Try again.');
+        }
+
+        // A theme's functions.php is executable code.
+        LifecycleActor::authorize($actor, 'theme.activate', $slug);
+
+        // Journaled. Asset publication is a
+        // filesystem change the settings write cannot roll back, so a failure after
+        // it is recorded as partial, never as "nothing changed".
+        $journal = app(\TheNguyen\CMS\Security\LifecycleJournal::class);
+
+        try {
+            $operationId = $journal->begin($actor, 'theme.activate', $slug);
+        } catch (\TheNguyen\CMS\Security\AuditPersistenceException) {
+            return false;
+        }
+
+        $stage = 'checks';
+        $published = [];
+
+        try {
+            $ok = $this->performActivate($slug, $stage, $published);
+        } catch (\Throwable $e) {
+            // Never leave a started operation without an outcome (D review).
+            $this->lastActivationReason = $published === [] ? \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE : \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL;
+            $journal->finish($actor, 'theme.activate', $slug, $operationId, false, $this->lastActivationReason, ['stage' => $stage, 'published' => $published, 'error' => class_basename($e)]);
+
+            throw $e;
+        }
+        $reason = match (true) {
+            $ok => null,
+            $published === [] => \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE,
+            default => \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL,
+        };
+        $this->lastActivationReason = $reason;
+
+        return $journal->finish($actor, 'theme.activate', $slug, $operationId, $ok, $reason, ['stage' => $stage, 'published' => $published]) && $ok;
+    }
+
+    /**
+     * @param  string  $stage  progress marker for the lifecycle journal
+     * @param  list<string>  $published  theme slugs whose public assets were replaced
+     */
+    private function performActivate(string $slug, string &$stage, array &$published): bool
     {
         // 1. Remember the current active theme (for clarity / safety).
         $previousSlug = $this->activeSlug();
@@ -322,7 +406,7 @@ class ThemeManager
             return false;
         }
 
-        // 3c. Validate the declarative page-template registry (CORE-THEME-2):
+        // 3c. Validate the declarative page-template registry:
         //     an invalid id, unsafe view identifier, duplicate declaration or a
         //     view missing from the theme's own hierarchy fails closed here —
         //     a theme never activates with a broken template allowlist.
@@ -339,6 +423,8 @@ class ThemeManager
         //    owner-aware URLs to inherited parent files resolve. Staged +
         //    verified; on failure the previous live assets are restored, never
         //    partially replaced (no mixed asset authority).
+        $stage = 'publish';
+
         try {
             $publisher = app('cms.theme_publisher');
 
@@ -346,21 +432,31 @@ class ThemeManager
                 if ($publisher->publishAtomic($chainSlug)->errors !== []) {
                     return false;
                 }
+
+                $published[] = $chainSlug;
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return false;
         }
 
         // 5. Commit the switch. If persisting the setting fails, the previous
         //    active theme remains in place.
+        $stage = 'switch';
+
         try {
-            settings()->set(self::ACTIVE_KEY, $slug, 'string', [
+            settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ACTIVE_KEY, $slug, 'string', [
                 'is_public' => true,
                 'autoload' => true,
             ]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return false;
         }
+
+        $stage = 'done';
 
         // 6. Clear caches and re-register views so the switch takes effect.
         try {
@@ -386,18 +482,66 @@ class ThemeManager
      * expose a Deactivate action (see canDeactivate()); this is kept for
      * programmatic callers only. See CMS_ARCHITECTURE.md §10.
      */
-    public function deactivate(): bool
+    public function deactivate(?LifecycleActor $actor = null): bool
     {
         $currentSlug = $this->active()?->slug;
+        LifecycleActor::authorize($actor, 'theme.deactivate', (string) $currentSlug);
+
+        $next = null;
 
         foreach ($this->all() as $theme) {
             if ($theme->slug !== $currentSlug) {
-                return $this->activate($theme->slug);
+                $next = $theme->slug;
+
+                break;
             }
         }
 
-        // No other valid theme to fall back to — refuse (never sets null).
-        return false;
+        // The current theme and the fallback (with its
+        // parent chain) are locked before the journal records `started`.
+        $locked = array_values(array_filter([(string) $currentSlug, ...($next === null ? [] : [$next, ...$this->resolveParentChain($next)['chain']])], 'strlen'));
+
+        try {
+            return ExtensionInstallTransaction::exclusively($this->themesRoot(), $locked, fn (): bool => $this->deactivateLocked($actor, (string) $currentSlug, $next, $locked));
+        } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException) {
+            $this->lastActivationReason = \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE;
+            app(\TheNguyen\CMS\Security\LifecycleJournal::class)->recordBusy($actor, 'theme.deactivate', (string) $currentSlug);
+
+            return false;
+        }
+    }
+
+    /** @param  list<string>  $locked */
+    private function deactivateLocked(LifecycleActor $actor, string $currentSlug, ?string $next, array $locked): bool
+    {
+        // Re-authorized at the final boundary, under the lock.
+        \TheNguyen\CMS\Security\LifecycleActor::authorize($actor, 'theme.deactivate', $currentSlug);
+
+        // Journaled; the nested activation has its own rows.
+        $journal = app(\TheNguyen\CMS\Security\LifecycleJournal::class);
+
+        try {
+            $operationId = $journal->begin($actor, 'theme.deactivate', (string) $currentSlug);
+        } catch (\TheNguyen\CMS\Security\AuditPersistenceException) {
+            return false;
+        }
+
+        $ok = false;
+        $this->lastActivationReason = \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE;
+
+        try {
+            if ($next !== null) {
+                $ok = $this->activateLocked($next, $actor, $locked);
+            }
+        } catch (\Throwable $e) {
+            $journal->finish($actor, 'theme.deactivate', (string) $currentSlug, $operationId, false, $this->lastActivationReason ?? \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL, ['switched_to' => $next, 'error' => class_basename($e)]);
+
+            throw $e;
+        }
+
+        // No other valid theme to fall back to — refuse (never sets null). A failed
+        // fallback activation carries its own truthful reason (its own rows too).
+        return $journal->finish($actor, 'theme.deactivate', (string) $currentSlug, $operationId, $ok, $ok ? null : $this->lastActivationReason, ['switched_to' => $next]) && $ok;
     }
 
     /**
@@ -495,7 +639,7 @@ class ThemeManager
     }
 
     /**
-     * Plugin view overrides follow the theme authority (CORE-PLATFORM-SEAMS-R1):
+     * Plugin view overrides follow the theme authority:
      * whenever "theme::" changes, every active plugin namespace is recomputed.
      */
     private function refreshPluginViews(): void
@@ -735,7 +879,7 @@ class ThemeManager
                 'key' => $key,
                 'label' => $label,
                 'description' => is_string($section['description'] ?? null) ? $section['description'] : '',
-                // CORE-THEME-OPTIONS-UX-1: the admin tab this section belongs to.
+                // The admin tab this section belongs to.
                 // Core owns the tab identity; an absent/unknown group falls back
                 // to "general". Additive — never affects stored keys or values.
                 'group' => ThemeOptionGroup::normalize($section['group'] ?? null),

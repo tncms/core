@@ -13,7 +13,7 @@ use TheNguyen\CMS\Localization\RouteDescriptor;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B — P1 Localization Platform foundation.
+ * Localization Platform foundation.
  *
  * Proves the read-only facades expose exactly what the existing Core language authority holds
  * (single source of truth, no drift) and that RouteDescriptor is an immutable, URL-free facts

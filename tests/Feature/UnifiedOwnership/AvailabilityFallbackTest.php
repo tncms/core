@@ -14,7 +14,7 @@ use TheNguyen\CMS\Content\Extension\PreparedContent;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gate H: availability, HTTP status and fallback
+ * Availability, HTTP status and fallback
  * all read the single owner (managed_by); defaults are hide_404 for created
  * and core_render for adopted content; core_render is honoured only when
  * Core has a body to render; page, discovery and sitemap agree.
@@ -64,7 +64,7 @@ final class AvailabilityFallbackTest extends TestCase
 
     private function setOwnerActive(bool $active): void
     {
-        $active ? app('cms.extension')->activatePlugin('uo-alpha') : app('cms.extension')->deactivatePlugin('uo-alpha');
+        $active ? app('cms.extension')->activatePlugin('uo-alpha', actor: \Tests\Support\TrustedLifecycle::actor()) : app('cms.extension')->deactivatePlugin('uo-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
     }
 
@@ -109,9 +109,12 @@ final class AvailabilityFallbackTest extends TestCase
         $this->assertNotContains($this->created->id, $this->discoverable());
 
         $owner->availability($this->created->id, ContentAvailability::Available);
+        $actor = auth()->user();
+        app('auth')->guard()->forgetUser(); // anonymous visitor: an authenticated view is no-store
         $response = $this->get(parse_url(content_url($this->created->fresh('translations'), 'en'), PHP_URL_PATH))->assertOk();
         $directives = static fn (string $v): array => collect(explode(',', $v))->map(static fn ($d) => trim($d))->sort()->values()->all();
         $this->assertSame($directives(PreparedContent::MANAGED_CACHE_CONTROL), $directives((string) $response->headers->get('Cache-Control')));
+        $this->actingAs($actor);
 
         // A plugin cannot set the state of content it does not own.
         $this->assertSame('ownership:not_owner', $this->denial(fn () => $owner->availability($this->core->id, ContentAvailability::Unavailable)));

@@ -17,7 +17,7 @@ use TheNguyen\CMS\Content\Extension\ContentOwnershipRegistry;
 use TheNguyen\CMS\Content\Extension\OwnerState;
 
 /**
- * CORE-CONTENT-EXT-R1 M1 — persistent content ownership: creation context,
+ * Persistent content ownership: creation context,
  * owner-only writes, operator transfer, lifecycle survival.
  */
 final class ContentOwnershipTest extends TestCase
@@ -50,7 +50,7 @@ final class ContentOwnershipTest extends TestCase
 
     public function test_migration_is_additive_and_core_content_has_no_owner(): void
     {
-        // CORE-UNIFIED-OWNERSHIP-R1: the owner lives only in cms_contents.managed_by;
+        // The owner lives only in cms_contents.managed_by;
         // the policy table is additive and carries no owner column.
         $this->assertTrue(Schema::hasColumn('cms_contents', 'managed_by'));
         $this->assertFalse(Schema::hasTable('cms_content_ownership'));
@@ -98,7 +98,7 @@ final class ContentOwnershipTest extends TestCase
     public function test_inactive_plugin_code_cannot_create_owned_content(): void
     {
         $plugin = $this->cxPlugin('cx-beta');
-        app('cms.extension')->deactivatePlugin('cx-beta');
+        app('cms.extension')->deactivatePlugin('cx-beta', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertSame('caller_not_active_plugin', $this->refusal(fn () => $plugin->create([
@@ -218,23 +218,23 @@ final class ContentOwnershipTest extends TestCase
     {
         $this->writeCxPlugin('cx-gone');
         app('cms.extension')->flushRegistry();
-        $this->assertTrue(app('cms.extension')->activatePlugin('cx-gone'));
+        $this->assertTrue(app('cms.extension')->activatePlugin('cx-gone', actor: \Tests\Support\TrustedLifecycle::actor()));
         app('cms.extension')->flushRegistry();
         $this->cxPlugin('cx-gone')->registerGuard(); // owned content is governed by its owner's guard
 
         $alphaPost = $this->ownedPost('cx-alpha', 'Survives Deactivation');
         $gonePost = $this->ownedPost('cx-gone', 'Survives Removal');
 
-        app('cms.extension')->deactivatePlugin('cx-alpha');
+        app('cms.extension')->deactivatePlugin('cx-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertSame('cx-alpha', $this->registry()->ownershipOf($alphaPost->id)->owner);
         $this->assertSame(OwnerState::Inactive, $this->registry()->markerFor($alphaPost->id)->state);
 
-        app('cms.extension')->activatePlugin('cx-alpha');
+        app('cms.extension')->activatePlugin('cx-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertSame(OwnerState::Active, $this->registry()->markerFor($alphaPost->id)->state);
 
-        app('cms.extension')->deactivatePlugin('cx-gone');
+        app('cms.extension')->deactivatePlugin('cx-gone', actor: \Tests\Support\TrustedLifecycle::actor());
         File::deleteDirectory($this->cxRoot().DIRECTORY_SEPARATOR.'cx-gone');
         app('cms.extension')->flushRegistry();
         $this->assertSame(OwnerState::Missing, $this->registry()->markerFor($gonePost->id)->state);
@@ -280,7 +280,7 @@ final class ContentOwnershipTest extends TestCase
 
     public function test_upgrade_window_and_migration_on_existing_content(): void
     {
-        // CORE-UNIFIED-OWNERSHIP-R1: the upgrade window is now "policy table not
+        // The upgrade window is now "policy table not
         // yet created" (managed_by exists since Line B's migration).
         $migration = require base_path('packages/thenguyen/cms-core/database/migrations/2026_10_30_000001_create_cms_content_owner_policies_table.php');
         $core = $this->corePost('Pre Upgrade Article');
@@ -337,7 +337,7 @@ final class ContentOwnershipTest extends TestCase
 
     public function test_home_never_serves_an_owned_page(): void
     {
-        // CORE-UNIFIED-OWNERSHIP-R1: the conventional home page can no longer
+        // The conventional home page can no longer
         // be created as owned content at all.
         $refused = null;
         try {

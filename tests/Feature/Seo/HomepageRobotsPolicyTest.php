@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-SEO-RELEASE-HARDENING-R1, Track H2: the homepage uses the per-item SEO
+ * The homepage uses the per-item SEO
  * policy of the Page rendered at `/`, combined with the site-wide policy; the
  * more restrictive rule wins. The home sitemap entry follows the same
  * effective decision. Section-layout and latest-posts homes render no single

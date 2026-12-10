@@ -8,7 +8,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-L10N.1B — the explicit input handed to resolvers to describe the current localization
+ * The explicit input handed to resolvers to describe the current localization
  * target.
  *
  * It carries the resolved resource (a Content, a Term, or neither for the home/unknown case)
@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Term;
  * or global state — keeps resolvers pure and testable (architecture lock: resolver purity).
  * A resolver decides whether it supports the context and, if so, produces route facts from it.
  *
- * CORE-L10N.1B (P3.3): it may additionally carry a generic {@see CurrentResourceReference} so a
+ * It may additionally carry a generic {@see CurrentResourceReference} so a
  * PLUGIN resource (e.g. 'ecommerce.product') that is neither a Content nor a Term can flow through
  * the same pipeline. Core resolvers keep reading the legacy $content/$term slots unchanged; plugin
  * resolvers match on $type and read the backing object via {@see resource()}. The field is optional

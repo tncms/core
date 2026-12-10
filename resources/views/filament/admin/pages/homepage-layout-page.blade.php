@@ -32,11 +32,11 @@
         .tnl-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; min-width:0; }
         .tnl-num { display:inline-flex; align-items:center; justify-content:center; height:1.5rem; min-width:1.5rem; padding:0 .4rem; border-radius:999px; background:var(--tnl-chip); color:var(--tnl-muted); font-size:.75rem; font-weight:700; }
         .tnl-title { font-weight:600; color:var(--tnl-text); }
-        /* ER-7 (WCAG 1.4.12, CORE-H-Z1-REMEDIATION-R3): the preview wraps instead of being cut with an ellipsis. */
+        /* WCAG 1.4.12: the preview wraps instead of being cut with an ellipsis. */
         .tnl-preview { margin:0; max-width:100%; font-size:.875rem; line-height:1.45; color:var(--tnl-muted); overflow-wrap:anywhere; }
 
         .tnl-actions { display:flex; flex-flow:row wrap; align-items:center; gap:.375rem; }
-        /* CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1, L-9 (WCAG 2.5.8): Filament's icon button is 36x36 with a
+        /* WCAG 2.5.8: Filament's icon button is 36x36 with a
            -0.5rem margin (vendor icon-button.css) meant for toolbars; in this row it pulled the 36 px targets
            10 px into each other (2 px into Edit), so a third of each target belonged to its neighbour. The
            margin is removed here only; the targets keep their own size and the row's gap separates them. */
@@ -81,7 +81,7 @@
                 <div class="tnl-toolbar__lang">
                     <label class="tnl-label" for="tnl-edit-locale">{{ tn_trans('Editing language') }}</label>
                     <select id="tnl-edit-locale" wire:model.live="editLocale" class="tnl-select">
-                        {{-- ER-5 (WCAG 3.1.2): a native language name is marked with its own language. --}}
+                        {{-- WCAG 3.1.2: a native language name is marked with its own language. --}}
                         @php($tnlNativeCodes = app('cms.language')->nativeNameCodes())
                         @foreach ($this->localeOptions() as $code => $label)
                             <option value="{{ $code }}" @if (in_array((string) $code, $tnlNativeCodes, true)) lang="{{ $code }}" @endif>{{ $label }}</option>

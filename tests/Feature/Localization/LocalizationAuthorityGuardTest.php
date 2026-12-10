@@ -15,7 +15,7 @@ use TheNguyen\CMS\Services\LocalizedContentUrlService;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B (Phase P3.2) — structural freeze guards.
+ * Structural freeze guards.
  *
  * These tests fail if a second localized-URL authority is (re)introduced: they
  * prove the compatibility helpers delegate to the ONE service, that resolvers /

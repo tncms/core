@@ -12,7 +12,7 @@ use TheNguyen\CMS\Seo\CanonicalHost;
 use TheNguyen\CMS\Services\PermissionManager;
 
 /**
- * Asset-by-ID lookup for plugins — `app('cms.media.assets')` (CORE-P12-1).
+ * Asset-by-ID lookup for plugins — `app('cms.media.assets')`.
  *
  * Read-only and bounded: at most {@see MAX_IDS} distinct ids per call, one query, no per-row
  * queries. Three explicit scopes; the caller chooses the one matching the surface it serves:

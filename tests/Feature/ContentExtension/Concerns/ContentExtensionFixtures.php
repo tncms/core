@@ -10,7 +10,7 @@ use TheNguyen\CMS\Content\Extension\ContentSeoOverride;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Disposable fixture plugins for CORE-CONTENT-EXT-R1 tests.
+ * Disposable fixture plugins for the content extension tests.
  *
  * Each plugin is a real directory under a per-process temp plugins root
  * OUTSIDE the repository, with real class files, so call-site and provider
@@ -43,12 +43,12 @@ trait ContentExtensionFixtures
         app('cms.extension')->flushRegistry();
 
         foreach ($slugs as $slug) {
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         app('cms.extension')->flushRegistry();
 
-        // CORE-UNIFIED-OWNERSHIP-R1: owned content is governed by its owner's
+        // Owned content is governed by its owner's
         // guard (registered by the plugin's own code, before any request) and
         // ownership changes need a signed-in actor.
         foreach ($slugs as $slug) {

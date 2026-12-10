@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\Html;
 
 /**
- * The bounded ARIA allowlist for sanitized user content (CORE-HTML-SANITIZER-A11Y-R1 §5).
+ * The bounded ARIA allowlist for sanitized user content.
  *
  * Exactly three attributes, each limited to an element set and a value grammar. Everything else under
  * `aria-*` is outside the contract and is removed by the sanitizer.

@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Support\TrustedScripts;
 
 /**
  * Strict HTTPS URL grammar for trusted external scripts and CSP origins
- * (CORE-EXTENSION-TRUST S1, GAP-3 §6.4). Pure string work — never resolves DNS
+ * — pure string work; never resolves DNS
  * and never fetches anything.
  *
  * Accepted: `https://<public-dns-host>[:443]/<path>[?<query>]`.

@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * Shared fixtures for the CORE-40-FRONTEND-MEDIA-R1 tests.
+ * Shared fixtures for the frontend media tests.
  *
  * - Uploads go to a per-test temporary public path, never the repository's public/uploads.
  * - RBAC is seeded with Core's own seeder, so fail-open (pre-initialised) behaviour never
@@ -38,6 +38,9 @@ trait InteractsWithFrontendMedia
             File::copyDirectory($manifest, $this->mediaPublicPath.DIRECTORY_SEPARATOR.'build');
         }
         $this->app->usePublicPath($this->mediaPublicPath);
+        // The uploads root is the configured CmsPath::uploads() (resolved when config loads,
+        // see PublicUploadsGuardTest); follow the swapped public path like a real boot would.
+        config(['cms.paths.uploads' => $this->mediaPublicPath.DIRECTORY_SEPARATOR.'uploads']);
         config(['cms.super_admin_emails' => []]);
         $this->seed(CmsRolePermissionSeeder::class);
     }

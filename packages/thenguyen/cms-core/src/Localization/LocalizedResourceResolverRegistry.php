@@ -8,7 +8,7 @@ use TheNguyen\CMS\Localization\Contracts\LocalizedResourceResolverContract;
 use TheNguyen\CMS\Localization\Exceptions\LocalizedResourceResolverException;
 
 /**
- * CORE-L10N.1B — the single registry of localized-resource resolvers, shared by Core resources
+ * The single registry of localized-resource resolvers, shared by Core resources
  * and plugins.
  *
  * Registration is fail-fast: a duplicate resolver key throws immediately (never a silent

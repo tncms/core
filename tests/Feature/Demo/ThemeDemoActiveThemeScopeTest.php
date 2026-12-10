@@ -56,7 +56,7 @@ final class ThemeDemoActiveThemeScopeTest extends TestCase
 
     public function test_only_committed_active_theme_eg9_preset_is_importable(): void
     {
-        app(ThemeManager::class)->activate('eg9a');
+        app(ThemeManager::class)->activate('eg9a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         // Authority is the committed setting / ThemeManager — not config/env.
         $this->assertSame('eg9a', app(ThemeManager::class)->activeSlug());
@@ -74,7 +74,7 @@ final class ThemeDemoActiveThemeScopeTest extends TestCase
         $this->assertArrayHasKey('post:hello', $this->prov('eg9a')['imported_keys']);
 
         // Switch committed authority to B legitimately; authority follows.
-        app(ThemeManager::class)->activate('eg9b');
+        app(ThemeManager::class)->activate('eg9b', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame('eg9b', app(ThemeManager::class)->activeSlug());
         $this->assertSame('eg9b', (string) settings()->get('theme.active'));
 

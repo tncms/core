@@ -11,8 +11,8 @@ use TheNguyen\CMS\Support\TrustedScripts\StrictHttpsUrl;
 use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptManifestParser;
 
 /**
- * CORE-EXTENSION-TRUST S1 — Gate D: URL grammar (T7 / N4), CSP declaration
- * grammar (T6 / N5 / N6), duplicate keys (N8), schema strictness, fingerprint.
+ * URL grammar, CSP declaration
+ * grammar, duplicate keys, schema strictness, fingerprint.
  * Pure parsing — no app, network or database.
  */
 final class TrustedScriptDeclarationPolicyTest extends TestCase

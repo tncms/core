@@ -10,7 +10,7 @@ use Tests\Feature\Media\Concerns\InteractsWithFrontendMedia;
 use Tests\TestCase;
 
 /**
- * CORE-P12-1 — authorization matrix for the new media surfaces: guest, subscriber, author,
+ * Authorization matrix for the new media surfaces: guest, subscriber, author,
  * editor, admin, super-admin and plugin code (no actor). Granting media.delete_own or the lookup
  * scopes never implies admin.access, and no row here needs the Filament panel.
  */

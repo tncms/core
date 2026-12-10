@@ -7,10 +7,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Account Profile Field Engine — P1-A (CORE-ACCOUNT-PROFILE-1).
+ * Account Profile Field Engine.
  *
- * Groups that bucket user profile field definitions. See
- * docs/account-profile/ADR-ACCOUNT-PROFILE-FIELDS.md §5.1. Localized labels live
+ * Groups that bucket user profile field definitions.
+ * Localized labels live
  * in cms_user_profile_field_translations, not inline.
  */
 return new class extends Migration

@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use TheNguyen\CMS\Media\ImageMetadataSanitizer;
+use TheNguyen\CMS\Media\UploadsGuard;
 use TheNguyen\CMS\Models\Media;
+use TheNguyen\CMS\Support\CmsPath;
 
 class MediaManager
 {
@@ -22,7 +24,7 @@ class MediaManager
     private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'];
 
     /**
-     * The only content type each known extension may carry (CORE-P12-1). Extensions an operator
+     * The only content type each known extension may carry. Extensions an operator
      * adds outside this map keep the allow-list checks only.
      */
     private const EXTENSION_MIMES = [
@@ -46,7 +48,7 @@ class MediaManager
         // Capture metadata from the client-provided file (not Livewire's temp name).
         $originalName = $file->getClientOriginalName();
         $extension = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?? ''));
-        // Content-sniffed type only: the client-declared MIME is never trusted (CORE-P12-1).
+        // Content-sniffed type only: the client-declared MIME is never trusted.
         $mime = strtolower((string) $file->getMimeType());
         $size = (int) ($file->getSize() ?: 0);
 
@@ -56,7 +58,7 @@ class MediaManager
         // bytes are written to the public web root.
         $this->guardUpload($extension, $mime, $size);
 
-        // Private staging (CORE-P12-1): the bytes are verified and cleaned outside the web root,
+        // Private staging: the bytes are verified and cleaned outside the web root,
         // so nothing unsanitized is ever reachable under public/uploads.
         $staged = $this->stage($file, $extension, $mime);
         $size = (int) (filesize($staged) ?: $size);
@@ -70,14 +72,16 @@ class MediaManager
         $folder = settings('media.organize_uploads_by_date', true)
             ? 'uploads/'.date('Y').'/'.date('m')
             : 'uploads';
-        $directory = public_path($folder);
+        $directory = CmsPath::uploadsFile($folder);
 
         if (! File::isDirectory($directory)) {
             File::makeDirectory($directory, 0755, true, true);
         }
 
+        app(UploadsGuard::class)->ensureQuietly();
+
         // The destination is claimed atomically ('x' mode fails if it exists), so two concurrent
-        // uploads with the same name can never write into one file (CORE-P12-1). The staged copy
+        // uploads with the same name can never write into one file. The staged copy
         // is private to this request and removed in every case.
         try {
             [$filename, $fullPath] = $this->claimDestination($directory, $originalName, $extension);
@@ -97,7 +101,7 @@ class MediaManager
             }
         }
 
-        // Everything after the copy is one unit with the file on disk (CORE-40-FRONTEND-MEDIA-R1):
+        // Everything after the copy is one unit with the file on disk:
         // if recording fails, or a listener throws while the caller's transaction will roll the
         // row back, the copied file is removed so no orphan stays in the public web root.
         $media = null;
@@ -208,7 +212,7 @@ class MediaManager
                 $reject(__('The file content does not match an allowed type.'));
             }
 
-            // Extension and content must agree (CORE-P12-1): a PNG named .jpg, or a PDF named
+            // Extension and content must agree: a PNG named .jpg, or a PDF named
             // .png, is refused even though both types are individually allowed.
             if (isset(self::EXTENSION_MIMES[$extension]) && $mime !== self::EXTENSION_MIMES[$extension]) {
                 $reject(__('The file content does not match its extension.'));
@@ -227,7 +231,7 @@ class MediaManager
     }
 
     /**
-     * Copy the upload to private staging, then verify and clean it there (CORE-P12-1):
+     * Copy the upload to private staging, then verify and clean it there:
      * - raster images: the header must parse as the sniffed type, width x height within
      *   cms.media.max_pixels, and embedded metadata is removed losslessly; an image that cannot be
      *   parsed is rejected;
@@ -329,11 +333,13 @@ class MediaManager
         $folder = settings('media.organize_uploads_by_date', true)
             ? 'uploads/'.date('Y').'/'.date('m')
             : 'uploads';
-        $directory = public_path($folder);
+        $directory = CmsPath::uploadsFile($folder);
 
         if (! File::isDirectory($directory)) {
             File::makeDirectory($directory, 0755, true, true);
         }
+
+        app(UploadsGuard::class)->ensureQuietly();
 
         $filename = $this->uniqueFilename($directory, $originalName, $extension);
         $fullPath = $directory.DIRECTORY_SEPARATOR.$filename;
@@ -372,7 +378,7 @@ class MediaManager
                 'uploaded_by' => $meta['uploaded_by'] ?? Auth::id(),
             ]);
 
-            // Hook point: an imported file entered the library exactly like an upload (CORE-POST40-MAINTENANCE-P0-R1).
+            // Hook point: an imported file entered the library exactly like an upload.
             do_action('cms.media.uploaded', $media, hook_context(['media' => $media]));
         } catch (\Throwable $e) {
             if ($media === null || DB::transactionLevel() > 0) {
@@ -386,7 +392,7 @@ class MediaManager
     }
 
     /**
-     * Soft delete the record, then remove its file (CORE-P12-1).
+     * Soft delete the record, then remove its file.
      *
      * The row is the source of truth, so it goes first: if the deletion is cancelled by a
      * listener, fails, or the caller's transaction rolls back, the file is untouched and the
@@ -465,8 +471,8 @@ class MediaManager
             return null;
         }
 
-        $root = realpath(public_path('uploads'));
-        $candidate = public_path(str_replace('/', DIRECTORY_SEPARATOR, $path));
+        $root = realpath(CmsPath::uploads());
+        $candidate = CmsPath::uploadsFile($path);
         if ($root === false) {
             return null;
         }

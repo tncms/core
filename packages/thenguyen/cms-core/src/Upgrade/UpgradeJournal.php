@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Upgrade;
 use RuntimeException;
 
 /**
- * Append-only, line-delimited JSON journal of one Core upgrade transaction
- * (CORE-UPGRADE-WIN-R1).
+ * Append-only, line-delimited JSON journal of one Core upgrade transaction.
+ *
  *
  * Every live mutation is preceded by an intent record, so a crash between the
  * intent and the effect is detectable. Each append is flushed and, where the
@@ -19,7 +19,7 @@ use RuntimeException;
  *
  * Dependency-free (no framework) so recovery can run when Laravel cannot boot.
  *
- * Never read or written through a link (CORE-UPGRADE-DISK-QUOTA-P0-R4): the
+ * Never read or written through a link: the
  * journal and its directory must be plain entries and the journal must have no
  * other name (hard link). PHP has no O_NOFOLLOW, so the check is repeated on the
  * open handle: its file identity must equal the path's, and the directory must
@@ -48,21 +48,38 @@ final class UpgradeJournal
      */
     public function isSafe(): bool
     {
+        return $this->unsafeReason() === null;
+    }
+
+    /**
+     * Why the journal must not be read or written ({@see self::UNSAFE} for a link or a second name,
+     * {@see self::UNREADABLE} for an entry that is not a regular file), or null when it may.
+     * A link count above one means "another name" only for a
+     * regular file; POSIX gives every directory at least two, so it is classified by type first.
+     */
+    public function unsafeReason(): ?string
+    {
         clearstatcache();
         $txn = \dirname($this->file);
         if (UpgradePathGuard::isReparsePoint(\dirname($txn)) || UpgradePathGuard::isReparsePoint($txn) || UpgradePathGuard::isReparsePoint($this->file)) {
-            return false;
+            return self::UNSAFE;
         }
         $st = @lstat($this->file);
+        if (! \is_array($st)) {
+            return null;
+        }
+        if (((int) $st['mode'] & 0170000) !== 0100000) {
+            return self::UNREADABLE;
+        }
 
-        return ! \is_array($st) || (int) $st['nlink'] <= 1;
+        return (int) $st['nlink'] <= 1 ? null : self::UNSAFE;
     }
 
     /** @return resource an open handle proven to be the plain journal file itself */
     private function open(string $mode)
     {
-        if (! $this->isSafe()) {
-            throw new RuntimeException(self::UNSAFE);
+        if (($why = $this->unsafeReason()) !== null) {
+            throw new RuntimeException($why);
         }
         if ($this->beforeOpen !== null) {
             ($this->beforeOpen)();
@@ -129,8 +146,8 @@ final class UpgradeJournal
     /** @return list<array<string,mixed>> */
     public function events(): array
     {
-        if (! $this->isSafe()) {
-            throw new RuntimeException(self::UNSAFE); // a forged journal must never drive recovery
+        if (($why = $this->unsafeReason()) !== null) {
+            throw new RuntimeException($why); // a forged or non-file journal must never drive recovery
         }
         if (! file_exists($this->file)) {
             return [];

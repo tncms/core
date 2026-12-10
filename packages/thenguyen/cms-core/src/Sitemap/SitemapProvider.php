@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Sitemap;
 
 /**
- * A source of sitemap URLs (CORE-SITEMAP-R1). Register one per plugin through
+ * A source of sitemap URLs. Register one per plugin through
  * `cms.sitemap_providers`.
  *
  * Keys are positive integers, unique and stable per (type, locale) — usually

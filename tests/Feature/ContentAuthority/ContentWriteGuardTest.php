@@ -16,8 +16,8 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\ContentTranslation;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — vetoable write guard, durable
- * ownership marker, fail-closed owner, detach/recovery (T-A1…T-A6).
+ * Vetoable write guard, durable
+ * ownership marker, fail-closed owner, detach/recovery.
  */
 final class ContentWriteGuardTest extends TestCase
 {
@@ -34,7 +34,7 @@ final class ContentWriteGuardTest extends TestCase
     private function managedPost(object $plugin, string $status = 'draft'): Content
     {
         $admin = $this->superAdmin();
-        // CORE-UNIFIED-OWNERSHIP-R1: ownership changes need the signed-in actor.
+        // Ownership changes need the signed-in actor.
         $this->actingAs($admin);
 
         return $plugin->createManaged([
@@ -113,7 +113,7 @@ final class ContentWriteGuardTest extends TestCase
     public function test_claim_needs_a_registered_guard_unmanaged_content_and_the_revision(): void
     {
         $this->activateAuthorityPlugins('ca-noguard');
-        // CORE-UNIFIED-OWNERSHIP-R1: adoption needs the signed-in actor and an
+        // Adoption needs the signed-in actor and an
         // explicit content.ownership.adopt grant (super-admin does not imply it).
         $admin = $this->userWithRole('super-admin', ['content.ownership.adopt']);
         $post = $this->makeContent(['title' => 'Existing post']);
@@ -165,7 +165,7 @@ final class ContentWriteGuardTest extends TestCase
         $admin = $this->superAdmin();
         $post = $this->managedPost($plugin);
         $guard = $this->guardClass('ca-alpha');
-        // The extension acts for the signed-in user (CORE-UNIFIED-OWNERSHIP-R1).
+        // The extension acts for the signed-in user.
         $this->actingAs($admin);
 
         // The owner's own write is recognised and allowed.
@@ -249,7 +249,7 @@ final class ContentWriteGuardTest extends TestCase
         $post = $this->managedPost($plugin);
         $before = $this->contentState($post->id);
 
-        app('cms.plugin_lifecycle')->deactivate('ca-alpha');
+        app('cms.plugin_lifecycle')->deactivate('ca-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->actingAs($this->superAdmin());
 
@@ -275,7 +275,7 @@ final class ContentWriteGuardTest extends TestCase
     {
         $plugin = $this->guardedPlugin('ca-alpha');
         $post = $this->managedPost($plugin);
-        app('cms.plugin_lifecycle')->deactivate('ca-alpha');
+        app('cms.plugin_lifecycle')->deactivate('ca-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         // An admin (all default grants) does NOT hold content.authority.recover.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Content\Extension;
 
 /**
- * Owner-scoped SEO metadata for managed content (CORE-CONTENT-EXT-R1).
+ * Owner-scoped SEO metadata for managed content.
  *
  * Core calls a provider only for content its plugin owns, only while that
  * plugin is active, only for a public (non-preview) request, and only after

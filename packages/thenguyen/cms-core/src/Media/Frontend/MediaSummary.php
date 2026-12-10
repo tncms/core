@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Media\Frontend;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * Public, immutable view of one media item for frontend consumers (CORE-40-FRONTEND-MEDIA-R1).
+ * Public, immutable view of one media item for frontend consumers.
  *
  * Stable contract: exactly these fields, in this order, are exposed by toArray() and the
  * /account/media JSON API. Storage details (disk, filesystem path, folder, owner id, size,

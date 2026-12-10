@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Validates provider URLs against Core's canonical base, locale authority and
- * route ownership (CORE-SITEMAP-R1 ADR D8). One instance per child render.
+ * route ownership. One instance per child render.
  */
 final class SitemapUrlValidator
 {
@@ -95,7 +95,7 @@ final class SitemapUrlValidator
 
     /**
      * Signed-URL signatures and token-like parameters never belong in a public
-     * sitemap (CORE-SITEMAP-S02 security gate). Ordinary queries (`?page=2`) stay valid.
+     * sitemap. Ordinary queries (`?page=2`) stay valid.
      */
     private function carriesCredentials(string $query): bool
     {

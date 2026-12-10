@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1 — per-item robots restriction.
+ * Per-item robots restriction.
  *
  * Additive, nullable `seo_robots` on cms_contents (posts, pages) and cms_terms
  * (categories, tags). NULL means "inherit the site policy", so every existing

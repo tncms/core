@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R1 H-N4 (WCAG 1.3.1 / 4.1.2; practice for 3.3.1): associate a server
+    WCAG 1.3.1 / 4.1.2 (practice for 3.3.1): associate a server
     validation error with the field it belongs to.
 
     Root cause (vendor, Filament 5.6.6 field-wrapper.blade.php): the error text is rendered as a
@@ -14,7 +14,7 @@
     plus that id appended to its existing aria-describedby tokens. When the error is gone, only what
     this script added is removed.
     File uploads resolve through FilePond's own <label for> on its browse input.
-    CORE-H-Z1-REMEDIATION-R2 adds Filament's JavaScript select (its trigger button). Those are the only
+    The integration also covers Filament's JavaScript select (its trigger button). Those are the only
     non-native widgets that can enter a server invalid state from the Core Admin UI (doc r2/03 lists the
     rich editor, key-value, tags, repeater and markdown fields and why they cannot). Other widgets are
     left untouched. The server markup is authoritative on every morph; this re-applies after it.
@@ -50,9 +50,9 @@
             }
             fieldId = fieldId || labels[i].getAttribute('for');
         }
-        // CORE-H-Z1-REMEDIATION-R2 (H-N4 residual): Filament's JavaScript select (searchable, multiple,
+        // Filament's JavaScript select (searchable, multiple,
         // or native(false)) has no element with the label's id; its focusable control is the trigger
-        // button the select script creates inside its wire:ignore region (the A14 / O-N10 integration
+        // button the select script creates inside its wire:ignore region (the select-a11y integration
         // names it after the label). The error id is derived from the label's `for` value.
         var triggers = wrapper.querySelectorAll('.fi-select-input-btn');
         for (var j = 0; j < triggers.length; j++) {
@@ -121,7 +121,7 @@
             return false;
         }
         Livewire.hook('morphed', sync);
-        // CORE-H-Z1-REMEDIATION-R2: Filament re-renders schema parts (e.g. an action dialog's form after a
+        // Filament re-renders schema parts (e.g. an action dialog's form after a
         // validation error) through its own partial renderer (support/resources/js/partials.js), which
         // calls Alpine.morph directly, so Livewire's `morphed` hook does not fire for them. Livewire's public
         // message interceptor does; the handler runs on the next task, after Filament's microtask morph.

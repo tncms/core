@@ -377,7 +377,7 @@ class WidgetsPage extends Page
     }
 
     // ---------------------------------------------------------------------
-    // Buttons: the non-drag way to reorder and move (CORE-H-Z1-REMEDIATION-R3 ER-3,
+    // Buttons: the non-drag way to reorder and move (
     // WCAG 2.1.1 / 2.5.7). Same persistence as the drag handlers above.
     // ---------------------------------------------------------------------
 
@@ -503,9 +503,9 @@ class WidgetsPage extends Page
     /**
      * The current widget configuration as pretty JSON, for clipboard copy.
      *
-     * CORE-H-Z1-REMEDIATION-R2 (R2-5): generated only when the user activates "Copy JSON"
+     * Generated only when the user activates "Copy JSON"
      * ($wire.clipboardExport() returns it to the button), instead of being embedded in every render of
-     * the page (R1 added that export to each /admin/widgets load: 21 -> 26 queries). Renderless: the
+     * the page (embedding it added 5 queries to each /admin/widgets load). Renderless: the
      * call returns data and does not re-render the page. Access is re-checked on every Livewire
      * request by Filament's hydrateCanAuthorizeAccess() (widgets.manage) and again here; the call takes
      * no argument, so the client cannot choose what is exported.

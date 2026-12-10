@@ -160,7 +160,7 @@ class ThemeOptionManager
 
     /**
      * The schema sections bucketed into canonical admin tabs
-     * (CORE-THEME-OPTIONS-UX-1). Only groups that actually contain a section are
+     * — only groups that actually contain a section are
      * returned, in {@see ThemeOptionGroup} order; each carries its canonical
      * English label + icon (localize at the UI boundary) and its sections in
      * their declared order. A theme that declares no groups collapses cleanly to

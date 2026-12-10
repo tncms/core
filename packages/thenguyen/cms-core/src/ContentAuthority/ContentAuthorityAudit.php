@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 /**
  * The single writer of `cms_content_authority_events`
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1, extended in CORE-UNIFIED-OWNERSHIP-R1).
+ *
  *
  * Called inside the same transaction as the ownership change it records, so
  * the audit row and the change commit or roll back together. `owner` keeps

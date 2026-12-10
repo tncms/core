@@ -110,7 +110,7 @@ class ThemeOptionsPage extends Page
 
     public function form(Schema $schema): Schema
     {
-        // CORE-THEME-OPTIONS-UX-1: render the schema as canonical tabs (Brand,
+        // Render the schema as canonical tabs (Brand,
         // Colors, Layout, Media, SEO & Social, Custom CSS & Code, Advanced, with
         // General as the fallback), mirroring CMS Settings. The grouping comes
         // from the Core contract; this page only lays it out.
@@ -330,7 +330,7 @@ class ThemeOptionsPage extends Page
 
     /**
      * The `page` field: a searchable picker over CMS Pages (never Posts) that
-     * stores the stable canonical page id (CORE-THEME-PAGE-REFERENCE-1).
+     * stores the stable canonical page id.
      *
      * - Options come from a bounded search query (localized title, limit 50) — no
      *   full-table load, no N+1.

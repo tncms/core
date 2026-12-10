@@ -9,7 +9,7 @@ use TheNguyen\CMS\Content\Extension\RobotsRestriction;
 
 /**
  * Per-item robots restriction for Core posts, pages, categories and tags
- * (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1), stored in `seo_robots`.
+ * stored in `seo_robots`.
  *
  * NULL = inherit the site policy. Otherwise one of the RobotsRestriction values:
  * the item can only ADD noindex and/or nofollow to what it inherits, so it never

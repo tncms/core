@@ -12,7 +12,7 @@ use TheNguyen\CMS\Update\UpdateChannel;
 use TheNguyen\CMS\Update\UpdateChecker;
 
 /**
- * CORE-UPGRADE-2 — update discovery certification (§discovery).
+ * Update discovery certification.
  *
  * Proves version resolution against the installed CmsInfo::VERSION and that a
  * broken/foreign feed resolves to a definite "unavailable" state rather than an

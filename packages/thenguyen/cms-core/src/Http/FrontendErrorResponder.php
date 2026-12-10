@@ -19,7 +19,7 @@ use Throwable;
 
 /**
  * Brands public frontend HTML error pages through the active theme with a
- * recursion-safe Core fallback (CORE-FRONTEND-1).
+ * recursion-safe Core fallback.
  *
  * Registered as a render callback in bootstrap/app.php's withExceptions(). The
  * responder is deliberately conservative: it only themes a curated set of HTTP
@@ -138,7 +138,7 @@ final class FrontendErrorResponder
         $data = $this->errorData($status, $request);
         $canonical = null;
 
-        // Owner policy A (CORE-RELEASE-BLOCKERS-R1-CLOSURE): same 404 contract, localized
+        // Same 404 contract, localized
         // "not available in this language" wording, and the home link / canonical point at a
         // translation that exists — never at the missing one.
         if ($e instanceof TranslationUnavailableHttpException) {

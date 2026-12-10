@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\CmsInfo;
 
 /**
- * CORE-THEME-3 — active-theme authority unification.
+ * Active-theme authority unification.
  *
  * Regression guard for the split-brain defect where the Dashboard environment
  * summary reported the active theme from stale config('cms.theme.active')
@@ -94,7 +94,7 @@ final class ActiveThemeDiagnosticsAuthorityTest extends TestCase
         config(['cms.theme.active' => 'default']);
 
         // Commit a non-default theme through the canonical activation path.
-        $this->assertTrue(app('cms.theme')->activate('ct3-diag'));
+        $this->assertTrue(app('cms.theme')->activate('ct3-diag', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         // Canonical committed authority.
         $this->assertSame('ct3-diag', app('cms.theme')->active()?->slug);
@@ -111,7 +111,7 @@ final class ActiveThemeDiagnosticsAuthorityTest extends TestCase
     {
         config(['cms.theme.active' => 'default']);
 
-        $this->assertTrue(app('cms.theme')->activate('ct3-diag'));
+        $this->assertTrue(app('cms.theme')->activate('ct3-diag', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         $widget = new CmsInfoWidget;
         $method = new \ReflectionMethod($widget, 'getViewData');
@@ -152,23 +152,23 @@ final class ActiveThemeDiagnosticsAuthorityTest extends TestCase
         $this->assertSame($themes->active()?->slug, CmsInfo::activeTheme());
 
         // activate A → A everywhere
-        $this->assertTrue($themes->activate('ct3-a'));
+        $this->assertTrue($themes->activate('ct3-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('ct3-a', $themes->active()?->slug);
         $this->assertSame('ct3-a', CmsInfo::activeTheme());
 
         // activate B → B everywhere
-        $this->assertTrue($themes->activate('ct3-b'));
+        $this->assertTrue($themes->activate('ct3-b', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('ct3-b', $themes->active()?->slug);
         $this->assertSame('ct3-b', CmsInfo::activeTheme());
 
         // failed activation of an invalid theme → previous (B) preserved everywhere
-        $this->assertFalse($themes->activate('ct3-broken'));
-        $this->assertFalse($themes->activate('does-not-exist'));
+        $this->assertFalse($themes->activate('ct3-broken', actor: \Tests\Support\TrustedLifecycle::actor()));
+        $this->assertFalse($themes->activate('does-not-exist', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('ct3-b', $themes->active()?->slug);
         $this->assertSame('ct3-b', CmsInfo::activeTheme());
 
         // back to A → exact committed theme reported again
-        $this->assertTrue($themes->activate('ct3-a'));
+        $this->assertTrue($themes->activate('ct3-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertSame('ct3-a', CmsInfo::activeTheme());
     }
 }

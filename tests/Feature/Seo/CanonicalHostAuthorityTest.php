@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Http\Middleware\ApplyCanonicalHost;
 
 /**
- * CORE-SEO-RELEASE-HARDENING-R1, Track H1: the canonical host authority.
+ * The canonical host authority.
  * On Core's public pages and SEO endpoints, absolute URLs (canonical, og:url,
  * hreflang, links, sitemap locs, robots.txt Sitemap:) use the request's own
  * root only when the request host is the configured APP_URL host. Any other

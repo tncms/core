@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * CORE-P12-1: MediaManager::delete() lifecycle. The row is the source of truth and is
+ * MediaManager::delete() lifecycle. The row is the source of truth and is
  * soft-deleted first; the file is removed only after the deletion is durable, and only when
  * it is a regular file inside public/uploads that no live row still references.
  */

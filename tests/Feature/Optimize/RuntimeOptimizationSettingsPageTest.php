@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 
 /**
- * CORE-OPTIMIZE-3 §18.2/§18.21 — Settings → Optimize → Frontend Optimization admin
+ * Settings → Optimize → Frontend Optimization admin
  * surface. Exercises the real Filament page: authorization gate, conservative
  * defaults, and durable persistence of the response optimization controls.
  */
@@ -27,7 +27,7 @@ class RuntimeOptimizationSettingsPageTest extends TestCase
 
     public function test_defaults_render_conservative(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             ->assertSet('data.optimize_response_enabled', false)
@@ -36,7 +36,7 @@ class RuntimeOptimizationSettingsPageTest extends TestCase
 
     public function test_enabling_response_optimization_persists(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             ->set('data.general_site_name', 'Test Site')
@@ -56,7 +56,7 @@ class RuntimeOptimizationSettingsPageTest extends TestCase
     {
         $this->assertFalse(SettingsPage::canAccess());
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->assertTrue(SettingsPage::canAccess());
     }
 }

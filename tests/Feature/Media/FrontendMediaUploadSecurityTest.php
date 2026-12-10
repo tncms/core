@@ -13,7 +13,7 @@ use TheNguyen\CMS\Media\Frontend\FrontendMediaException;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 Gate T3 — upload security of the frontend media API.
+ * Upload security of the frontend media API.
  */
 final class FrontendMediaUploadSecurityTest extends TestCase
 {

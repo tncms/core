@@ -15,7 +15,7 @@ use TheNguyen\CMS\Localization\RouteDescriptor;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B (Phase P3.3 / P3.3B) — the generic Current Resource Context.
+ * The generic Current Resource Context.
  *
  * Proves one request-scoped, typed, SEO-independent, strategy-neutral authority
  * identifies the current frontend resource; that its write is WRITE-ONCE (a

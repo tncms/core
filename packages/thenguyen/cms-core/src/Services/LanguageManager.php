@@ -379,7 +379,7 @@ class LanguageManager
 
     /**
      * Codes of the active languages whose label is their native name, i.e. text in that language
-     * (WCAG 3.1.2, CORE-H-Z1-REMEDIATION-R3 ER-5). A language without a native name is labelled with
+     * (WCAG 3.1.2). A language without a native name is labelled with
      * its stored name, whose language is unknown, so it is not listed. Only well-formed language tags
      * are returned: callers put them in HTML attributes.
      *

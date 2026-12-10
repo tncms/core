@@ -10,7 +10,7 @@ use TheNguyen\CMS\Models\Content;
 use Throwable;
 
 /**
- * The single-content gate (CORE-CONTENT-EXT-R1), bound as
+ * The single-content gate, bound as
  * `cms.content_response`. Runs after Core resolved the content and its
  * publication gate passed, before current-resource publication, SEO and any
  * rendering:
@@ -41,11 +41,11 @@ final class ContentResponsePipeline
 
         if ($state === OwnerState::Active) {
             $this->enforce($owned->availability, $owned->retryAfter);
-            // The probe can only restrict what the persisted state allowed (CORE-38-TOPLIST-SEAMS-R1).
+            // The probe can only restrict what the persisted state allowed.
             $this->enforce($this->probe($owned->owner, $content, $locale), null);
         } else {
             match ($owned->fallback) {
-                // Core renders only what it can render itself (CORE-UNIFIED-OWNERSHIP-R1).
+                // Core renders only what it can render itself.
                 ContentFallbackPolicy::CoreRender => $this->ownership->coreRenderable($content, $locale)
                     ? null
                     : throw ContentUnavailableHttpException::make(404),
@@ -127,7 +127,7 @@ final class ContentResponsePipeline
         return $answer;
     }
 
-    /** 410 is opt-in through a Core setting (owner decision D-3). */
+    /** 410 is opt-in through a Core setting. */
     public static function goneAllowed(): bool
     {
         return (bool) settings('content.allow_gone', false);

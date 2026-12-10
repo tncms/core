@@ -14,7 +14,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — dynamic plugin provider discovery and the
+ * Dynamic plugin provider discovery and the
  * administrative inclusion toggle (no plugin is named or modified).
  */
 final class SitemapAdminProviderTest extends TestCase
@@ -77,8 +77,8 @@ final class SitemapAdminProviderTest extends TestCase
         settings()->set('seo.sitemap_excluded_providers', ['sm-lib'], 'array');
 
         // Deactivate and reactivate: the operator's decision persists.
-        settings()->set('extensions.active_plugins', ['sm-other'], 'array');
-        settings()->set('extensions.active_plugins', ['sm-lib', 'sm-other'], 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', ['sm-other'], 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', ['sm-lib', 'sm-other'], 'array');
         $this->assertNotContains('sm-lib-books-vi-1', $this->indexNames());
 
         // Uninstalled: still shown (not registered) so it can be cleared, never applied elsewhere.

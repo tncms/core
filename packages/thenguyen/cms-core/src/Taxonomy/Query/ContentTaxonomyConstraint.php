@@ -9,7 +9,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Public, read-only seam that narrows a caller-owned `Builder<Content>` by category/tag terms (CORE-P17-1).
+ * Public, read-only seam that narrows a caller-owned `Builder<Content>` by category/tag terms.
  *
  * Container binding `cms.taxonomy.content_constraint` (plus class alias). The seam only ever ANDs one taxonomy
  * predicate onto the caller's query. Eligibility (type, status, publication, locale, visibility, ordering,

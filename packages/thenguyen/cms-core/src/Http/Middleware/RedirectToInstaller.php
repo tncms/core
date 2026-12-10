@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Friendly first-run routing (CORE-INSTALLER-2, §24).
+ * Friendly first-run routing.
  *
  * On a fresh, uninstalled extract the frontend catch-all would try to resolve a
  * page from a database that does not exist yet — a raw error for the operator.

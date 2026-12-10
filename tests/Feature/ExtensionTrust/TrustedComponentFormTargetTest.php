@@ -18,13 +18,13 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * CORE-EXTENSION-TRUST S2-R1 — a trusted component's forms may submit only to
+ * A trusted component's forms may submit only to
  * targets its provider declared (named route + method + constrained
  * parameters) on routes its own plugin owns. Default deny.
  *
  * Every route used here is REAL and registered. A denial test also proves that
  * its route exists, or is reachable, so no test passes only because a fixture
- * route is missing. CSRF is enforced exactly as in S1-R1/S2.
+ * route is missing. CSRF is enforced as in TrustedComponentFormCsrfTest.
  */
 final class TrustedComponentFormTargetTest extends TestCase
 {
@@ -268,7 +268,7 @@ final class TrustedComponentFormTargetTest extends TestCase
         $this->assertTrue($this->code->register($provider));
         $this->code->shortcode('s2r1_form', self::OWNER.'/form');
         app('cms.content')->create(['type' => 'page', 'status' => 'published', 'locale' => 'en', 'title' => 'Contact', 'slug' => 'contact', 'content' => '[s2r1_form]'], \Tests\Support\ContentFixtures::context());
-        app('cms.extension')->deactivatePlugin(self::OWNER);
+        app('cms.extension')->deactivatePlugin(self::OWNER, actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $html = (string) $this->get('/contact')->assertOk()->getContent();
@@ -359,7 +359,7 @@ final class TrustedComponentFormTargetTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Independent review findings (S2-R1 §9): route precedence, host routes,
+    // Independent review findings: route precedence, host routes,
     // middleware resolution, handler ownership
     // ------------------------------------------------------------------
 
@@ -514,7 +514,7 @@ final class TrustedComponentFormTargetTest extends TestCase
 
     public function test_spoofed_host_header_cannot_authorize_an_absolute_action(): void
     {
-        // CORE-SEO-RELEASE-HARDENING-R1: on a foreign host, Core public pages build
+        // On a foreign host, Core public pages build
         // absolute URLs from the configured origin, so the placeholder resolves to
         // the canonical action and the form stays live, pointing at the real site.
         $html = $this->render(self::form('{url:s2r1-form.submit}'), [self::SUBMIT], uri: 'http://evil.test/contact');

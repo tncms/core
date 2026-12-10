@@ -13,7 +13,7 @@ use TheNguyen\CMS\Content\Extension\ContentAvailability;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-SITEMAP-R1 Gate E: the sitemap honours CORE-CONTENT-EXT-R1 exactly as
+ * The sitemap honours the content extension contract exactly as
  * the single page does — publication, persisted availability, inactive and
  * missing owner fallback, and the owner's noindex policy (batched per chunk).
  */
@@ -94,12 +94,12 @@ final class SitemapContentVisibilityTest extends TestCase
         $core = $this->smPost('Core', english: false);
         $this->assertContains($this->loc($item), $this->allLocs());
 
-        app('cms.extension')->deactivatePlugin('sm-owner');
+        app('cms.extension')->deactivatePlugin('sm-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         $locs = $this->allLocs();
         $this->assertNotContains($this->loc($item), $locs, 'hide_404 fallback while inactive');
         $this->assertContains($this->loc($core), $locs);
 
-        app('cms.extension')->activatePlugin('sm-owner');
+        app('cms.extension')->activatePlugin('sm-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertContains($this->loc($item), $this->allLocs(), 'reactivation restores it');
 
         \Illuminate\Support\Facades\File::deleteDirectory($this->smRoot().DIRECTORY_SEPARATOR.'sm-owner');

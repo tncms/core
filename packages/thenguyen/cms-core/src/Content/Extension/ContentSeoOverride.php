@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Content\Extension;
 
 /**
- * Owner-supplied SEO values (CORE-CONTENT-EXT-R1). Canonical, hreflang,
+ * Owner-supplied SEO values. Canonical, hreflang,
  * og:url, og:type, locale and keywords are deliberately absent: Core owns them.
  * Core sanitizes every field ({@see sanitized()}); an invalid field is dropped
  * on its own, an empty one means "keep Core's value".
  *
- * The image is the exception (CORE-38-TOPLIST-SEAMS-R1): a null ogImage keeps
+ * The image is the exception: a null ogImage keeps
  * Core's fallback (featured image, then site default), but suppressOgImage —
  * or a supplied image that is empty or invalid — means the owner approved no
  * image, so Core emits none rather than substituting an unrelated one.

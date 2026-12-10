@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gates F and G: operator transfer is a
+ * Operator transfer is a
  * Core-controlled, permissioned compare-and-set; every ownership mutation is
  * audited in the same transaction, with no duplicate rows on retry.
  */
@@ -95,7 +95,7 @@ final class OwnershipTransferAuditTest extends TestCase
         $this->actingAs($this->superAdmin());
         $post = $this->ownerCode('uo-alpha')->own(['type' => 'post', 'status' => 'published', 'locale' => 'en', 'title' => 'Orphan', 'content' => 'x']);
 
-        app('cms.extension')->deactivatePlugin('uo-alpha');
+        app('cms.extension')->deactivatePlugin('uo-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->assertSame('uo-alpha', $post->refresh()->managed_by, 'deactivation never clears ownership');
 

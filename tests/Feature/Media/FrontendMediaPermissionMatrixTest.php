@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 Gate T2 — permission matrix for media.view_own / media.upload_own.
+ * Permission matrix for media.view_own / media.upload_own.
  */
 final class FrontendMediaPermissionMatrixTest extends TestCase
 {
@@ -144,7 +144,8 @@ final class FrontendMediaPermissionMatrixTest extends TestCase
         $this->flushPermissions();
         $user = User::factory()->create();
 
-        $this->assertTrue(cms_can('media.upload', $user), 'precondition: legacy checks fail open');
+        // Base checks fail closed as well (they failed open until .41).
+        $this->assertFalse(cms_can('media.upload', $user));
         $this->assertFalse(app('cms.media.frontend')->canUploadOwn($user));
         $this->actingAs($user)->getJson('/account/media')->assertForbidden();
     }

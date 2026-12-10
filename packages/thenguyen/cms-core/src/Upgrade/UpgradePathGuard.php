@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Path validation for Core upgrade transactions (CORE-UPGRADE-WIN-R1).
+ * Path validation for Core upgrade transactions.
  *
  * Install-relative paths come from a package's ownership record and are
  * untrusted until proven safe. A path is refused when it is absolute, escapes

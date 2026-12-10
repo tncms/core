@@ -9,7 +9,7 @@ use TheNguyen\CMS\Content\Extension\ContentOwnershipMarker;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Shared, bounded post-card projection (CORE-BLOG-1) used by related posts,
+ * Shared, bounded post-card projection used by related posts,
  * recent posts, and any card-style list. Immutable and model-free: the source
  * Content is consumed at construction and never stored, so no raw model or lazy
  * relation access can reach a theme through this object.

@@ -12,7 +12,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — upgrade path: an existing site gains the sitemap
+ * Upgrade path: an existing site gains the sitemap
  * permissions, granted by existing `settings.manage` grants (never by role
  * name), idempotently and without touching other grants.
  */

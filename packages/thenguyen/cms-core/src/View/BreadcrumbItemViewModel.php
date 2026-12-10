@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\View;
 
 /**
- * One breadcrumb trail item (CORE-BLOG-1). Immutable presentation contract:
+ * One breadcrumb trail item. Immutable presentation contract:
  * themes render the label as plain escaped text and link only when {@see $url}
  * is non-null. No raw model, no HTML.
  */

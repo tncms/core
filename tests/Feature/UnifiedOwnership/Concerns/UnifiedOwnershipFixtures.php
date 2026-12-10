@@ -12,7 +12,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteException;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 fixtures on top of the Line B authority fixtures
+ * Unified-ownership fixtures on top of the content authority fixtures
  * (seeded RBAC, synthetic plugins with a configurable guard). Adds an `Owner`
  * class to each synthetic plugin: plugin code exercising every ownership API
  * (`cms.content_ownership` and ContentManager) from inside the plugin.

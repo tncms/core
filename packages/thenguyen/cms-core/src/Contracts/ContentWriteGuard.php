@@ -8,8 +8,8 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteDecision;
 use TheNguyen\CMS\ContentAuthority\ContentWriteIntent;
 
 /**
- * Vetoable write authority for extension-managed content
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * Vetoable write authority for extension-managed content.
+ *
  *
  * An active plugin registers ONE guard with `cms.content.guards`; its identity
  * is derived server-side from the class file and the registering frame. Core

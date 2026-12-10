@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Services;
 
 /**
- * Ephemeral pre-install bootstrap key (CORE-INSTALLER-2).
+ * Ephemeral pre-install bootstrap key.
  *
  * A fresh shared-hosting extract ships no .env and an empty APP_KEY, so cookie /
  * session encryption would throw MissingAppKeyException on the very first

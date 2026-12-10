@@ -11,10 +11,10 @@ use TheNguyen\CMS\Http\Middleware\OptimizeResponseHeaders;
 use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 
 /**
- * CORE-OPTIMIZE-3 §14/§18 — the public /cms-health endpoint carries a bounded,
+ * The public /cms-health endpoint carries a bounded,
  * path/secret-free runtime optimization block, and the response-header middleware
  * is scoped to the frontend content group ONLY (never admin/installer/upgrade), so
- * sensitive responses can never be made publicly cacheable by mistake (§6/§12).
+ * sensitive responses can never be made publicly cacheable by mistake.
  */
 class RuntimeOptimizationHealthEndpointTest extends TestCase
 {

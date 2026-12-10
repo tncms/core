@@ -1,5 +1,5 @@
 {{--
-    Core self-contained error fallback (CORE-FRONTEND-1).
+    Core self-contained error fallback.
 
     Rendered by TheNguyen\CMS\Http\FrontendErrorResponder ONLY when the active
     theme ships no usable errors.{status}/errors.error view, or when rendering

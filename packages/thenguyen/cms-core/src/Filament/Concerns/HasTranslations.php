@@ -46,7 +46,7 @@ trait HasTranslations
         return Select::make('locale')
             ->label(tn_trans('Language'))
             ->options(fn (): array => app('cms.language')->optionList())
-            // ER-5 (WCAG 3.1.2): option labels are native language names; select-a11y marks them with lang.
+            // WCAG 3.1.2: option labels are native language names; select-a11y marks them with lang.
             ->extraAlpineAttributes(fn (): array => ['data-tn-option-lang' => implode(' ', app('cms.language')->nativeNameCodes())], merge: true)
             ->default(fn (): string => static::defaultTranslationLocale())
             ->required()
@@ -108,7 +108,7 @@ trait HasTranslations
      * Memoising the resolved value keeps fill, render, and save pinned to the
      * same locale across the stateless commit.
      *
-     * Locked (CORE-P12-4): the browser sends this state back on every update, so
+     * Locked: the browser sends this state back on every update, so
      * a client may not change it. The instance keeps the locale it was opened
      * in; another tab switching the shared editing-locale preference does not
      * move it, and a forged value is refused by Livewire.
@@ -132,7 +132,7 @@ trait HasTranslations
     }
 
     /**
-     * The pinned locale a save may write into (CORE-P12-4). It must still be an
+     * The pinned locale a save may write into. It must still be an
      * active language: if it was deactivated after the editor opened, the save
      * is stopped with a notice instead of writing a translation for a language
      * the site no longer serves.

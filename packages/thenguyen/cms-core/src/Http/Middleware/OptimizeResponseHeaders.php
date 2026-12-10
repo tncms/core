@@ -13,13 +13,13 @@ use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * Safe HTTP response header optimization for the public frontend (CORE-OPTIMIZE-3
- * §6). Attached to the frontend content route group only, so it never runs on
+ * Safe HTTP response header optimization for the public frontend.
+ * Attached to the frontend content route group only, so it never runs on
  * Admin, installer, upgrade, Livewire or plugin routes.
  *
  * Behaviour is gated behind {@see CmsOptimizationPolicy::responseOptimizationEnabled()}
  * — when OFF (the default) this is a strict no-op and responses keep their
- * pre-CORE-OPTIMIZE-3 headers (upgrade-safe).
+ * unmodified headers (upgrade-safe).
  *
  * When ON, it distinguishes two request classes using the EXISTING cacheability
  * authority ({@see PublicContentCacheManager::shouldCache()}), never a new one:

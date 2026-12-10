@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Upgrade;
 use RuntimeException;
 
 /**
- * A Core upgrade transaction step failed (CORE-UPGRADE-WIN-R1).
+ * A Core upgrade transaction step failed.
  *
  * The message is operator-safe: it names install-relative paths only (never an
  * absolute path, secret or environment value). `$outcome` is the VERIFIED state

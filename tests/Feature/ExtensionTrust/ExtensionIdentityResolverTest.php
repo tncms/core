@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 
 /**
- * CORE-EXTENSION-TRUST S1 — Gate C / ADR D-10 / matrix T10.
+ *
  *
  * Identity is derived ONLY from the canonical realpath of a class file inside an
  * ACTIVE plugin directory under the configured plugins root.
@@ -65,7 +65,7 @@ final class ExtensionIdentityResolverTest extends TestCase
         $caller = $this->caller('id-cycle');
         $this->assertSame('id-cycle', $this->resolver()->ownerOf($caller));
 
-        app('cms.extension')->deactivatePlugin('id-cycle');
+        app('cms.extension')->deactivatePlugin('id-cycle', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertNull($this->resolver()->ownerOf($caller));
@@ -88,7 +88,7 @@ final class ExtensionIdentityResolverTest extends TestCase
         app('cms.extension')->flushRegistry();
         // activatePlugin() looks the slug up by folder name, so force the active
         // list the way a tampered settings row would.
-        settings()->set('extensions.active_plugins', ['id-victim'], 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', ['id-victim'], 'array');
         app('cms.extension')->flushRegistry();
 
         $caller = $this->caller('id-victim', 'id-impostor');

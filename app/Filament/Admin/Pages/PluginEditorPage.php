@@ -29,6 +29,16 @@ class PluginEditorPage extends Page
 
     protected string $view = 'filament.admin.pages.plugin-editor-page';
 
+    /**
+     * Plugin code editing would be an
+     * executable-code operation, so the page is Super Administrator only before
+     * any feature lands. Filament checks this on mount and every Livewire request.
+     */
+    public static function canAccess(): bool
+    {
+        return app('cms.permission')->isSuperAdmin(auth()->user());
+    }
+
     public static function getNavigationLabel(): string
     {
         return tn_trans('Plugin Editor');

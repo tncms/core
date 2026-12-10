@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use TheNguyen\CMS\Seo\CanonicalHost;
 
 /**
- * Applies the canonical host authority (CORE-SEO-RELEASE-HARDENING-R1, H1)
+ * Applies the canonical host authority
  * before a Core public page or SEO endpoint builds any absolute URL. Attached
  * to Core's public frontend group and robots/sitemap routes; available to
  * other public route groups as the `cms.canonical-host` alias. Admin,

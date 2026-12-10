@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-CONTENT-ACTION-AUTHORIZATION-R1 — the decision equals what the real Core
+ * The decision equals what the real Core
  * Admin authority (ContentManager + ContentWriteGate, rolled back) does for the
  * same actor, subject, action and locale; plus the named negative cases.
  */
@@ -189,7 +189,7 @@ final class ContentActionAdminParityTest extends TestCase
         $this->assertTrue($this->adminAllows($editor, $managed, ContentAction::Edit, 'en'));
 
         // Owner deactivated: the gate refuses every write (owner_inactive).
-        app('cms.extension')->deactivatePlugin('caa-owner');
+        app('cms.extension')->deactivatePlugin('caa-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertSame(ContentActionReason::OwnershipDenied, $this->decide($editor, ContentAction::Edit, $managed, 'en')->reason);

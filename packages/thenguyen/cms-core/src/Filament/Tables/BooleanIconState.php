@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Filament\Tables;
 
 /**
- * Text alternative for a boolean IconColumn cell (H-Z1-M3, WCAG 1.1.1 / 1.3.1).
+ * Text alternative for a boolean IconColumn cell (WCAG 1.1.1 / 1.3.1).
  *
  * Filament draws the state as an aria-hidden icon with no text, so the cell wrapper is
  * exposed as an image named "Yes" / "No"; the column header already gives the context.

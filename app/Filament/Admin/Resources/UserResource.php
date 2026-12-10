@@ -19,8 +19,12 @@ use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 use TheNguyen\CMS\Models\Role;
+use TheNguyen\CMS\Security\Identity\PrivilegedIdentityService;
+use TheNguyen\CMS\Security\SecurityInvariantViolation;
 use TheNguyen\CMS\Support\UserLifecycle\UserDeletionContext;
+use TheNguyen\CMS\Validation\Rules\IdentityEmail;
 use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
 
 /**
@@ -74,7 +78,7 @@ class UserResource extends Resource
                             ->label(tn_trans('Name'))
                             ->required()
                             ->maxLength(255)
-                            // ER-8 (WCAG 1.3.5): on the signed-in user's own record the field is their name.
+                            // WCAG 1.3.5: on the signed-in user's own record the field is their name.
                             ->autocomplete(fn (?Model $record): ?string => static::isOwnRecord($record) ? 'name' : null),
 
                         TextInput::make('email')
@@ -82,9 +86,10 @@ class UserResource extends Resource
                             ->email()
                             // R-INP-1: the shared Core address-safety rule (no NUL/CR/LF/control characters).
                             ->rule(new SafeEmailAddress)
+                            // ASCII identity, canonical uniqueness.
+                            ->rule(fn (?Model $record) => new IdentityEmail($record?->getKey() === null ? null : (int) $record->getKey()))
                             ->required()
                             ->maxLength(255)
-                            ->unique(ignoreRecord: true)
                             ->autocomplete(fn (?Model $record): ?string => static::isOwnRecord($record) ? 'email' : null),
 
                         TextInput::make('password')
@@ -102,7 +107,14 @@ class UserResource extends Resource
 
                         Select::make('roles')
                             ->label(tn_trans('Roles'))
-                            ->relationship('roles', 'name')
+                            // A delegated actor is offered only the roles it
+                            // may assign (plus the target's current ones, which it may keep); the
+                            // identity service re-checks every submitted id server-side.
+                            ->relationship('roles', 'name', modifyQueryUsing: fn ($query, ?Model $record) => static::restrictRoleOptions($query, $record))
+                            // The pages persist the roles together with the account through
+                            // PrivilegedIdentityService (one audited transaction), never here.
+                            ->saveRelationshipsUsing(static function (): void {})
+                            ->dehydrated()
                             ->multiple()
                             ->preload()
                             ->helperText(tn_trans('Roles grant permissions. A user with no roles can sign in but has no admin permissions.')),
@@ -112,7 +124,7 @@ class UserResource extends Resource
     }
 
     /**
-     * Whether the form is the signed-in user's own account (ER-8, WCAG 1.3.5): only then do the
+     * Whether the form is the signed-in user's own account (WCAG 1.3.5): only then do the
      * name and e-mail fields collect information about the user, so only then are they marked.
      */
     protected static function isOwnRecord(?Model $record): bool
@@ -179,7 +191,8 @@ class UserResource extends Resource
 
     public static function canEdit(Model $record): bool
     {
-        return cms_can('users.edit');
+        // A Super Admin account is managed by Super Admins only.
+        return cms_can('users.edit') && app(PrivilegedIdentityService::class)->mayManage(auth()->user(), $record);
     }
 
     public static function canDelete(Model $record): bool
@@ -190,6 +203,12 @@ class UserResource extends Resource
 
         // Never delete yourself.
         if (auth()->id() === $record->getKey()) {
+            return false;
+        }
+
+        // A Super Admin account is deleted by Super Admins only
+        // (the deletion authority re-checks this and the last-Super-Admin rule in its transaction).
+        if (! app(PrivilegedIdentityService::class)->mayManage(auth()->user(), $record)) {
             return false;
         }
 
@@ -214,6 +233,78 @@ class UserResource extends Resource
         return app('cms.permission')->superAdminUserCount() <= 1;
     }
 
+    public static function actorIsSuperAdmin(): bool
+    {
+        return app('cms.permission')->isSuperAdmin(auth()->user());
+    }
+
+    /**
+     * Role options for the form (presentation only; the service enforces the rules).
+     */
+    public static function restrictRoleOptions(\Illuminate\Database\Eloquent\Builder $query, ?Model $record): \Illuminate\Database\Eloquent\Builder
+    {
+        $assignable = app(PrivilegedIdentityService::class)->assignableRoleIds(auth()->user());
+
+        if ($assignable === null) {
+            return $query;
+        }
+
+        $current = $record === null ? [] : \Illuminate\Support\Facades\DB::table('cms_role_user')->where('user_id', $record->getKey())->pluck('role_id')->map(static fn ($id): int => (int) $id)->all();
+
+        return $query->whereIn('cms_roles.id', array_values(array_unique(array_merge($assignable, $current))));
+    }
+
+    /**
+     * Run an account mutation through the identity authority. A refusal becomes
+     * a danger notification (with a password-confirmation link when recent
+     * authentication is missing) and halts: never a partial save or a 500.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $mutation
+     * @return T
+     */
+    public static function throughAuthority(\Closure $mutation, string $returnUrl): mixed
+    {
+        try {
+            return $mutation();
+        } catch (SecurityInvariantViolation $e) {
+            $notification = Notification::make()
+                ->title(tn_trans('Not saved'))
+                ->body($e->getMessage())
+                ->danger()
+                ->persistent();
+
+            if ($e->reasonCode() === 'reauth_required') {
+                $notification->actions([
+                    \Filament\Actions\Action::make('confirm')
+                        ->label(tn_trans('Confirm password'))
+                        ->url(\App\Filament\Admin\Pages\ConfirmPasswordPage::urlReturningTo($returnUrl)),
+                ]);
+            }
+
+            $notification->send();
+
+            throw new Halt;
+        }
+    }
+
+    /**
+     * Persist the role selection through the protected-role authority. A refused
+     * change (not a Super Admin, last Super Admin) becomes a form validation error,
+     * never a partial save.
+     *
+     * @param  array<int, int|string>  $roleIds
+     */
+    public static function syncRolesThroughAuthority(Model $record, array $roleIds): void
+    {
+        try {
+            app(PrivilegedIdentityService::class)->syncRoles($record, $roleIds, auth()->user());
+        } catch (SecurityInvariantViolation $e) {
+            throw ValidationException::withMessages(['data.roles' => $e->getMessage()]);
+        }
+    }
+
     public static function superAdminRoleId(): ?int
     {
         $id = Role::query()->where('slug', Role::SUPER_ADMIN)->value('id');
@@ -222,8 +313,8 @@ class UserResource extends Resource
     }
 
     /**
-     * Route a user DeleteAction through the Core user-deletion authority
-     * (CORE-USER-LIFECYCLE-1). The actual deletion runs inside
+     * Route a user DeleteAction through the Core user-deletion authority.
+     * The actual deletion runs inside
      * {@see \TheNguyen\CMS\Services\UserDeletionManager::delete()} so a
      * registered extension can veto it transactionally before the row — and its
      * FK cascade — is removed. An expected veto renders the extension's safe,
@@ -236,11 +327,34 @@ class UserResource extends Resource
     public static function configureDeleteAction(DeleteAction $action): DeleteAction
     {
         return $action->using(static function (Model $record): bool {
-            $result = app('cms.user.deletion')->delete(
-                $record,
-                auth()->user(),
-                UserDeletionContext::SOURCE_ADMIN,
-            );
+            try {
+                $result = app('cms.user.deletion')->delete(
+                    $record,
+                    auth()->user(),
+                    UserDeletionContext::SOURCE_ADMIN,
+                );
+            } catch (SecurityInvariantViolation $e) {
+                // A refused Super Admin deletion (recent
+                // authentication, last Super Admin, protected account) is a
+                // notification, never a 500.
+                $notification = Notification::make()
+                    ->title(tn_trans('This account cannot be deleted now'))
+                    ->body($e->getMessage())
+                    ->danger()
+                    ->persistent();
+
+                if ($e->reasonCode() === 'reauth_required') {
+                    $notification->actions([
+                        \Filament\Actions\Action::make('confirm')
+                            ->label(tn_trans('Confirm password'))
+                            ->url(\App\Filament\Admin\Pages\ConfirmPasswordPage::urlReturningTo(static::getUrl('index'))),
+                    ]);
+                }
+
+                $notification->send();
+
+                throw new Halt;
+            }
 
             if ($result->wasVetoed()) {
                 Notification::make()

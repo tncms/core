@@ -9,7 +9,7 @@ use TheNguyen\CMS\Models\Language;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * CORE-L10N.1B — the concrete {@see LanguageConfigurationContract}, a thin read-only facade
+ * The concrete {@see LanguageConfigurationContract}, a thin read-only facade
  * over the existing {@see LanguageManager} and the `cms_settings` `language.*` keys.
  *
  * It caches NOTHING that could drift: every accessor reads live from the language authority,

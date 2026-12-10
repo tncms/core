@@ -14,7 +14,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — shared revision, expected-revision
+ * Shared revision, expected-revision
  * enforcement, write units, nested rollback and after-commit semantics
  * (T-C1, T-C2, T-X3, T-X6, T-X8). Single-connection proofs; the cross-process
  * locking proof is ContentRevisionMySqlConcurrencyTest.

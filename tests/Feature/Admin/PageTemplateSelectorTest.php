@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Services\ThemeManager;
 
 /**
- * CORE-THEME-2 — Page editor Template selector: options come only from the
+ * Page editor Template selector: options come only from the
  * active theme's validated declarations; a stored legacy identifier is shown
  * as unavailable instead of being destroyed; no filesystem paths leak.
  */
@@ -59,7 +59,7 @@ final class PageTemplateSelectorTest extends TestCase
 
     public function test_options_list_only_active_theme_declarations(): void
     {
-        app(ThemeManager::class)->activate('sel-a');
+        app(ThemeManager::class)->activate('sel-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $options = $this->templateOptions(null);
 
@@ -72,14 +72,14 @@ final class PageTemplateSelectorTest extends TestCase
 
     public function test_theme_without_declarations_yields_no_options(): void
     {
-        app(ThemeManager::class)->activate('sel-b');
+        app(ThemeManager::class)->activate('sel-b', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->assertSame([], $this->templateOptions(null));
     }
 
     public function test_stored_legacy_value_is_listed_as_unavailable(): void
     {
-        app(ThemeManager::class)->activate('sel-a');
+        app(ThemeManager::class)->activate('sel-a', actor: \Tests\Support\TrustedLifecycle::actor());
         $page = Content::create(['type' => 'page', 'status' => 'draft', 'template' => 'from-other-theme']);
 
         $options = $this->templateOptions($page);

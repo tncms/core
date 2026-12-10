@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\HtmlSanitizer;
 use TheNguyen\CMS\Support\Html\HtmlSanitizationFailed;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-01: the sanitizer must never silently destroy authored content.
+ * The sanitizer must never silently destroy authored content.
  *
  * - A stray closing tag in the input used to close the synthetic `data-cms-root` wrapper early; everything after
  *   it became a sibling of the root and was dropped without a trace (`</div><p>after</p>` → `''`).

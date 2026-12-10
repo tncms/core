@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use LogicException;
 
 /**
- * The per-request placeholder vault (CORE-EXTENSION-TRUST S2, ADR D-C/D-D/D-7).
+ * The per-request placeholder vault.
  *
  * Lives on the Request object itself (an attribute), so it can never leak into
  * another request — not across sequential requests in a persistent worker, not
@@ -24,7 +24,7 @@ use LogicException;
  *   - an exact wrapper whose token was minted here and not yet used → the
  *     component HTML (when inserting), once;
  *   - every other wrapper or bare token — forged, copied from another request,
- *     replayed, duplicated, case-altered — → removed (D-7).
+ *     replayed, duplicated, case-altered — → removed.
  * PCRE never re-scans replacement text, so component HTML is never expanded.
  */
 final class TrustedSlotVault

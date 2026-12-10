@@ -1,0 +1,122 @@
+{
+    "schema": "tncms.trust.bootstrap/v1",
+    "environment": "test",
+    "root": {
+        "threshold": 1,
+        "keys": [
+            {
+                "kid": "ed25519:4ef58f326f52ffc694a8b3d0359dae25aaae028d6777aacafc8de7933a89de37",
+                "alg": "ed25519",
+                "public_key": "OxruwEYxy9usJe/SMnJKXC6OQILmr+g3Cko5A/SHaxk=",
+                "status": "active",
+                "activates_at": "2026-11-18T02:04:44Z",
+                "test": true
+            },
+            {
+                "kid": "ed25519:c6c3072fe72c3d4b5fc6c01b4018988530865ace17bafa2f04c94be9853a1220",
+                "alg": "ed25519",
+                "public_key": "bfhPxla1+FRrsMTpzupKhLOOiZJ/yxJjSqea42QKrMY=",
+                "status": "active",
+                "activates_at": "2026-11-18T02:04:44Z",
+                "test": true
+            }
+        ]
+    },
+    "snapshot": {
+        "signed": {
+            "schema": "tncms.trust.root/v1",
+            "issuer": "tncms",
+            "environment": "test",
+            "sequence": 1,
+            "issued_at": "2026-11-18T02:04:44Z",
+            "expires_at": "2027-11-18T02:04:44Z",
+            "root": {
+                "threshold": 1,
+                "keys": [
+                    {
+                        "kid": "ed25519:4ef58f326f52ffc694a8b3d0359dae25aaae028d6777aacafc8de7933a89de37",
+                        "alg": "ed25519",
+                        "public_key": "OxruwEYxy9usJe/SMnJKXC6OQILmr+g3Cko5A/SHaxk=",
+                        "status": "active",
+                        "activates_at": "2026-11-18T02:04:44Z",
+                        "test": true
+                    },
+                    {
+                        "kid": "ed25519:c6c3072fe72c3d4b5fc6c01b4018988530865ace17bafa2f04c94be9853a1220",
+                        "alg": "ed25519",
+                        "public_key": "bfhPxla1+FRrsMTpzupKhLOOiZJ/yxJjSqea42QKrMY=",
+                        "status": "active",
+                        "activates_at": "2026-11-18T02:04:44Z",
+                        "test": true
+                    }
+                ]
+            },
+            "roles": {
+                "core-package": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:90f5bb87915298f4237cdc3fa70e5daf3581c4886de87e2bfd337c51cdde8ca9",
+                            "alg": "ed25519",
+                            "public_key": "Dhpw2FvO5ve6TFt0xKSGHZ50V1xCk+a/JQo4gBuA6WI=",
+                            "status": "active",
+                            "activates_at": "2026-11-18T02:04:44Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "package": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:6d0ead3d2674a9c179f4948d0de95a7c82d9d415f03771308cef12de617fbd05",
+                            "alg": "ed25519",
+                            "public_key": "3cKoztz1uumL/H/mSkCJOV/cp5z2vQwsG0WGHh1qS7Y=",
+                            "status": "active",
+                            "activates_at": "2026-11-18T02:04:44Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "release": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:93e0a6b7042fc182d15ef8ceb8f1976f8e16f391fa24e753dfe86686f4f38fd0",
+                            "alg": "ed25519",
+                            "public_key": "MKB9ql2Q/zldn8Lnu8IdSuyvFQnx8lXDBJMYDJ/Jpb4=",
+                            "status": "active",
+                            "activates_at": "2026-11-18T02:04:44Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "grant": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:579298627dc89db0251a45f24a19b17d9ee3628c79cfa4599cdf2ee1c14aa8cc",
+                            "alg": "ed25519",
+                            "public_key": "GjpPUYU+sqvG64HvSawagqcKq5MGFDBZUVi3NM8zTuk=",
+                            "status": "active",
+                            "activates_at": "2026-11-18T02:04:44Z",
+                            "test": true
+                        }
+                    ]
+                }
+            },
+            "delegations": [],
+            "reserved_slugs": [
+                "tn-sample",
+                "tn-sample-theme",
+                "tn-yanked"
+            ]
+        },
+        "signatures": [
+            {
+                "kid": "ed25519:4ef58f326f52ffc694a8b3d0359dae25aaae028d6777aacafc8de7933a89de37",
+                "sig": "IicGVv3N4UrZBNVY8IOoN3KVuQEjQDHXrZmxYVww/9zz/hXEvzm8HtrjT2Y96llnljY5kOjwZ/AO0r2YnF/ACw=="
+            }
+        ]
+    }
+}

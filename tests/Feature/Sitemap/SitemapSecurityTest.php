@@ -16,8 +16,8 @@ use TheNguyen\CMS\Sitemap\SitemapProvider;
 use TheNguyen\CMS\Sitemap\SitemapUrlValidator;
 
 /**
- * CORE-SITEMAP-R1 Gate J regressions for the independent security review
- * (docs/core-sitemap/CORE-SITEMAP-R1-SECURITY.md): host-dependent caching,
+ * Regressions for the independent security review
+ * covering host-dependent caching,
  * empty-index fail-closed, URL normalisation tricks, XML-invalid characters,
  * unbounded invalid streams and cheap rejection of junk part names.
  */

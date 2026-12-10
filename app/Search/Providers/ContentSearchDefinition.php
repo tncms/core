@@ -9,7 +9,7 @@ use TheNguyen\CMS\Models\Content;
 
 /**
  * Declares the "content" searchable entity — the CMS's own Posts and Pages
- * (CORE-SEARCH-1, GAP 1). cms-core stores both under one unified {@see Content}
+ * cms-core stores both under one unified {@see Content}
  * model discriminated by a `type` column, so this is ONE searchable type with the
  * post/page subtype carried in result metadata, never an artificial split.
  *

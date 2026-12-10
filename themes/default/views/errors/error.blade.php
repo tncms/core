@@ -1,5 +1,5 @@
 {{--
-    Default Theme — generic error page (CORE-FRONTEND-1).
+    Default Theme — generic error page.
 
     Theme generic tier of the error hierarchy: rendered inside the theme layout
     for any branded status (403/419/429/500/503, and 404 when no specialized

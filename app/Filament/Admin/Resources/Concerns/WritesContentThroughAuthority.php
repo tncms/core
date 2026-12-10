@@ -16,8 +16,8 @@ use TheNguyen\CMS\ContentAuthority\ManagedContentEditUrl;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Post/Page create + edit pages write through the Core content authority
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * Post/Page create + edit pages write through the Core content authority.
+ *
  *
  *  - The revision the form was filled from is captured server-side (#[Locked],
  *    so the browser cannot change it) and sent as the expected revision: a save

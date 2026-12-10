@@ -16,7 +16,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — public cache invalidation after the
+ * Public cache invalidation after the
  * outermost commit (T-C3). Proves the stale-refill race, not just flush counts:
  * a reader that resolves from the OLD committed data while the write is still
  * uncommitted must not leave that old data valid after the commit.

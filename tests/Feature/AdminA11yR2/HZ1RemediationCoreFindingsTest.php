@@ -11,16 +11,16 @@ use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Models\WidgetArea;
 
 /**
- * CORE-H-Z1-REMEDIATION-R1: regression guards for the Core-owned findings of
- * CORE-H-Z1-WCAG22-AA-EVIDENCE-CLOSURE-R1 that a server-rendered response can prove.
+ * Regression guards for the Core-owned findings of
+ * the WCAG 2.2 AA evidence review that a server-rendered response can prove.
  *
- *  - H-C2 (WCAG 1.4.3): the text colours used on the Themes, Widgets and Install pages are
+ *  - WCAG 1.4.3: the text colours used on the Themes, Widgets and Install pages are
  *    computed here against the backgrounds they are painted on (light and dark).
- *  - H-C3 (WCAG 1.3.1 / 3.3.2 / 4.1.2): the Route Dictionary filters have associated labels.
- *  - H-C4: the Widgets page no longer ships the two expressions that threw on every load.
+ *  - WCAG 1.3.1 / 3.3.2 / 4.1.2: the Route Dictionary filters have associated labels.
+ *  - The Widgets page no longer ships the two expressions that threw on every load.
  *
- * Rendered ratios, pseudo-states and the accessibility tree are proven in real browsers
- * (docs/core-h-z1-remediation-r1/05-07).
+ * Rendered ratios, pseudo-states and the accessibility tree are proven in real browsers.
+ *
  */
 final class HZ1RemediationCoreFindingsTest extends TestCase
 {
@@ -31,7 +31,7 @@ final class HZ1RemediationCoreFindingsTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 
@@ -121,7 +121,7 @@ final class HZ1RemediationCoreFindingsTest extends TestCase
         $html = (string) $this->get('/admin/widgets')->assertOk()->getContent();
 
         $this->assertSame(0, preg_match('/="[^"]*@js\(/', $html), 'no attribute contains an uncompiled @js( directive');
-        // CORE-H-Z1-REMEDIATION-R2 (R2-5, owner decision 4): the export is no longer embedded; Copy JSON
+        // The export is no longer embedded; Copy JSON
         // calls a compiled Alpine handler that fetches it on activation (HZ1R2ResidualRemediationTest).
         $this->assertMatchesRegularExpression('/x-on:click="copy\(\)"/', $html, 'Copy JSON is wired to a compiled handler');
         $this->assertStringContainsString('$wire.clipboardExport()', $html, 'which writes the export JSON fetched from the server');

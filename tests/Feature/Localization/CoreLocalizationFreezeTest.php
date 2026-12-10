@@ -13,7 +13,7 @@ use TheNguyen\CMS\Localization\RouteDescriptor;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B (Phase P3.3B) — Core Localization freeze guards.
+ * Core Localization freeze guards.
  *
  * These tests FAIL if the compatibility bridge is reintroduced: they prove SEO
  * never writes the current-resource authority, the render boundary is the sole

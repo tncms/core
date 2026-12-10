@@ -1,4 +1,4 @@
-{{-- Account sign-out form (CORE-40-ACCOUNT-SHELL-LOCALE-R1): CSRF-protected POST
+{{-- Account sign-out form: CSRF-protected POST
      to the locale-aware logout route. --}}
 <form method="POST" action="{{ cms_localized_route('cms.auth.logout') }}" style="margin-top:1rem;">
     @csrf

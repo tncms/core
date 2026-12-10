@@ -14,9 +14,9 @@ use TheNguyen\CMS\Services\ExtensionManager;
 use TheNguyen\CMS\Support\Plugin;
 
 /**
- * Content ownership facade for plugins (CORE-CONTENT-EXT-R1), bound as
+ * Content ownership facade for plugins, bound as
  * `cms.content_ownership`, re-based on the single authority in
- * CORE-UNIFIED-OWNERSHIP-R1.
+ * `cms_contents.managed_by`.
  *
  * The owner is `cms_contents.managed_by` and nothing else. The owner's
  * per-content policy (fallback while inactive, persisted availability) lives
@@ -83,7 +83,7 @@ final class ContentOwnershipRegistry
 
     /**
      * Change the stored inactive-owner fallback policy (owner only). An
-     * operator-chosen fallback is not the plugin's to change (D-2).
+     * operator-chosen fallback is not the plugin's to change.
      */
     public function setFallback(int $contentId, ContentFallbackPolicy $fallback): void
     {
@@ -128,8 +128,8 @@ final class ContentOwnershipRegistry
 
     /**
      * A plugin that is configured active but whose runtime failed to load is
-     * Missing: its code is not there to own anything this request
-     * (CORE-38-TOPLIST-SEAMS-R1).
+     * Missing: its code is not there to own anything this request.
+     *
      */
     public function ownerState(string $owner): OwnerState
     {

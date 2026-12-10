@@ -20,7 +20,7 @@ use TheNguyen\CMS\Models\Term;
 use TheNguyen\CMS\Taxonomy\Directory\TaxonomyDirectory;
 
 /**
- * CORE-P16-1: the TermSelect adapter as adopted by the Post editor (categories). Drives the real
+ * The TermSelect adapter as adopted by the Post editor (categories). Drives the real
  * Filament/Livewire component: bounded first page, server search, label hydration of selections
  * outside the first page, server-side validation of submitted ids, save → reopen persistence,
  * strict editing-locale policy and preserved foreign-locale assignments.
@@ -42,7 +42,7 @@ final class TermSelectAdminAdoptionTest extends TestCase
         app('cms.taxonomy')->ensureCoreTaxonomies();
 
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         // More categories than one directory page, so "beyond the first page" is real.

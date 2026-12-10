@@ -7,7 +7,7 @@ use TheNguyen\CMS\Content\Extension\LegacyOwnershipReconciler;
 
 /**
  * Fold a development-only CONTENT-EXT `cms_content_ownership` table into the
- * single authority (CORE-UNIFIED-OWNERSHIP-R1). A no-op where that table does
+ * single authority. A no-op where that table does
  * not exist (every released installation).
  *
  * Conflicts (a different managed_by already set, orphans, unknown values)
@@ -40,6 +40,6 @@ return new class extends Migration
     public function down(): void
     {
         // Ownership written here is the single authority now; it is not
-        // reverted automatically (see CORE-UNIFIED-OWNERSHIP-R1-UPGRADE-ROLLBACK).
+        // reverted automatically.
     }
 };

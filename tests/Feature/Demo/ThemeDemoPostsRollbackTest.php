@@ -37,7 +37,7 @@ final class ThemeDemoPostsRollbackTest extends TestCase
         app(TaxonomyManager::class)->ensureCoreTaxonomies();
         $this->makeThemeWithDemo($this->slug);
         $this->superAdmin();
-        app(ThemeManager::class)->activate($this->slug);
+        app(ThemeManager::class)->activate($this->slug, actor: \Tests\Support\TrustedLifecycle::actor());
     }
 
     protected function tearDown(): void

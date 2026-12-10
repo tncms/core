@@ -66,7 +66,7 @@ class FrontendAuthTest extends TestCase
     // 1.
     public function test_register_route_visible_when_enabled(): void
     {
-        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale (CORE-40)
+        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale
         config(['cms.auth.registration_enabled' => true]);
 
         $this->get('/register')->assertOk()->assertSee('Create account', false);
@@ -90,6 +90,9 @@ class FrontendAuthTest extends TestCase
     // 3.
     public function test_registration_creates_user(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         config(['cms.auth.registration_enabled' => true]);
 
         $this->post('/register', [
@@ -103,7 +106,12 @@ class FrontendAuthTest extends TestCase
     // 4.
     public function test_registration_assigns_configured_default_role(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         $role = Role::create(['name' => 'Members', 'slug' => 'members']);
+        // Only a Super-Administrator-flagged, registration-safe role is granted.
+        $role->forceFill([Role::REGISTRATION_ELIGIBLE => true])->save();
         config(['cms.auth.registration_enabled' => true, 'cms.auth.default_role_id' => $role->getKey()]);
 
         $this->post('/register', [
@@ -117,6 +125,9 @@ class FrontendAuthTest extends TestCase
     // 5.
     public function test_missing_default_role_falls_back_to_safe_subscriber(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         config(['cms.auth.registration_enabled' => true, 'cms.auth.default_role_id' => 999999]);
 
         $this->post('/register', [
@@ -354,6 +365,9 @@ class FrontendAuthTest extends TestCase
     // 24.
     public function test_hooks_fire_on_register_login_logout(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         $fired = [];
         foreach (['cms.auth.registered', 'cms.auth.login.success', 'cms.auth.logout'] as $hook) {
             add_action($hook, function () use (&$fired, $hook): void {
@@ -391,6 +405,9 @@ class FrontendAuthTest extends TestCase
 
     public function test_frontend_login_does_not_grant_admin_access(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
         config(['cms.auth.registration_enabled' => true]);
         $this->post('/register', [
             'name' => 'Reg', 'email' => 'reg@example.com',

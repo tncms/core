@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Content\Extension;
 
 /**
  * What Core does with a managed content item while its owner plugin is
- * inactive or missing (owner decision D-2). Applied identically to the single
+ * inactive or missing. Applied identically to the single
  * page and to every discovery surface.
  */
 enum ContentFallbackPolicy: string

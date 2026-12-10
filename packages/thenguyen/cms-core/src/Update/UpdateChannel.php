@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Release channel (CORE-UPGRADE-2).
+ * Release channel.
  *
  * The site opts in to exactly ONE channel, chosen by the operator through
  * configuration (never by the remote feed — remote data cannot switch a site's

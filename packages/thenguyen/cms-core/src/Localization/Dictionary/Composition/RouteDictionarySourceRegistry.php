@@ -25,10 +25,10 @@ use TheNguyen\CMS\Localization\Dictionary\Composition\Exceptions\RouteDictionary
 final class RouteDictionarySourceRegistry
 {
     /**
-     * CORE-PLATFORM-SEAMS-R1: when bound by Core, registrations from plugin code are
+     * When bound by Core, registrations from plugin code are
      * identity-checked (a plugin registers only its own `plugin:{slug}` source at
      * {@see PluginRouteDictionarySource::PLUGIN_PRIORITY}). Core, host and test code are
-     * trusted. Null keeps the frozen P6.3 behaviour for direct construction.
+     * trusted. Null keeps the unchecked behaviour for direct construction.
      */
     public function __construct(private readonly ?\TheNguyen\CMS\Content\Extension\CallSitePlugin $callSite = null) {}
 
@@ -70,7 +70,7 @@ final class RouteDictionarySourceRegistry
     }
 
     /**
-     * Record Core's evaluation of the registered sources (CORE-LOTTERY-P05-SEAMS-1).
+     * Record Core's evaluation of the registered sources.
      *
      * @param  array<string, list<string>>  $refused
      * @param  list<array{source: string, key: string, locale: string}>  $fallbacks

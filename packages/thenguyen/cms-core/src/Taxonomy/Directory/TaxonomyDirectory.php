@@ -15,7 +15,7 @@ use TheNguyen\CMS\Services\LocalizedContentUrlService;
 use TheNguyen\CMS\Services\SettingsManager;
 
 /**
- * CORE-P16-1 — the Core taxonomy directory: bounded, read-only, plugin-safe term search and
+ * The Core taxonomy directory: bounded, read-only, plugin-safe term search and
  * exact-id lookup. Container key `cms.taxonomy.directory` (alias of this class).
  *
  * - Read authority only. {@see \TheNguyen\CMS\Services\TaxonomyManager} stays the only writer.

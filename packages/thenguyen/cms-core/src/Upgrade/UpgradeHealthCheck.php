@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Post-apply health verification (CORE-UPGRADE-1, §39/§40).
+ * Post-apply health verification.
  *
  * Runs after promotion + migrations + cache refresh, BEFORE the upgrade is
- * marked completed. A failing health check drives rollback (§41) rather than a
- * false "completed" status (§43).
+ * marked completed. A failing health check drives rollback rather than a
+ * false "completed" status.
  *
  * In-process constraint: the request that performs the upgrade already loaded
  * the OLD Core classes, so CmsInfo::VERSION cannot self-report the new version.

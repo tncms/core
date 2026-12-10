@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1, Track B: the canonical and hreflang
+ * The canonical and hreflang
  * contract. One canonical per page; the path comes from Core's resource URL
  * authority with no query string except a valid in-range archive page; hreflang
  * only for real public translations; a foreign Host is never cached or stored.
@@ -168,7 +168,7 @@ final class CanonicalMultilingualContractTest extends TestCase
         $post = $this->smPost('Khach la', english: false);
         $path = $this->path(content_url($post, 'vi'));
 
-        // CORE-SEO-RELEASE-HARDENING-R1 (H1): a host other than the configured
+        // A host other than the configured
         // APP_URL host (http://localhost here) gets the configured origin, and
         // its responses stay private and uncacheable.
         $foreign = $this->seoHead('http://evil.example'.$path);

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Global middleware (CORE-UNIFIED-OWNERSHIP-R1): marks the lifetime of one
+ * Global middleware: marks the lifetime of one
  * HTTP request so content-write authority knows a request is being served
  * (the acting user must then be the signed-in user), and gives that request
  * a server-generated correlation id for the ownership audit. Never reads a

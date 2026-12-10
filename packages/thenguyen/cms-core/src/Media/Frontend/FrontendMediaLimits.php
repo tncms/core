@@ -33,7 +33,7 @@ final class FrontendMediaLimits
         return self::value('media.frontend_uploads_per_minute', 'uploads_per_minute', 10, 1, 120);
     }
 
-    /** CORE-P12-1: second ceiling per client IP, shared by every account behind it. */
+    /** Second ceiling per client IP, shared by every account behind it. */
     public static function ipUploadsPerMinute(): int
     {
         return self::value(null, 'ip_uploads_per_minute', 60, 1, 1200);

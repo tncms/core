@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N.1B — an immutable description of a route target as pure routing FACTS.
+ * An immutable description of a route target as pure routing FACTS.
  *
  * A {@see \TheNguyen\CMS\Localization\Contracts\LocalizedResourceResolverContract} produces a
  * RouteDescriptor for a given resource + target locale. The descriptor carries only what the

@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 use TheNguyen\CMS\View\BreadcrumbItemViewModel;
 
 /**
- * Default post-detail breadcrumb policy (CORE-BLOG-1):
+ * Default post-detail breadcrumb policy:
  *
  *   Home → [primary category] → Current post
  *

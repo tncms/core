@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    {{-- CORE-H-Z1-REMEDIATION-R1 H-C2 (WCAG 1.4.3): the inline #6b7280 back link was 4.11:1 on the dark page. --}}
+    {{-- WCAG 1.4.3: the inline #6b7280 back link was 4.11:1 on the dark page. --}}
     <style>
         .tn-install-back { font-size: .875rem; color: #4b5563; text-decoration: none; }
         .dark .tn-install-back { color: #9ca3af; }

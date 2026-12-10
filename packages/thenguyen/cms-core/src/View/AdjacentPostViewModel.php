@@ -8,11 +8,11 @@ use DateTimeInterface;
 use TheNguyen\CMS\Content\Extension\ContentOwnershipMarker;
 
 /**
- * Previous/next post navigation item (CORE-BLOG-1). Immutable presentation
+ * Previous/next post navigation item. Immutable presentation
  * contract: localized title, canonical locale-aware URL, and an optional
  * publication timestamp suitable for a <time datetime> attribute. No raw model.
  * The content id (like PostCardViewModel's) lets a theme identify an
- * owner-managed neighbour from public data (CORE-38-TOPLIST-SEAMS-R1).
+ * owner-managed neighbour from public data.
  */
 final class AdjacentPostViewModel
 {

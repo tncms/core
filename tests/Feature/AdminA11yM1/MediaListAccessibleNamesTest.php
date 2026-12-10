@@ -14,7 +14,7 @@ use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-40-H-Z1-M1 — a populated Media library list must give every preview image a text
+ * A populated Media library list must give every preview image a text
  * alternative and every row link in the preview / caption cells an accessible name
  * (WCAG 1.1.1, 2.4.4, 4.1.2). Metadata reaching those attributes must be escaped, because
  * Filament does not escape extraImgAttributes / extraAttributes values.

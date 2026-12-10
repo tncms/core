@@ -1,0 +1,16 @@
+{
+    "format": "tncms.trust.signed-attestation/v1",
+    "request_sha256": "aa562a9547442e130005e0f1d479291f14893ad3baf79e210f60189d5b1edbfe",
+    "attestation": {
+        "schema": "tncms.tum.package-attestation/v1",
+        "type": "plugin",
+        "slug": "acme-widget",
+        "version": "2.0.0",
+        "package_type": "plugin",
+        "sha256": "95e9380b828f6247b3d23acc4220548d35e93dc9a634a1dc4c96221cb96ca914",
+        "size": 380,
+        "key_id": "ed25519:d5d2e791d25fd07fee6efc2136d866a710e176189e2b36198a643ee17343ad9a",
+        "certified_at": "2026-11-18T02:04:44Z"
+    },
+    "signature": "hq1Ko7mUAPTK23IA7Fan69Ynii5YRGOzxsi9I3tR3A8xMbsRchRGsIAlvhlaIbxuICosCbJ+0g9s9IHU/VmKBw=="
+}

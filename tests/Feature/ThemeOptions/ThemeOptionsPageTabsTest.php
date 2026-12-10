@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\ThemeCustomCssManager;
 
 /**
- * CORE-THEME-OPTIONS-UX-1 — the admin Theme Options page renders the schema as
+ * The admin Theme Options page renders the schema as
  * canonical tabs (like CMS Settings), always exposes the Custom CSS & Code tab,
  * and still persists option values under their existing setting keys. Uses
  * disposable fixture themes so no tracked theme asset is published/mutated.
@@ -37,6 +37,7 @@ final class ThemeOptionsPageTabsTest extends TestCase
             'email' => 'admin@example.test',
             'password' => bcrypt('secret-password'),
         ]);
+        \Tests\Support\SuperAdminFixture::grant($user);
         $this->actingAs($user);
     }
 
@@ -53,7 +54,7 @@ final class ThemeOptionsPageTabsTest extends TestCase
     private function activateGrid(): void
     {
         $this->gridTheme();
-        app('cms.theme')->activate(self::GRID);
+        app('cms.theme')->activate(self::GRID, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame(self::GRID, app('cms.theme')->active()?->slug);
     }
 
@@ -112,7 +113,7 @@ final class ThemeOptionsPageTabsTest extends TestCase
     public function test_schemaless_theme_still_shows_only_the_custom_css_tab(): void
     {
         $this->bareTheme();
-        app('cms.theme')->activate(self::BARE);
+        app('cms.theme')->activate(self::BARE, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame(self::BARE, app('cms.theme')->active()?->slug);
 
         Livewire::test(ThemeOptionsPage::class)

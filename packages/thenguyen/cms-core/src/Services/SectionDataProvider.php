@@ -582,7 +582,7 @@ class SectionDataProvider
      * from Blade — the current post is threaded in by the SectionResolver.
      *
      * The relation algorithm itself lives in the shared {@see RelatedContentSelector}
-     * (CORE-BLOG-1) so the Page Builder related source and the frontend
+     * so the Page Builder related source and the frontend
      * post-detail related resolver use one identical implementation.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Content>  $query

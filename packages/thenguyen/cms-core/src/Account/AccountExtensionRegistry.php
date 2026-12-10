@@ -19,7 +19,7 @@ use TheNguyen\CMS\Support\Account\AccountNavItem;
 use Throwable;
 
 /**
- * Account Extension Registry (`cms.account.extensions`, CORE-P12-2/3).
+ * Account Extension Registry (`cms.account.extensions`).
  *
  * The official way for a plugin to add entries to the account navigation:
  *

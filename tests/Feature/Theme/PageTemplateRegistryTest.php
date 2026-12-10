@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\PageTemplateRegistry;
 use TheNguyen\CMS\Services\ThemeManager;
 
 /**
- * CORE-THEME-2 — active-theme page-template registry: manifest validation,
+ * Active-theme page-template registry: manifest validation,
  * parent/child inheritance and the activation fail-closed gate.
  */
 final class PageTemplateRegistryTest extends TestCase
@@ -167,25 +167,25 @@ final class PageTemplateRegistryTest extends TestCase
 
     public function test_activation_fails_closed_on_invalid_page_templates(): void
     {
-        $this->assertTrue($this->themes()->activate('pt-a'));
+        $this->assertTrue($this->themes()->activate('pt-a', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         foreach (['pt-bad-id', 'pt-bad-view', 'pt-traversal', 'pt-namespace', 'pt-dupe', 'pt-missing-view'] as $slug) {
-            $this->assertFalse($this->themes()->activate($slug), "activating {$slug} must fail closed");
+            $this->assertFalse($this->themes()->activate($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activating {$slug} must fail closed");
             $this->assertSame('pt-a', $this->themes()->activeSlug(), "previous theme must be preserved after {$slug}");
         }
     }
 
     public function test_activation_succeeds_with_valid_or_absent_declarations(): void
     {
-        $this->assertTrue($this->themes()->activate('pt-b'));
-        $this->assertTrue($this->themes()->activate('pt-child'));
+        $this->assertTrue($this->themes()->activate('pt-b', actor: \Tests\Support\TrustedLifecycle::actor()));
+        $this->assertTrue($this->themes()->activate('pt-child', actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     // ---- resolution allowlist ------------------------------------------
 
     public function test_view_for_id_resolves_only_declared_templates(): void
     {
-        $this->themes()->activate('pt-a');
+        $this->themes()->activate('pt-a', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->assertSame('theme::pages.templates.cv', $this->registry()->viewForId('cv'));
         $this->assertNull($this->registry()->viewForId(''));

@@ -137,7 +137,7 @@ class DemoCategoryImporter
                     }
                 }
             } catch (\Throwable $e) {
-                $warnings[] = "category '{$key}' could not be imported: ".$e->getMessage();
+                $warnings[] = DemoImporter::failureWarning("category '{$key}' could not be imported", $e);
 
                 continue;
             }
@@ -183,7 +183,7 @@ class DemoCategoryImporter
                 ]);
             } catch (\Throwable $e) {
                 $conflicts[] = ['key' => $key, 'class' => DemoConflict::TAXONOMY_UNRESOLVED];
-                $warnings[] = "category '{$key}': parent could not be set: ".$e->getMessage();
+                $warnings[] = DemoImporter::failureWarning("category '{$key}': parent could not be set", $e);
             }
         }
 

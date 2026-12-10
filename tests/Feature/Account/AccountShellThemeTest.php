@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Support\Account\AccountNavItem;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — theme-first account shell.
+ * Theme-first account shell.
  *
  * Every account page extends the stable target cms::account.layout, which renders
  * theme::account.layout when the active theme ships it and Core's cms::account.shell

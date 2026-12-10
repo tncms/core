@@ -13,8 +13,8 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 
 /**
- * CORE-CONTENT-AUTHORIZATION-R2 Gate A — the two gaps as they behave without the
- * new context options (unchanged R1 semantics, which stay in force).
+ * The two gaps as they behave without the
+ * new context options (unchanged existing semantics, which stay in force).
  *
  *  G-1  ContentActionAuthority rule "published content needs publish" refuses an
  *       edit-only actor's `edit` although the caller only prepares private data.

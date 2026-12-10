@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — locale-prefixed Core auth/account routes.
+ * Locale-prefixed Core auth/account routes.
  *
  * Every Core auth/account route has a {locale} twin named "<name>.localized"; the
  * unprefixed routes and names are unchanged. An explicit active prefix decides the

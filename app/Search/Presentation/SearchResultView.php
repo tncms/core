@@ -14,7 +14,7 @@ use TheNguyen\CMS\Content\Extension\ContentOwnershipMarker;
  * is resolved to its human label. No model, no commercial data.
  *
  * A Core content hit also carries its content id and, when a plugin manages
- * it, the public ownership marker (CORE-38-TOPLIST-SEAMS-R1), so a theme can
+ * it, the public ownership marker, so a theme can
  * present owner-managed results by its own rules without URL guessing, title
  * matching or extra queries. Title and excerpt stay Core's; the marker says
  * who manages the item, never that its Core metadata is owner-approved.

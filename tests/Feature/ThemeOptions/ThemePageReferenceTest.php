@@ -17,7 +17,7 @@ use TheNguyen\CMS\Services\ContentManager;
 use TheNguyen\CMS\Services\ThemePageReferenceResolver;
 
 /**
- * CORE-THEME-PAGE-REFERENCE-1 — the public Page-reference contract for Theme
+ * The public Page-reference contract for Theme
  * Options: a `page` field stores a stable page id, and `theme_page_url()` / the
  * resolver turn it into the page's CURRENT published, locale-aware public URL (or
  * null), never a broken/preview/admin link. Uses a disposable fixture theme so no
@@ -36,9 +36,9 @@ final class ThemePageReferenceTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class); // vi (default) + en
 
-        $this->actingAs(User::query()->create([
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::query()->create([
             'name' => 'Admin', 'email' => 'tpr-admin@example.test', 'password' => bcrypt('secret-password'),
-        ]));
+        ])));
     }
 
     protected function tearDown(): void
@@ -373,7 +373,7 @@ final class ThemePageReferenceTest extends TestCase
             ]],
         ]]]));
 
-        app('cms.theme')->activate(self::THEME);
+        app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame(self::THEME, app('cms.theme')->active()?->slug);
     }
 }

@@ -10,7 +10,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Support\PageTemplateDeclaration;
 
 /**
- * Active-theme page-template registry (CORE-THEME-2).
+ * Active-theme page-template registry.
  *
  * The single Core authority that turns a stored template identifier
  * (cms_contents.template) into a renderable active-theme view. Declarations

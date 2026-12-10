@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Slug;
 use TheNguyen\CMS\Services\CmsCachePolicy;
 
 /**
- * CORE-OPTIMIZE-2 §28/§33/§34 — Optimize Health Center admin surface. Exercises
+ * Optimize Health Center admin surface. Exercises
  * the real Filament page: authorization, diagnostics rendering, Refresh (no
  * mutation), and the Rebuild action visibility + warm behavior.
  */
@@ -39,7 +39,7 @@ class CmsCacheHealthCenterUiTest extends TestCase
 
     public function test_diagnostics_panel_renders_safe_values(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->settings()->set(CmsCachePolicy::SETTING_KEY, true);
 
         // The Optimize tab panel is lazy-rendered by Filament, so assert the
@@ -61,7 +61,7 @@ class CmsCacheHealthCenterUiTest extends TestCase
 
     public function test_refresh_diagnostics_action_runs_without_mutation(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $epochBefore = app('cms.public_cache')->version();
 
         Livewire::test(SettingsPage::class)
@@ -73,7 +73,7 @@ class CmsCacheHealthCenterUiTest extends TestCase
 
     public function test_rebuild_action_hidden_when_unsupported(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         // CMS Cache OFF => rebuild not supported => action hidden.
         $this->settings()->set(CmsCachePolicy::SETTING_KEY, false);
 
@@ -83,7 +83,7 @@ class CmsCacheHealthCenterUiTest extends TestCase
 
     public function test_rebuild_action_visible_and_warms_when_supported(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->settings()->set(CmsCachePolicy::SETTING_KEY, true);
         $this->makeSlug('en', 'about');
 
@@ -105,7 +105,7 @@ class CmsCacheHealthCenterUiTest extends TestCase
 
     public function test_clear_action_still_runs(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             ->callAction('clearCmsCache')

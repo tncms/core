@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-H-Z1-R2-F1-CLOSURE-R1 — R2-F1 (WCAG 2.4.11): the notification stack moves away from the focused element while
+ * WCAG 2.4.11: the notification stack moves away from the focused element while
  * it overlaps it. The browser probes in the phase evidence are the behavioural proof; this pins the shipped markup,
  * the script's limits, and the two Filament facts the fix depends on (so a Filament upgrade that changes them fails here).
  */
@@ -32,7 +32,7 @@ final class NotificationFocusTest extends TestCase
     private function signIn(): void
     {
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

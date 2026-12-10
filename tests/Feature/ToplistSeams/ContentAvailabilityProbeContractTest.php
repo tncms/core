@@ -14,7 +14,7 @@ use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 use TheNguyen\CMS\Content\Extension\ContentSeoOverride;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate C (H-2): the active owner's read-only
+ * The active owner's read-only
  * availability probe runs before a 200 render and may only restrict. It never
  * persists, never widens Core's decision, and fails closed (404).
  */
@@ -136,7 +136,7 @@ final class ContentAvailabilityProbeContractTest extends TestCase
 
         $this->get($this->sxPath($core))->assertOk();
 
-        app('cms.extension')->deactivatePlugin('sx-owner');
+        app('cms.extension')->deactivatePlugin('sx-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->get($this->sxPath($adopted))->assertOk()->assertSee('<title>Probe Adopted</title>', false);
 

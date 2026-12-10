@@ -8,7 +8,7 @@ use TheNguyen\CMS\Localization\Contracts\LanguageConfigurationContract;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-L10N.1B (Phase P3.1) — the ONE canonical, locale-aware Preview URL
+ * The ONE canonical, locale-aware Preview URL
  * producer for every Page/Post admin surface (editor launcher + list tables).
  *
  * It owns NO localization policy. Resource resolution and localized frontend

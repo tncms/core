@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — every translatable string of Core's account and
+ * Every translatable string of Core's account and
  * auth surface exists in lang/en.json and lang/vi.json (automated, so a new string
  * without translations fails here), and pages declare the rendered language.
  */

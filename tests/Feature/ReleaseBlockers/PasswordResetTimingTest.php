@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (P14-R2): the forgot-password response must not depend on whether the
+ * The forgot-password response must not depend on whether the
  * address belongs to an account. The account-dependent work (token hashing and insert, mail transport)
  * therefore runs after the response is produced, and its failures never reach the response.
  */

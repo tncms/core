@@ -20,7 +20,7 @@ use TheNguyen\CMS\Services\ThemePageReferenceResolver;
 use TheNguyen\CMS\Widgets\RecentPostsWidget;
 
 /**
- * CORE-PUBLISH-1 P3: a published record whose publication time is in the
+ * A published record whose publication time is in the
  * future (a scheduled post) must not be publicly visible before that time, on
  * any Core public surface. It becomes visible at the boundary without any
  * write, cron run or cache flush.
@@ -155,7 +155,7 @@ final class ScheduledVisibilityReproductionTest extends TestCase
         File::put($dir.'/views/posts/post.blade.php', 'POST');
         File::put($dir.'/views/archives/index.blade.php', 'ARCHIVE');
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'P1 fixture', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
         app('cms.settings')->set('reading.homepage_display', 'static_page');
 
         // Control: a live static homepage is served.

@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization\Exceptions;
 use RuntimeException;
 
 /**
- * CORE-L10N.1B — thrown when a localization strategy is misconfigured: a duplicate strategy
+ * Thrown when a localization strategy is misconfigured: a duplicate strategy
  * key is registered, or the active `language.routing_strategy` names a strategy that is not
  * registered. The platform fails closed (an exception) rather than silently picking a
  * strategy.

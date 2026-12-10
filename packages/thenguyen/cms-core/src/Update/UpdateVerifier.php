@@ -7,12 +7,12 @@ namespace TheNguyen\CMS\Update;
 use TheNguyen\CMS\Upgrade\UpgradePackage;
 
 /**
- * Downloaded-package verification (CORE-UPGRADE-2, §security).
+ * Downloaded-package verification.
  *
  * The gate between "downloaded" and "trusted". It runs the ordered validation
  * pipeline on the file that landed in private staging and, only when every step
  * passes, mints the single {@see VerifiedUpdatePackage} that may be handed to
- * CORE-UPGRADE-1:
+ * the upgrade engine:
  *
  *   1. file present & readable
  *   2. size equals the metadata size
@@ -51,7 +51,7 @@ final class UpdateVerifier
             throw UpdateException::of('checksum_mismatch', 'The downloaded package failed its SHA-256 checksum.');
         }
 
-        // Reuse the CORE-UPGRADE-1 archive-safety authority. It re-proves
+        // Reuse the upgrade engine's archive-safety authority. It re-proves
         // product/type/target/core-manifest-checksum/ownership and the downgrade
         // guard against the ARCHIVE (independent of the feed metadata).
         $pkg = new UpgradePackage($packagePath);

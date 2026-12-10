@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-SITEMAP-R1 fixtures: vi (default) + en languages, Core content helpers,
+ * Sitemap fixtures: vi (default) + en languages, Core content helpers,
  * and disposable plugins whose own code registers a sitemap provider, SEO
  * policy and routes — so call-site identity, route ownership and lifecycle are
  * exercised exactly as for a real plugin.
@@ -78,10 +78,10 @@ trait SitemapFixtures
         File::put($dir.'/src/OwnerGuard.php', \Tests\Support\ContentFixtures::allowAllGuardSource($ns));
 
         app('cms.extension')->flushRegistry();
-        $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+        $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         app('cms.extension')->flushRegistry();
 
-        // CORE-UNIFIED-OWNERSHIP-R1: the owner's guard, registered by its own code.
+        // The owner's guard, registered by its own code.
         $this->smCode($slug)->registerGuard();
         \Tests\Support\ContentFixtures::signInOwnerActor();
     }
@@ -414,7 +414,7 @@ PHP;
         foreach (array_chunk($translations, 200) as $chunk) {
             \Illuminate\Support\Facades\DB::table('cms_content_translations')->insert($chunk);
         }
-        // Single authority (CORE-UNIFIED-OWNERSHIP-R1): owner on the row, policy beside it.
+        // Single authority: owner on the row, policy beside it.
         if ($owner !== null) {
             \Illuminate\Support\Facades\DB::table('cms_contents')->whereIn('id', $ids)->update(['managed_by' => $owner]);
         }

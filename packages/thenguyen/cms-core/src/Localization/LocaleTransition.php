@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 use TheNguyen\CMS\Services\LocalePreferenceManager;
 
 /**
- * CORE-L10N A2 — the ONE canonical locale transition runtime.
+ * The ONE canonical locale transition runtime.
  *
  * It is the single authority for changing the public locale. Given a request it
  * validates the requested locale (fail-closed: empty/inactive is rejected with

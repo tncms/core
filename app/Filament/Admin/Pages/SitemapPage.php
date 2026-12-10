@@ -19,7 +19,7 @@ use TheNguyen\CMS\Sitemap\SitemapSettings;
 use Throwable;
 
 /**
- * SEO → XML Sitemap (CORE-SITEMAP-ADMIN-R1).
+ * SEO → XML Sitemap.
  *
  * A thin admin surface over the existing engine: settings persist through
  * {@see SitemapSettings}, provider rows come from the Core registry, the

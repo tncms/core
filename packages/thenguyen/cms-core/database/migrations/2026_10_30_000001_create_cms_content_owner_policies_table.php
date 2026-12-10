@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Per-content owner policy (CORE-UNIFIED-OWNERSHIP-R1).
+ * Per-content owner policy.
  *
  * The owning plugin lives ONLY in cms_contents.managed_by. This table holds
  * what an owner (or operator) decided about managed content — the fallback

@@ -9,7 +9,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Core upgrade orchestrator (CORE-UPGRADE-1, Steps 4–6).
+ * Core upgrade orchestrator.
  *
  * The single `cms.upgrade` authority. It drives the durable state machine +
  * concurrency lock through the whole workflow — verify package → preflight →
@@ -34,6 +34,9 @@ class UpgradeManager
      */
     public const PACKAGE_FREE_MAINTENANCE = 1;
 
+    /** This engine refuses packages below the installed security baseline; the provider requires it. */
+    public const ENFORCES_SECURITY_BASELINE = 1;
+
     /**
      * The per-attempt recovery guard gets no heartbeat (a database restore is one long call), so it is
      * considered stale only after this long; a crashed recovery's guard file may be deleted by the operator.
@@ -45,6 +48,8 @@ class UpgradeManager
 
     private const CLEANUP_DISK_FULL = 'the disk is full, so the cleanup could not record its progress. Free a few MB of disk space '
         .'(never delete the upgrade, backup or site folders), then retry the cleanup. The upgrade itself is complete';
+
+    private const EXECUTION_BUSY = 'another upgrade, recovery or cleanup step is running in another process; wait for it to finish, then try again';
 
     private const LOCK_NOT_WRITTEN = 'the upgrade lock could not be written (the disk may be full); free some space, then retry';
 
@@ -76,6 +81,19 @@ class UpgradeManager
     }
 
     // ---- accessors ------------------------------------------------------
+
+    /**
+     * Mixed version: the upgrade bridge runs this engine inside a site booted from its installed
+     * release. A release before the lifecycle gate (e.g. 1.0.0-beta.7.1.41) has no such check and its
+     * extension lifecycle never takes the gate, so there is nothing to coordinate with: the bridge contract
+     * (web server and workers stopped) is the isolation for that one transition.
+     */
+    private function lifecycleIsQuiet(): bool
+    {
+        $gate = \TheNguyen\CMS\Services\ExtensionInstallTransaction::class;
+
+        return ! method_exists($gate, 'lifecycleIsQuiet') || $gate::lifecycleIsQuiet($this->root());
+    }
 
     public function root(): string
     {
@@ -189,6 +207,10 @@ class UpgradeManager
     {
         $pkg = new UpgradePackage($this->packagePath($id));
         $result = $pkg->verify($this->currentVersion());
+        if ($result['ok'] && ($refusal = $this->securityBaselineRefusal($pkg)) !== null) {
+            $result['checks'][] = ['name' => 'security:baseline-preserved', 'ok' => false, 'detail' => $refusal];
+            $result = ['ok' => false, 'reason' => $refusal] + $result;
+        }
 
         if ($result['ok']) {
             $this->store->transition($id, UpgradeState::VERIFIED, 'Package verified', [
@@ -278,7 +300,7 @@ class UpgradeManager
 
         $add('lock-available',! $this->lock->isLocked() || $this->lock->isOwnedBy((string) $state['upgrade_id']) || $this->lock->isStale(), true, 'upgrade lock');
 
-        // Storage (CORE-UPGRADE-DISK-QUOTA-P0-R1): per-filesystem budget derived from the package's
+        // Storage: per-filesystem budget derived from the package's
         // central directory, live Core bytes and two database dumps. UNKNOWN blocks like INSUFFICIENT.
         $capacity = $this->assessCapacity((string) ($state['upgrade_id'] ?? ''), $model, null);
         $add('storage-capacity', $capacity['state'] === StorageCapacity::ENOUGH, true, $capacity['detail']);
@@ -322,13 +344,28 @@ class UpgradeManager
      */
     public function runBackup(string $id): array
     {
+        return $this->executing(fn (): array => $this->runBackupExecuting($id), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY, 'refs' => []]);
+    }
+
+    private function runBackupExecuting(string $id): array
+    {
         $state = $this->store->load($id) ?? throw new \RuntimeException("no upgrade: $id");
         // Nothing is written until the system check (including storage capacity) has passed.
         if (! \in_array($state['status'] ?? '', [UpgradeState::PREFLIGHT_PASSED, UpgradeState::BACKUP_STARTED], true)) {
             return ['ok' => false, 'reason' => 'run the system check first; the backup starts only after it has passed', 'refs' => []];
         }
+        $heldBefore = $this->lock->isOwnedBy($id);
         if (! $this->lock->acquire($id)) {
             return ['ok' => false, 'reason' => 'another upgrade is already running', 'refs' => []];
+        }
+        // The snapshot is what a rollback restores: it must not catch an extension change half-way (the
+        // change would finish after it and be silently undone). New ones are refused once the lock exists.
+        if (! $this->lifecycleIsQuiet()) {
+            if (! $heldBefore) {
+                $this->lock->release($id);
+            }
+
+            return ['ok' => false, 'reason' => 'an extension is being installed, changed or removed, or a database command is running; retry the backup in a moment', 'refs' => []];
         }
 
         if (($state['status'] ?? '') === UpgradeState::PREFLIGHT_PASSED) {
@@ -424,8 +461,8 @@ class UpgradeManager
      * Execute the upgrade. Rejects unless a verified backup exists (§20/§7), no
      * earlier attempt is awaiting recovery, and this attempt owns the lock.
      *
-     * Core files are promoted by a journaled per-file {@see UpgradeTransaction}
-     * (CORE-UPGRADE-WIN-R1). The recorded ownership record is written only at the
+     * Core files are promoted by a journaled per-file {@see UpgradeTransaction}.
+     * The recorded ownership record is written only at the
      * commit point, after migrations, health and a full promoted-file
      * verification all pass; the transaction's preserved copies are kept until
      * then. Any failure triggers {@see recover()}, which reports a VERIFIED
@@ -434,6 +471,11 @@ class UpgradeManager
      * @return array{ok:bool, reason:string, health?:array<string,mixed>, recovered?:bool, outcome?:string}
      */
     public function apply(string $id): array
+    {
+        return $this->executing(fn (): array => $this->applyExecuting($id), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY]);
+    }
+
+    private function applyExecuting(string $id): array
     {
         $state = $this->store->load($id) ?? throw new \RuntimeException("no upgrade: $id");
         $status = (string) ($state['status'] ?? '');
@@ -447,8 +489,24 @@ class UpgradeManager
         if (($blocking = $this->blockingRecovery($id)) !== null) {
             return ['ok' => false, 'reason' => 'upgrade '.$blocking.' still requires recovery; recover it before upgrading again'];
         }
+        // A stale attempt (its reservation expired and another upgrade ran meanwhile) must never be replayed
+        // over a Core it was not prepared and backed up for.
+        if (isset($state['source_version']) && (string) $state['source_version'] !== $this->currentVersion()) {
+            return ['ok' => false, 'reason' => 'Core has changed since this upgrade was prepared; discard it and start a new upgrade'];
+        }
+        $heldBefore = $this->lock->isOwnedBy($id); // kept from the backup step (backup -> commit)
         if (! $this->lock->acquire($id)) {
             return ['ok' => false, 'reason' => 'another upgrade is already running'];
+        }
+        // A rollback restores the database snapshot: never take it while an extension change is in
+        // flight (it would be silently undone); new ones are refused while this lock exists. Checked
+        // before the heartbeat, and the lock is left as it was, so discard() and a retry still work.
+        if (! $this->lifecycleIsQuiet()) {
+            if (! $heldBefore) {
+                $this->lock->release($id);
+            }
+
+            return ['ok' => false, 'reason' => 'an extension is being installed, changed or removed, or a database command is running; retry the upgrade in a moment'];
         }
         $this->lock->touch($id); // a heartbeat marks the apply as running (discard() checks it)
         $beat = strtotime((string) ($this->lock->owner()['heartbeat_at'] ?? '')) ?: 0;
@@ -476,11 +534,26 @@ class UpgradeManager
             // Stage (safe extraction + staged checksum verify) if not yet staged.
             if ($status === UpgradeState::BACKUP_VERIFIED) {
                 $pkg = new UpgradePackage($this->packagePath($id));
+                // The stored package must still be the one verified for this attempt, and still allowed.
+                $identity = hash_equals((string) ($state['package_sha256'] ?? ''), $pkg->sha256())
+                    ? $this->securityBaselineRefusal($pkg, $pkg->verify($this->currentVersion()))
+                    : 'the upgrade package changed after it was verified; discard this upgrade and start again';
+                if ($identity !== null) {
+                    $this->failIfPossible($id, 'Package revalidation failed: '.$identity);
+
+                    return ['ok' => false, 'reason' => $identity, 'outcome' => UpgradeOutcome::REJECTED];
+                }
                 $staged = $pkg->stageTo($this->stagingDir($id));
                 if (! $staged['ok']) {
                     $this->failIfPossible($id, 'Staging failed: '.$staged['reason']);
 
                     return ['ok' => false, 'reason' => $staged['reason']];
+                }
+                // Each check above re-read the stored archive: it must not have changed while they ran.
+                if (! hash_equals((string) $state['package_sha256'], $pkg->sha256())) {
+                    $this->failIfPossible($id, 'Package revalidation failed: the upgrade package changed while it was being staged');
+
+                    return ['ok' => false, 'reason' => 'the upgrade package changed while it was being staged; discard this upgrade and start again', 'outcome' => UpgradeOutcome::REJECTED];
                 }
                 $this->store->transition($id, UpgradeState::STAGED, 'Package staged', [
                     'staged_files' => $staged['files'],
@@ -521,9 +594,10 @@ class UpgradeManager
             }
             $this->preserveRecordedManifest($id);
 
-            // Maintenance ON (only after everything verified, §23).
+            // Maintenance ON (only after everything verified, §23). Its state before is recorded so every exit restores it.
+            $maintenanceBefore = $this->maintenanceActive();
             $this->enterMaintenance();
-            $this->store->transition($id, UpgradeState::MAINTENANCE, 'Maintenance mode enabled');
+            $this->store->transition($id, UpgradeState::MAINTENANCE, 'Maintenance mode enabled', ['maintenance_before' => $maintenanceBefore]);
 
             // Transaction database snapshot, taken INSIDE maintenance so a rollback
             // cannot discard writes made between the backup step and this moment.
@@ -531,11 +605,12 @@ class UpgradeManager
             try {
                 $this->snapshotDatabase($id);
             } catch (Throwable $e) {
-                $this->exitMaintenance();
+                $maintenanceNote = $this->restoreMaintenance($id);
                 $this->writeDiagnostics($id, ['reason' => 'database snapshot failed', 'detail' => $this->safeMessage($e->getMessage()),
-                    'storage_reason' => $e instanceof UpgradeStorageException ? $e->reason : null]);
+                    'storage_reason' => $e instanceof UpgradeStorageException ? $e->reason : null, 'maintenance_note' => $maintenanceNote]);
 
-                return $this->reject($id, 'The database snapshot could not be completed and verified (see the upgrade diagnostics).');
+                return ['maintenance_note' => $maintenanceNote]
+                    + $this->reject($id, 'The database snapshot could not be completed and verified (see the upgrade diagnostics).');
             }
             $this->lock->touch($id);
 
@@ -574,7 +649,7 @@ class UpgradeManager
             $cleanup = $this->mergeCleanup($cleanup, $this->removeTransientArtifacts($id, true));
 
             // Finish.
-            $this->exitMaintenance();
+            $maintenanceNote = $this->restoreMaintenance($id);
             $this->store->transition($id, UpgradeState::COMPLETED, 'Upgrade completed', [
                 'health' => $health,
                 'outcome' => UpgradeOutcome::COMMITTED_VERIFIED,
@@ -582,7 +657,7 @@ class UpgradeManager
             ]);
             $this->lock->release($id);
 
-            return ['ok' => true, 'reason' => 'ok', 'health' => $health, 'outcome' => UpgradeOutcome::COMMITTED_VERIFIED];
+            return ['ok' => true, 'reason' => 'ok', 'health' => $health, 'outcome' => UpgradeOutcome::COMMITTED_VERIFIED, 'maintenance_note' => $maintenanceNote];
         } catch (UpgradeTransactionException $e) {
             return $this->recover($id, $e->getMessage(), null, $e->diagnostics);
         } catch (Throwable $e) {
@@ -618,10 +693,15 @@ class UpgradeManager
      */
     public function recover(string $id, string $reason, ?array $health, array $diagnostics = []): array
     {
+        return $this->executing(fn (): array => $this->recoverExecuting($id, $reason, $health, $diagnostics), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY, 'recovered' => false]);
+    }
+
+    private function recoverExecuting(string $id, string $reason, ?array $health, array $diagnostics = []): array
+    {
         UpgradeTransaction::preload();
         $state = $this->store->load($id) ?? [];
-        if (! $this->transaction($id)->journal()->isSafe()) {
-            return $this->refuseUnsafeJournal($id, $state, $reason);
+        if (($why = $this->transaction($id)->journal()->unsafeReason()) !== null) {
+            return $this->refuseUnsafeJournal($id, $state, $reason, $why);
         }
         try {
             return $this->recoverWithSafeJournal($id, $state, $reason, $health, $diagnostics);
@@ -664,6 +744,13 @@ class UpgradeManager
             $notes[] = $problems === [] ? 'Core files match the verified backup' : 'Core files could not be proven unchanged';
         }
         if (UpgradeState::hasMutatedLiveState($status) || $txn->journal()->has('begin')) {
+            // Lifting maintenance after the rollback runs the site's settings code, which may lazily load a class
+            // only the failed target ships; once the rollback removed that file the write failed silently.
+            // Re-asserting the flag now, while the files exist, loads that path. It never switches maintenance on:
+            // the snapshot restore below requires that the site never left it.
+            if ($this->contained(fn () => $this->maintenanceActive(), null) === true) {
+                $this->contained(fn () => $this->enterMaintenance(), null);
+            }
             $this->safeTransition($id, UpgradeState::ROLLBACK, 'Recovering: '.$reason);
             $retry = $txn->journal()->has('rollback_end');
             $files = $this->contained(fn () => $txn->rollback(), ['outcome' => UpgradeOutcome::RECOVERY_REQUIRED, 'problems' => [['rel' => '*', 'reason' => 'transaction rollback failed unexpectedly']]]);
@@ -742,13 +829,20 @@ class UpgradeManager
         }
         if ($recovered) {
             $this->resetOpcodeCache(); // the restored files must not be shadowed by the failed target's opcodes
-            $this->exitMaintenance(); // only once the verified outcome is durably recorded
+            // Only once the verified outcome is durably recorded. Integrity and availability are reported apart:
+            // a maintenance state that is not what it was before the upgrade is a recovery note, not a hidden success.
+            $maintenanceNote = $this->restoreMaintenance($id);
+            if ($maintenanceNote !== null) {
+                $this->contained(fn () => $this->store->patch($id, ['recovery_notes' => [...$notes, $maintenanceNote]]), null);
+            }
             $this->contained(fn () => $this->store->patch($id, ['cleanup' => $this->removeTransientArtifacts($id, true)]), null);
         }
-        $this->writeDiagnostics($id, ['reason' => $this->safeMessage($reason), 'outcome' => $outcome, 'problems' => $problems] + $diagnostics);
+        $this->writeDiagnostics($id, ['reason' => $this->safeMessage($reason), 'outcome' => $outcome, 'problems' => $problems,
+            'maintenance_note' => $maintenanceNote ?? null] + $diagnostics);
         $this->lock->release($id);
 
-        return ['ok' => false, 'reason' => $this->safeMessage($reason), 'recovered' => $recovered, 'outcome' => $outcome, 'health' => $health];
+        return ['ok' => false, 'reason' => $this->safeMessage($reason), 'recovered' => $recovered, 'outcome' => $outcome, 'health' => $health,
+            'maintenance_note' => $maintenanceNote ?? null];
     }
 
     /**
@@ -764,7 +858,7 @@ class UpgradeManager
     {
         $status = (string) ($state['status'] ?? '');
         $note = $why === UpgradeJournal::UNREADABLE
-            ? 'the upgrade journal could not be opened (another program may hold it); close it, then retry recovery'
+            ? 'the upgrade journal could not be opened: it is not a regular file, or another program holds it. Check that entry (nothing was removed), then retry recovery'
             : 'the upgrade journal is behind a link or has another name; it was not read or written. Remove the link, then retry recovery';
         if (UpgradeState::isTerminal($status)
             && \in_array($state['outcome'] ?? null, [UpgradeOutcome::ROLLED_BACK_VERIFIED, UpgradeOutcome::COMMITTED_VERIFIED], true)) {
@@ -828,16 +922,17 @@ class UpgradeManager
             $problems[] = ['rel' => 'state', 'reason' => 'the completed record could not be written'];
             $outcome = UpgradeOutcome::RECOVERY_REQUIRED;
         }
+        $maintenanceNote = null;
         if ($problems === []) {
-            $this->exitMaintenance();
+            $maintenanceNote = $this->restoreMaintenance($id);
             $this->removeTransientArtifacts($id, true);
         }
-        $this->writeDiagnostics($id, ['reason' => 'roll forward after commit point', 'outcome' => $outcome, 'problems' => $problems]);
+        $this->writeDiagnostics($id, ['reason' => 'roll forward after commit point', 'outcome' => $outcome, 'problems' => $problems, 'maintenance_note' => $maintenanceNote]);
         $this->lock->release($id);
 
         $reason = $problems === [] ? 'ok' : ($persisted ? 'committed files could not be verified' : 'the completed record could not be written; free space and retry recovery');
 
-        return ['ok' => $problems === [], 'reason' => $reason, 'recovered' => false, 'outcome' => $outcome];
+        return ['ok' => $problems === [], 'reason' => $reason, 'recovered' => false, 'outcome' => $outcome, 'maintenance_note' => $maintenanceNote];
     }
 
     /**
@@ -848,6 +943,11 @@ class UpgradeManager
      * @return array{ok:bool, reason:string, recovered?:bool, outcome?:string}
      */
     public function manualRecover(string $id): array
+    {
+        return $this->executing(fn (): array => $this->manualRecoverExecuting($id), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY]);
+    }
+
+    private function manualRecoverExecuting(string $id): array
     {
         $state = $this->store->load($id) ?? [];
         $status = (string) ($state['status'] ?? '');
@@ -911,6 +1011,11 @@ class UpgradeManager
      */
     public function retryCleanup(string $id): array
     {
+        return $this->executing(fn (): array => $this->retryCleanupExecuting($id), fn (): array => $this->refuseCleanup(self::EXECUTION_BUSY));
+    }
+
+    private function retryCleanupExecuting(string $id): array
+    {
         if (! UpgradeId::isValid($id)) {
             return $this->refuseCleanup('unknown upgrade id');
         }
@@ -925,13 +1030,17 @@ class UpgradeManager
             if (! is_dir($dir) && ! UpgradePathGuard::isReparsePoint($dir)) {
                 return $this->refuseCleanup('only a completed upgrade can be cleaned up');
             }
+            $journalWhy = null;
             $root = realpath($this->store->root());
             $real = realpath($dir);
             if ($root === false || $real === false || UpgradePathGuard::isReparsePoint($dir)
                 || str_replace('\\', '/', $real) !== rtrim(str_replace('\\', '/', $root), '/').'/'.$id
                 || UpgradePathGuard::isReparsePoint($dir.'/txn') // finalize() writes and removes under txn/
-                || ! $this->transaction($id)->journal()->isSafe()) {
+                || ($journalWhy = $this->transaction($id)->journal()->unsafeReason()) === UpgradeJournal::UNSAFE) {
                 return $this->refuseCleanup('the upgrade storage of this attempt is behind a link; nothing was removed');
+            }
+            if ($journalWhy === UpgradeJournal::UNREADABLE) {
+                return $this->refuseCleanup('the upgrade journal of this attempt is not a regular file or cannot be opened; nothing was removed');
             }
             $guard = new UpgradeLock($dir);
             if (! $guard->acquire($token, self::GUARD_STALE_AFTER)) {
@@ -1417,6 +1526,11 @@ class UpgradeManager
      */
     public function purgeAttempt(string $id): array
     {
+        return $this->executing(fn (): array => $this->purgeAttemptExecuting($id), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY]);
+    }
+
+    private function purgeAttemptExecuting(string $id): array
+    {
         if (! UpgradeId::isValid($id)) {
             return ['ok' => false, 'reason' => 'unknown upgrade id'];
         }
@@ -1567,6 +1681,11 @@ class UpgradeManager
      */
     public function discard(string $id): array
     {
+        return $this->executing(fn (): array => $this->discardExecuting($id), fn (): array => ['ok' => false, 'reason' => self::EXECUTION_BUSY]);
+    }
+
+    private function discardExecuting(string $id): array
+    {
         if ($this->applyRunning($id)) {
             // Running, or a live lock that cannot be read right now: never guess.
             return ['ok' => false, 'reason' => 'this upgrade is still running (or stopped less than an hour ago); wait for it to finish, then try again'];
@@ -1577,12 +1696,33 @@ class UpgradeManager
         }
         $wasInMaintenance = $status === UpgradeState::MAINTENANCE;
         $this->safeTransition($id, UpgradeState::FAILED, 'Discarded by administrator', ['cleanup' => $this->removeTransientArtifacts($id, false)]);
+        $maintenanceNote = null;
         if ($wasInMaintenance && (($this->store->load($id) ?? [])['status'] ?? null) === UpgradeState::FAILED) {
-            $this->contained(fn () => $this->exitMaintenance(), null); // nothing was replaced; the site must not stay down
+            $maintenanceNote = $this->contained(fn () => $this->restoreMaintenance($id), null); // nothing was replaced; back to its state before
         }
         $this->lock->release($id);
 
-        return ['ok' => true, 'reason' => 'ok'];
+        return ['ok' => true, 'reason' => 'ok', 'maintenance_note' => $maintenanceNote];
+    }
+
+    /**
+     * Run one mutating step as this process's upgrade execution. Refused, never waiting, while
+     * another process executes one; a stalled or suspended executor keeps that authority until it ends.
+     *
+     * @param  callable():array<string,mixed>  $step
+     * @param  callable():array<string,mixed>  $busy
+     * @return array<string,mixed>
+     */
+    private function executing(callable $step, callable $busy): array
+    {
+        if (! $this->lock->holdExecution()) {
+            return $busy();
+        }
+        try {
+            return $step();
+        } finally {
+            $this->lock->releaseExecution();
+        }
     }
 
     // ---- collaborators / helpers ---------------------------------------
@@ -1603,6 +1743,31 @@ class UpgradeManager
     protected function exitMaintenance(): void
     {
         $this->setMaintenance(false);
+    }
+
+    /**
+     * Put maintenance back to its state before the upgrade (`maintenance_before`, recorded when it was enabled).
+     * Unknown — not recorded (an attempt begun by an older engine, or one that stopped before recording it) or
+     * unreadable then — keeps it on: a site that may have been closed on purpose is never exposed. The flag is
+     * read back, so a lift that failed is reported instead of silently counted. Returns an operator note, or null.
+     */
+    private function restoreMaintenance(string $id): ?string
+    {
+        $before = ($this->contained(fn () => $this->store->load($id), null) ?? [])['maintenance_before'] ?? null;
+        if ($before === false) {
+            $this->exitMaintenance();
+        }
+        $now = $this->contained(fn () => $this->maintenanceActive(), null);
+        $note = match (true) {
+            $now === false && $before !== true => null,
+            $now === true && $before === true => 'maintenance mode is still on, as it was when the upgrade started (if an interrupted earlier upgrade left it on, switch it off under Admin > Settings > Maintenance)',
+            $now === true && $before === false => 'maintenance mode could not be switched off, so the site is still closed to visitors: switch it off under Admin > Settings > Maintenance',
+            $now === true => 'maintenance mode was left on because its state before the upgrade is not recorded: switch it off under Admin > Settings > Maintenance when the site should be public',
+            default => 'the maintenance mode state could not be confirmed: check the public site and Admin > Settings > Maintenance',
+        };
+        $this->contained(fn () => $this->store->patch($id, ['maintenance_after' => $now, 'maintenance_note' => $note]), null);
+
+        return $note;
     }
 
     /** Overridable seam: whether maintenance is currently on (null when it cannot be determined). */
@@ -1654,6 +1819,12 @@ class UpgradeManager
             app('cms.installer')->clearCaches();
         } catch (Throwable) {
             // best-effort
+        }
+        // The apply engine never writes under public/uploads (preserve floor), so the
+        // uploads execution guard is installed here when missing; a customised one is
+        // kept.
+        if (class_exists(\TheNguyen\CMS\Media\UploadsGuard::class)) {
+            app(\TheNguyen\CMS\Media\UploadsGuard::class)->ensureQuietly();
         }
         foreach ($model['regenerate_commands'] ?? [] as $cmd) {
             try {
@@ -1733,6 +1904,23 @@ class UpgradeManager
     }
 
     /** The staged package's shipped core manifest (ownership model + owned files). */
+    /**
+     * Null when the package keeps the installed security baseline, otherwise why not.
+     * With $verified (a fresh verify() result) a failed verification is reported first.
+     */
+    private function securityBaselineRefusal(UpgradePackage $pkg, ?array $verified = null): ?string
+    {
+        if ($verified !== null && ! $verified['ok']) {
+            return (string) $verified['reason'];
+        }
+        $files = $pkg->coreManifest()['files'] ?? [];
+
+        return SecurityBaseline::refusal(
+            SecurityBaseline::installed($this->root),
+            SecurityBaseline::ofPackage($pkg->path(), \is_array($files) ? $files : []),
+        );
+    }
+
     private function packageCoreManifest(string $id): array
     {
         $file = $this->stagingDir($id).'/'.self::CORE_MANIFEST_FILE;

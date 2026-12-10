@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\ThemeManager;
 use TheNguyen\CMS\Services\ThemeOptionManager;
 
 /**
- * CORE-THEME-OPTIONS-UX-1 — the Core schema contract: sections carry a validated
+ * The Core schema contract: sections carry a validated
  * `group`, the schema groups cleanly into canonical tabs, legacy group-less
  * schemas stay backward-compatible (one General tab), an NgoHoangNguyen-style
  * grouped schema is compatible, and stored keys/values are untouched.

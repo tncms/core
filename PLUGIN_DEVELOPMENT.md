@@ -66,7 +66,8 @@ boot). Each plugin is a self-contained folder with a `plugin.json`.
 | `author` | âœ… | Author / vendor name. |
 | `description` | optional | Shown in listings. |
 | `providers` | optional | FQCNs of Laravel service providers to register when active. |
-| `requires` | optional | Version constraints, e.g. `{"tncms": "^1.0"}` â€” **descriptive only**, not enforced yet. |
+| `requires` | optional | Requirements, **enforced** on activation and at boot: `tncms`, `php`, `plugins`, `themes` — see §9. |
+| `uninstall` | optional | FQCN of the plugin's own uninstall handler (`PluginUninstaller`) — see §9a. |
 
 **Validation.** A plugin is only discovered when `plugin.json` is valid JSON
 **and** has non-empty `name`, `slug`, `version`, `author`. Invalid plugin
@@ -143,6 +144,14 @@ Route::get('/hello-world', fn () => view('hello-world::welcome'))
 > Only `routes/web.php` is loaded in v0.9.8. API route files are out of scope
 > for this phase.
 
+### Adding middleware to the `web` group
+
+Use the HTTP Kernel API (`app(\Illuminate\Contracts\Http\Kernel::class)->appendMiddlewareToGroup('web', ...)`
+or `prependMiddlewareToGroup`). Core registers its own mandatory `web` middleware (for example the
+sensitive-response no-store headers) through the Kernel too, so it survives your change. Do not use
+`Route::pushMiddlewareToGroup()` / `$router->prependMiddlewareToGroup()` for the `web` group: any later
+Kernel group change re-syncs the Kernel's groups onto the Router and silently drops Router-only entries.
+
 ---
 
 ## 6. Views
@@ -156,7 +165,7 @@ view('hello-world::welcome', ['greeting' => 'Hi']);
 
 resolves `plugins/hello-world/resources/views/welcome.blade.php`.
 
-**Theme overrides (CORE-PLATFORM-SEAMS-R1).** The `{slug}::` namespace is
+**Theme overrides.** The `{slug}::` namespace is
 theme-first. `view('hello-world::welcome')` resolves, in order:
 
 1. `themes/{active}/views/plugins/hello-world/welcome.blade.php`, then each
@@ -197,7 +206,7 @@ When two plugins collide, **both** are refused, so the result never depends on
 which loaded first. Core and other plugins keep working. Reasons are available in
 `RouteDictionarySourceRegistry::refusals()` and the log.
 
-**Missing locales (CORE-PLATFORM-SEAMS-R2).** The default locale may omit its
+**Missing locales.** The default locale may omit its
 segment; the route key is used and validated. Every other active locale needs an
 explicit segment, or the whole source is refused with
 `missing_locale:{key}:{locale}`. To serve untranslated locales at the default
@@ -234,16 +243,24 @@ extension()->plugins();              // all valid discovered plugins
 extension()->invalidPlugins();       // [{slug, reason}, ...]
 extension()->findPlugin('hello-world');
 extension()->isPluginActive('hello-world');
-extension()->activatePlugin('hello-world');   // validates manifest, adds to registry
-extension()->deactivatePlugin('hello-world'); // removes from registry
+extension()->activatePlugin('hello-world');   // full lifecycle (requires, migrate, seed, verify, mark active); false = still inactive
+extension()->deactivatePlugin('hello-world'); // removes from registry (refused while an active plugin requires it)
 extension()->activePlugins();        // valid + active plugins
 extension()->activePluginSlugs();    // raw active slugs
 ```
 
-Lifecycle: **discover â†’ activate (registry updated) â†’ boot on the next
-request** (providers, routes, views, migrations). `activatePlugin()` validates
-the manifest and is idempotent; it does not hot-boot the plugin in the current
-request.
+Lifecycle: **discover → activate (registry updated) → boot on the next
+request** (providers, routes, views). `activatePlugin()` is the same contract as
+`app('cms.plugin_lifecycle')->activate()` and `php artisan plugin:activate`: it
+checks the manifest and `requires` (§9), installs the plugin database, and marks
+the plugin active only if both succeeded (see §8). The lifecycle service returns
+the reason when activation is refused. It is idempotent (an already-active
+plugin reruns nothing) and does not hot-boot the plugin in the current request.
+
+Lifecycle actions (catalogued in `hook_definitions()`):
+`cms.plugin.before_activate` / `after_activate`, `cms.plugin.before_deactivate`
+/ `after_deactivate`, `cms.plugin.before_uninstall` / `after_uninstall` (§9a).
+A throwing listener never breaks the lifecycle.
 
 ---
 
@@ -251,7 +268,8 @@ request.
 
 Put migrations in `database/migrations/` (and optional seeders in
 `database/seeders/`). **Activation installs your database automatically**: when a
-plugin is activated (admin UI or `php artisan plugin:activate <slug>`) the
+plugin is activated (admin UI, `php artisan plugin:activate <slug>` or
+`extension()->activatePlugin()`) the
 lifecycle runs your pending migrations and seeders, verifies them, and only then
 marks the plugin active. So your dashboard never 500s on a missing table â€” no
 manual `php artisan migrate` needed.
@@ -283,11 +301,159 @@ panel instead of throwing.
 
 ---
 
-## 9. Version compatibility
+## 9. Requirements and dependencies (`requires`)
 
-`requires.tncms` (e.g. `"^1.0"`) documents the TN CMS version your plugin
-targets. It is **descriptive only** in v0.9.8 â€” not enforced â€” but you should
-keep it accurate for the future Plugin Manager.
+`requires` is **enforced**. Every key
+is optional; a plugin without `requires` behaves exactly as before.
+
+```json
+{
+    "requires": {
+        "tncms": "^1.0",
+        "php": ">=8.3",
+        "plugins": { "tn-cache": "^0.5", "page-builder": "*" },
+        "themes": { "default": "*" }
+    }
+}
+```
+
+| Key | Met when |
+| --- | --- |
+| `tncms` | the running TN CMS version matches the constraint |
+| `php` | the running PHP version (`MAJOR.MINOR.RELEASE`) matches |
+| `plugins` | each named plugin is **installed, active**, and its `version` matches |
+| `themes` | each named theme is **installed** and its `version` matches |
+
+`plugins` and `themes` are objects of `slug → constraint` (at most 50 each).
+Dependency resolution is local only: Core never downloads a missing plugin.
+
+**Constraint grammar** (the ecosystem grammar, also used by the update
+authority), evaluated with Semantic Versioning 2.0.0 precedence. TN CMS
+versions such as `1.0.0-beta.7.1.41` are valid SemVer:
+
+| Form | Meaning |
+| --- | --- |
+| `*` or empty | any version |
+| `1.4.2`, `=1.4.2` | exactly that version |
+| `>=1.0.0-beta.7.1.39`, `>`, `<`, `<=`, `!=` | full-version comparison; `>=8.3` means `>=8.3.0` |
+| `^1.0` | `>=1.0.0-0 <2.0.0-0` (`^0.5` = `<0.6.0-0`) — includes the pre-releases of 1.0.0, so it matches TN CMS `1.0.0-beta.7.1.41` |
+| `~1.2` / `~1.2.3` | `<2.0.0-0` / `<1.3.0-0` |
+| `1.*`, `1.4`, `1.4.*` | ranges over that major / minor |
+| `>=2.0 <3.0` or `>=2.0,<3.0` | all terms must match |
+| `^1.0 \|\| ^3.0` | any alternative may match |
+
+Note that an explicit operator compares exactly: `>=1.0.0` does **not** match
+`1.0.0-beta.7.1.41` (a pre-release precedes its release). Use `^1.0` or
+`>=1.0.0-beta.7.1.23`.
+
+**Fail closed.** A `requires` that is not an object, an unknown key, an invalid
+slug, a constraint outside the grammar (e.g. `~>1.0`, `latest`), or a dependency
+whose installed version is not SemVer (when a version constraint is given) is
+an **unmet** requirement — never "satisfied".
+
+**Behaviour.**
+
+- **Activation** is refused before anything runs (no hook, no migration, no
+  state change) when any requirement is unmet or the plugin is part of a
+  dependency cycle. The reason names every unmet requirement (admin
+  notification, `plugin:activate` output, `PluginActivationResult::$error`).
+- **Deactivation** of a plugin is refused while an **active** plugin that
+  boots requires it (no cascade). Deactivate the dependants first.
+  `app('cms.plugin_lifecycle')->deactivationBlockers($slug)` lists them. A
+  dependant that is not booted (see below) never blocks, so a dependency cycle
+  among already active plugins can always be broken by deactivating one.
+- **Boot order**: dependencies boot before their dependants; otherwise the
+  existing slug order is kept. An active plugin whose **plugin** dependencies
+  are no longer met (a required plugin removed, deactivated or of a wrong
+  version) — or that is in a cycle, or requires such a plugin — is **not
+  booted**, so its code never runs without the code it depends on. Its active
+  state is left as is, it is reported unloadable
+  (`extension()->isPluginUnloadable($slug)`,
+  `extension()->dependencySkippedPlugins()`), it contributes no admin pages,
+  and a warning is logged. Fix the requirement and it boots again.
+- An already active plugin whose other requirements are unmet (`tncms`, `php`,
+  `themes`, an unknown key or a constraint outside the grammar) **keeps
+  booting** after an upgrade, with a logged warning
+  (`extension()->bootPlan()->warnings`), so an upgrade never silently switches
+  a working site's plugin off. It cannot be activated again until the
+  requirement is met.
+- **ZIP install** never activates; unmet requirements are reported as warnings.
+- **Uninstall** is refused while an active plugin requires the target (§9a).
+
+`app('cms.plugin_dependencies')` (`PluginDependencyResolver`) is the single
+evaluator; its `check($plugin)` returns a `PluginDependencyReport`.
+
+---
+
+## 9a. Uninstalling a plugin
+
+An **inactive** plugin is uninstalled through one lifecycle, used by the admin
+**Delete** action, `php artisan plugin:uninstall {slug} [--purge-data]`,
+`extension_installer()->deletePlugin($slug)` and
+`app('cms.plugin_lifecycle')->uninstall($slug, $purgeData)`:
+
+1. **Refusals**: invalid slug, not installed, still active, outside `plugins/`,
+   or an active plugin requires it.
+2. `cms.plugin.before_uninstall` (`plugin`, `purge_data`): for other extensions;
+   a throwing listener never blocks.
+3. The plugin's own **uninstaller** runs, while its files still exist.
+4. The plugin directory and its published assets are removed.
+5. `cms.plugin.after_uninstall` (`plugin`, `purge_data`): the plugin's code is
+   gone at this point, so only other extensions can listen.
+
+**Keep data (default) vs purge.** By default the plugin's code is removed and
+its data is **kept** (tables, settings, files). With *Also delete the plugin
+data* / `--purge-data`, the plugin is asked to delete its own data. **Core
+never deletes plugin-owned data itself.**
+
+**Your uninstaller.** The plugin is inactive when it is uninstalled, so its
+service providers are not registered and a listener registered by them would
+never run. Declare a handler class instead:
+
+```json
+{ "uninstall": "Plugins\\HelloWorld\\Uninstaller" }
+```
+
+```php
+namespace Plugins\HelloWorld;
+
+use Illuminate\Support\Facades\Schema;
+use TheNguyen\CMS\Contracts\PluginUninstaller;
+use TheNguyen\CMS\Support\Plugin;
+
+final class Uninstaller implements PluginUninstaller
+{
+    public function uninstall(Plugin $plugin, bool $purgeData): void
+    {
+        cache()->forget('hello-world.stats');      // always: non-destructive cleanup
+
+        if ($purgeData) {                          // only when the operator asked
+            Schema::dropIfExists('hello_world_items');
+            settings()->forget('hello-world.options');
+        }
+    }
+}
+```
+
+The class must live under the plugin's own `Plugins\{StudlySlug}\` namespace,
+in the plugin's own `src/` directory, and implement `TheNguyen\CMS\Contracts\PluginUninstaller`. It is resolved
+from the container. Make it **idempotent**, because a retry may run it again.
+
+**Failure semantics.**
+
+| Situation | Result |
+| --- | --- |
+| Uninstaller throws, purge | uninstall **aborted**, files kept so you can retry (or uninstall without purging); `after_uninstall` does not fire |
+| Uninstaller throws, keep data | warning; files removed |
+| Purge requested, no runnable uninstaller (none declared, wrong namespace, missing class, invalid manifest) | refused; uninstall without purging instead |
+| Keep data, uninstaller unusable | warning; files removed |
+| Directory removal fails | failure; the plugin stays installed and inactive. `purgedData` reports whether the purge already ran; `after_uninstall` does not fire |
+
+**Broken plugins stay removable.** A folder with an invalid `plugin.json`, a
+plugin whose code no longer loads or whose requirements are unmet can always be
+removed without purging (for an invalid manifest:
+`php artisan plugin:uninstall {folder}`). Inactive plugins that require the
+removed plugin are listed as a warning; they cannot be activated without it.
 
 ---
 
@@ -371,16 +537,20 @@ $result = extension_installer()->installPluginFromZip($absoluteZipPath, overwrit
 ```
 
 **Deleting a plugin.** An **inactive** plugin can be removed from **Installed
-Plugins** via the danger **Delete** action (confirmation required). Active plugins
-have no Delete action â€” deactivate first. Programmatic equivalent:
+Plugins** via the danger **Delete** action (confirmation required, with an
+optional *Also delete the plugin data*). Active plugins have no Delete action —
+deactivate first. Deleting runs the uninstall lifecycle (§9a). Programmatic
+equivalents:
 
 ```php
-$result = extension_installer()->deletePlugin($slug); // InstallResult
+$result = extension_installer()->deletePlugin($slug);                 // InstallResult, keeps data
+$result = app('cms.plugin_lifecycle')->uninstall($slug, purgeData: true); // PluginUninstallResult
 ```
 
 The slug is validated (lowercase slug-like; no `/`, `\`, `..`), the path is
 resolved internally from `plugins/`, and a `realpath` containment check ensures
-only `plugins/{slug}` is removed. An **active** plugin is refused.
+only `plugins/{slug}` is removed. An **active** plugin, or one an active plugin
+requires, is refused.
 
 ðŸ”µ **Not implemented:** remote-URL install, CLI install, marketplace, file editor.
 
@@ -858,7 +1028,7 @@ add_action('cms.scripts.settings.loading', function (\TheNguyen\CMS\Services\Scr
 `script_warning_count`, `asset_warning_count`, `plugin_script_sources`,
 `theme_script_sources`.
 
-## Sitemap providers (CORE-SITEMAP-R1)
+## Sitemap providers
 
 `/sitemap.xml` is a sitemap index. Each provider contributes child sitemaps at
 `/sitemaps/{provider}-{type}-{locale}-{n}.xml`, cut into chunks of
@@ -891,7 +1061,7 @@ return a query of the **public, indexable** rows of a type in a locale from
   `ContentSeoProvider` to keep noindex content out of the sitemap. Core calls
   it once per chunk.
 
-## Taxonomy content constraint (CORE-P17-1)
+## Taxonomy content constraint
 
 `app('cms.taxonomy.content_constraint')` (class
 `TheNguyen\CMS\Taxonomy\Query\ContentTaxonomyConstraint`) narrows a
@@ -937,6 +1107,60 @@ $seam->relatedTo($related, $post, ContentTaxonomyConstraint::MODE_SAME_CATEGORY)
 - The legacy `RelatedContentSelector` (default post related list, Page
   Builder related source) keeps its own behaviour, including its automatic
   "latest excluding self" fallback. It is not part of this contract.
+
+## Public files: the `uploads` disk
+
+Core registers a Laravel filesystem disk named `uploads`. Its root is the public
+uploads tree the media library already uses (`CmsPath::uploads()`, default
+`public/uploads`) and its URLs are `<APP_URL>/uploads/...`. The web server serves
+these files directly, so **no `php artisan storage:link` is needed**.
+
+```php
+use Illuminate\Support\Facades\Storage;
+
+// Public file: always under your own plugin slug.
+Storage::disk('uploads')->put('my-plugin/badges/gold.png', $bytes);
+$url = Storage::disk('uploads')->url('my-plugin/badges/gold.png');
+// https://example.com/uploads/my-plugin/badges/gold.png
+
+// Private file: use a private disk instead (default `local` = storage/app/private).
+Storage::disk('local')->put('my-plugin/exports/report.csv', $csv);
+```
+
+Rules:
+
+- **Everything on `uploads` is web-accessible.** Never store secrets, private
+  documents, license data, session data or package-trust material there.
+- **Namespace by plugin slug** (`<plugin-slug>/...`). The root is shared with the
+  media library (`YYYY/MM/...`); never write at the root, never touch other folders.
+- **The disk is not an upload validator.** It stores whatever name and bytes you
+  give it. A plugin that accepts user uploads MUST check, before writing: an
+  allow-list of extensions, the real MIME type of the content (`finfo`, e.g.
+  Laravel's `mimetypes:` rule), the size, and MUST generate the stored filename
+  itself (e.g. `Str::random(16).'.png'` or `Str::slug($name).'.png'` with a fixed
+  extension; never the client name). Never write script files (`.php`, `.phtml`,
+  `.phar`, `.cgi`, `.shtml`, …) or names with several extensions. Core media
+  (`MediaManager`) does all of this; reuse it (`app('cms.media')->upload()`) when
+  the file is media.
+- Core ships an execution guard for the uploads directory (Apache/LiteSpeed) and
+  documents the Nginx rule, but that protects the server, not your users: it does
+  not stop HTML, SVG or other active content from being served. It is a second
+  line of defence, never the reason to skip validation.
+- Never write, rename or delete `.htaccess` (or any dotfile) in the uploads root:
+  the guard belongs to Core.
+- `url()` does not percent-encode (Laravel local-disk behaviour); prefer ASCII
+  slugged names.
+- `../` paths are refused by the filesystem layer (`PathTraversalDetected`).
+- Files and directories get Laravel's public permissions (`0644` / `0755`); the
+  web server user must be able to write `public/uploads`. Core never chmods it.
+- A host that defines its own `filesystems.disks.uploads` keeps it; Core only adds
+  the disk when it is absent. It survives `config:cache`.
+
+Migrating from `Storage::disk('public')` (used only to get a public URL): write new
+files to `uploads` under your slug and store the new path/URL. Core does not move
+existing files; copy them in your plugin's own upgrade step if you need to, and
+keep reading old paths from `public` until they are migrated. The Laravel `public`
+disk and `storage:link` are unchanged.
 
 ---
 

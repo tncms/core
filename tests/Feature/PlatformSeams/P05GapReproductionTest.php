@@ -13,9 +13,9 @@ use TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegis
 use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 
 /**
- * CORE-LOTTERY-P05-SEAMS-1 Gate A — the two P05 gaps, reproduced with neutral
- * fixtures and ONLY APIs that exist before and after the phase, so the same
- * file is red on the pre-phase Core (07469e98) and green afterwards.
+ * The two platform-seam gaps, reproduced with neutral
+ * fixtures and ONLY APIs that exist before and after the fix, so the same
+ * file is red on the unfixed Core and green afterwards.
  */
 final class P05GapReproductionTest extends TestCase
 {

@@ -56,14 +56,14 @@ class FrontendController
 
         $locale = $this->resolveLocale($this->routeParam('locale'));
 
-        // P3.3B: the render boundary is the sole writer of the current resource.
-        // CORE-FREEZE-4: publish precedes SEO so the current resource is the
+        // The render boundary is the sole writer of the current resource.
+        // Publish precedes SEO so the current resource is the
         // published authority before SEO is attached.
         $this->resources->publishHome();
 
         // Homepage SEO is site-level (site name / description), even when a
         // static page is used to render it; only that page's robots policy
-        // applies at `/` (CORE-SEO-RELEASE-HARDENING-R1, H2).
+        // applies at `/`.
         $this->seo->forHome();
 
         // Preset/builder homepage (theme-architecture 18): when the active theme
@@ -83,7 +83,7 @@ class FrontendController
             $page = $this->findStaticHomePage();
 
             if ($page !== null && View::exists('theme::pages.page')) {
-                // Owner policy A (CORE-RELEASE-BLOCKERS-R1-CLOSURE): no translation in this
+                // No translation in this
                 // enabled locale is a localized 404 + noindex, rendered by the theme error
                 // contract — never another language's content, never a redirect.
                 if (! $page->hasTranslation($locale)) {
@@ -152,7 +152,7 @@ class FrontendController
     }
 
     /**
-     * Resolve the view for a Page (CORE-THEME-2): the stored template
+     * Resolve the view for a Page: the stored template
      * identifier is mapped through the active theme's validated page-template
      * allowlist; an empty, undeclared or unavailable identifier renders the
      * canonical `theme::pages.page` (safe documented policy — never an
@@ -280,7 +280,7 @@ class FrontendController
             return $prepared->finalize(response($this->renderContent($this->pageView($page), $page, $locale)));
         }
 
-        // CORE-PLATFORM-SEAMS-R2: nothing owns the path; a default-locale dictionary
+        // Nothing owns the path; a default-locale dictionary
         // projection of a base (/tim-kiem) 301s to its canonical key path (/search).
         if ($locale === $this->languages->defaultCode() && ($alias = $this->defaultLocaleAlias()) !== null) {
             // Root-relative, like cms.canonical-locale (never via APP_URL / a "/public" root).
@@ -292,7 +292,7 @@ class FrontendController
 
     /**
      * The Page that currently renders at `/` is canonical only there: its public
-     * slug URL answers 301 to the locale's home (owner contract B). Only the page
+     * slug URL answers 301 to the locale's home. Only the page
      * FrontPage proves is rendered at `/` (section layouts and latest-posts homes
      * redirect nothing), so a reassignment restores the old slug immediately.
      * Root-relative Location like cms.canonical-locale; credential and
@@ -359,10 +359,10 @@ class FrontendController
     }
 
     /**
-     * The content gate (CORE-CONTENT-EXT-R1): ownership, persisted availability
+     * The content gate: ownership, persisted availability
      * and the owner's SEO override, decided after the publication check and
      * before anything renders. A non-200 outcome throws here; Core content
-     * passes through untouched. Not used for the home page (D-8) or preview.
+     * passes through untouched. Not used for the home page or preview.
      */
     private function gateContent(Content $content, string $locale): PreparedContent
     {
@@ -370,7 +370,7 @@ class FrontendController
     }
 
     /**
-     * R1 does not support an owned front page (D-8): home() never serves a
+     * Owned front pages are not supported: home() never serves a
      * plugin-owned page, so its availability can never be bypassed at `/`.
      */
     private function isOwnedContent(Content $content): bool
@@ -669,7 +669,7 @@ class FrontendController
         // here (controller layer) so the theme never queries the database; the
         // theme toggles visibility via show_post_author / show_post_tags.
         if ($content->type === 'post') {
-            // CORE-BLOG-1: the raw App\Models\User author is NO LONGER exposed to
+            // The raw App\Models\User author is NO LONGER exposed to
             // the theme. A privacy-safe PublicAuthorViewModel is attached below via
             // postPresentationData() (as both $publicAuthor and the legacy $author).
             //
@@ -686,7 +686,7 @@ class FrontendController
                 ->with(['taxonomy', 'translations' => fn ($q) => $q->where('locale', $locale)])
                 ->get();
 
-            // CORE-BLOG-1: secure, model-free post-detail presentation contracts
+            // Secure, model-free post-detail presentation contracts
             // (breadcrumbs, categories, previous/next, public author, related).
             // array_merge so $author/$publicAuthor resolve to the safe ViewModel.
             $data = array_merge($data, $this->postPresentationData($content, $locale));
@@ -702,7 +702,7 @@ class FrontendController
     }
 
     /**
-     * Build the CORE-BLOG-1 secure post-detail presentation contracts. Every
+     * Build the secure post-detail presentation contracts. Every
      * value is a presentation-safe ViewModel (or a collection/array of them); no
      * raw Eloquent model is handed to the theme. Resolvers are pulled from the
      * container so a site/plugin can rebind any contract.
@@ -820,14 +820,27 @@ class FrontendController
         // Bounded query (v1.0.0-beta.6.3): paginate instead of loading every
         // published post in the term into memory. Reads ?page= from the request
         // and preserves the existing query string on pagination links.
-        $posts = $term->contents()
-            ->where('type', 'post')
+        $list = fn ($query) => $query->where('type', 'post')
             ->published()
             ->discoverable()
+            // Locale-exact: only posts with a
+            // translation in this locale that has a usable slug, filtered before pagination
+            // so the total, last page and every page match what can be linked. Mirrors the
+            // URL authority (Content::localeSlug(): a NULL or '' slug has no URL).
+            ->whereHas('translations', static fn ($q) => $q->where('locale', $locale)
+                ->whereNotNull('slug')->where('slug', '!=', ''))
             ->with(['translations' => fn ($q) => $q->where('locale', $locale)])
             ->orderByDesc('published_at')
             ->paginate($this->archivePerPage())
             ->withQueryString();
+        $posts = $list($term->contents());
+
+        // A hub category (no post of its own, posts in subcategories)
+        // is listed in the sitemap, so its archive lists those posts instead of rendering empty. An archive
+        // with posts of its own is unchanged.
+        if ($posts->total() === 0 && ($descendants = $this->liveDescendantIds($term)) !== []) {
+            $posts = $list(Content::query()->whereHas('terms', static fn ($q) => $q->whereKey($descendants)));
+        }
 
         // A later page is its own canonical (only ?page= kept), never page 1.
         $this->seo->paginated($posts->currentPage(), $posts->lastPage());
@@ -843,6 +856,30 @@ class FrontendController
             'title' => $title,
             'posts' => $posts,
         ])->render());
+    }
+
+    /**
+     * Live descendants of $term through live terms of its own taxonomy, the same walk the sitemap uses to
+     * list a hub (CoreSitemapProvider::termsWithListedPosts). A parent cycle ends: each id is visited once.
+     *
+     * @return list<int>
+     */
+    private function liveDescendantIds(Term $term): array
+    {
+        $seen = [(int) $term->getKey() => true];
+        $found = [];
+        for ($level = [(int) $term->getKey()]; $level !== [];) {
+            $children = Term::query()->where('taxonomy_id', $term->taxonomy_id)->whereIn('parent_id', $level)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+            $level = [];
+            foreach ($children as $id) {
+                if (! isset($seen[$id])) {
+                    $seen[$id] = true;
+                    $found[] = $level[] = $id;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**

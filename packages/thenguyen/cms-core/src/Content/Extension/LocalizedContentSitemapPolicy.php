@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Content\Extension;
 
 /**
- * Locale-aware owner indexability (CORE-38-TOPLIST-SEAMS-R1), an optional
+ * Locale-aware owner indexability, an optional
  * refinement of {@see ContentSitemapPolicy}.
  *
  * When a provider implements it, Core asks with the locale of the sitemap

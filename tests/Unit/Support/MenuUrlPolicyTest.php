@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Support\MenuUrlPolicy;
 
 /**
- * CORE-MENU-URL-1 — adversarial unit corpus for the canonical menu-URL safety
+ * Adversarial unit corpus for the canonical menu-URL safety
  * authority. These assert the navigation-scheme classification directly (no DB,
  * no HTTP): every executable scheme — including obfuscated and mixed-case
  * variants — must be rejected, while every legitimate relative/absolute

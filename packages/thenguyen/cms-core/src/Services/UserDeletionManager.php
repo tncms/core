@@ -14,7 +14,7 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
 
 /**
  * The single Core-owned authority for deleting user accounts
- * (CORE-USER-LIFECYCLE-1, v1.0.0-beta.7.1.31).
+ * (v1.0.0-beta.7.1.31).
  *
  * Every Core-supported user-deletion path routes through {@see delete()} (or
  * {@see deleteMany()}), which runs a synchronous, typed, transaction-scoped
@@ -99,6 +99,11 @@ class UserDeletionManager
         DB::beginTransaction();
 
         try {
+            // Take the privileged-identity lock FIRST, before any
+            // read, so the last-Super-Admin count below is a consistent read taken
+            // after the lock (REPEATABLE READ snapshot) and the lock order matches
+            // PrivilegedIdentityService (lock row, then user rows).
+            \TheNguyen\CMS\Security\SerializedTransaction::lockWithin(\TheNguyen\CMS\Security\SerializedTransaction::PRIVILEGED_IDENTITY);
             $fresh = $this->lockTarget($user);
 
             if ($fresh === null) {
@@ -107,6 +112,10 @@ class UserDeletionManager
 
                 return UserDeletionResult::absent();
             }
+
+            // Super Admin targets need a Super
+            // Admin actor, and the last effective Super Admin is never deleted.
+            app(\TheNguyen\CMS\Security\Identity\PrivilegedIdentityService::class)->assertDeletionAllowed([(int) $fresh->getKey()], $actor);
 
             $veto = $this->runHandlers(new UserDeletionContext(
                 userId: (int) $fresh->getKey(),
@@ -121,7 +130,13 @@ class UserDeletionManager
                 return UserDeletionResult::vetoed($veto);
             }
 
+            // cms_role_user.user_id has no FK; never leave
+            // role rows (notably super-admin) behind for a reused account id.
             $deleted = (bool) $fresh->delete();
+
+            if ($deleted) {
+                DB::table('cms_role_user')->where('user_id', $fresh->getKey())->delete();
+            }
 
             DB::commit();
 
@@ -131,6 +146,7 @@ class UserDeletionManager
             // UserDeletionVetoException, which is handled inside runHandlers):
             // fail closed — roll back and re-throw. Never continue the deletion.
             DB::rollBack();
+            $this->auditRefusal($e);
 
             throw $e;
         }
@@ -158,6 +174,11 @@ class UserDeletionManager
         DB::beginTransaction();
 
         try {
+            // Take the privileged-identity lock FIRST, before any
+            // read, so the last-Super-Admin count below is a consistent read taken
+            // after the lock (REPEATABLE READ snapshot) and the lock order matches
+            // PrivilegedIdentityService (lock row, then user rows).
+            \TheNguyen\CMS\Security\SerializedTransaction::lockWithin(\TheNguyen\CMS\Security\SerializedTransaction::PRIVILEGED_IDENTITY);
             /** @var array<int, UserDeletionResult> $results */
             $results = [];
             /** @var array<int, Model> $locked */
@@ -188,6 +209,10 @@ class UserDeletionManager
                 $results[$id] = UserDeletionResult::deleted(false); // provisional
             }
 
+            if (! $vetoed && $locked !== []) {
+                app(\TheNguyen\CMS\Security\Identity\PrivilegedIdentityService::class)->assertDeletionAllowed(array_keys($locked), $actor);
+            }
+
             if ($vetoed) {
                 // Atomic: a single veto aborts the whole batch, nothing deleted.
                 DB::rollBack();
@@ -197,7 +222,13 @@ class UserDeletionManager
 
             // Phase 2 — all allowed: delete in the same deterministic order.
             foreach ($locked as $id => $fresh) {
-                $results[$id] = UserDeletionResult::deleted((bool) $fresh->delete());
+                $deleted = (bool) $fresh->delete();
+
+                if ($deleted) {
+                    DB::table('cms_role_user')->where('user_id', $id)->delete();
+                }
+
+                $results[$id] = UserDeletionResult::deleted($deleted);
             }
 
             DB::commit();
@@ -205,8 +236,16 @@ class UserDeletionManager
             return $results;
         } catch (\Throwable $e) {
             DB::rollBack();
+            $this->auditRefusal($e);
 
             throw $e;
+        }
+    }
+
+    private function auditRefusal(\Throwable $e): void
+    {
+        if ($e instanceof \TheNguyen\CMS\Security\SecurityInvariantViolation) {
+            app(\TheNguyen\CMS\Security\Identity\PrivilegedIdentityService::class)->recordPendingDenial($e);
         }
     }
 

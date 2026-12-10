@@ -41,7 +41,7 @@ class FrontendPasswordResetController
         // Whatever the broker reports (sent, unknown user, broker throttle), the
         // response is identical, so the form never reveals whether an account exists.
         //
-        // CORE-RELEASE-BLOCKERS-R1 (P14-R2): the account-dependent work (token hash
+        // The account-dependent work (token hash
         // and insert, mail transport) runs after the response is produced, so neither
         // its duration nor its failure can reveal an account. Under PHP-FPM / LiteSpeed
         // the response is flushed before it runs; elsewhere the broker's own timebox
@@ -55,7 +55,7 @@ class FrontendPasswordResetController
             }
         });
 
-        // CORE-P14-1: back to this locale's own form, never the (untrusted) Referer.
+        // Back to this locale's own form, never the (untrusted) Referer.
         return redirect()->to(cms_localized_route('password.request'))
             ->with('status', __('If an account exists for that email address, a password reset link has been sent.'));
     }
@@ -90,7 +90,7 @@ class FrontendPasswordResetController
         );
 
         if ($status !== Password::PASSWORD_RESET) {
-            // CORE-P14-1: an unknown address reports the same error as a bad token,
+            // An unknown address reports the same error as a bad token,
             // so the reset form is not an account-existence oracle.
             $status = $status === Password::INVALID_USER ? Password::INVALID_TOKEN : $status;
 

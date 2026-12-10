@@ -7,9 +7,14 @@ namespace TheNguyen\CMS\Console\Commands;
 use Illuminate\Console\Command;
 use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
+use TheNguyen\CMS\Security\SecurityActor;
+use TheNguyen\CMS\Security\SecurityAudit;
+use TheNguyen\CMS\Security\SecurityRevision;
+use TheNguyen\CMS\Security\SerializedTransaction;
+use TheNguyen\CMS\Security\SystemContext;
 
 /**
- * Operator bootstrap for `content.ownership.adopt` (CORE-UNIFIED-OWNERSHIP-R1).
+ * Operator bootstrap for `content.ownership.adopt`.
  *
  * The permission is never synced onto a built-in role and super-admin status
  * does not imply it. Operators grant it per user through a dedicated role:
@@ -65,9 +70,31 @@ class ContentOwnershipAdoptersCommand extends Command
             return self::FAILURE;
         }
 
-        $action === 'grant'
-            ? $role->users()->syncWithoutDetaching([$user->getKey()])
-            : $role->users()->detach($user->getKey());
+        // A set-N grant is a trusted-operator
+        // identity mutation: serialized, audited in its transaction, revision bumped.
+        $context = SystemContext::console($this->getName() ?? 'cms:content-ownership:adopters');
+        SerializedTransaction::run(SerializedTransaction::PRIVILEGED_IDENTITY, function () use ($action, $role, $user, $context): void {
+            $held = $role->users()->whereKey($user->getKey())->exists();
+            $changed = $action === 'grant'
+                ? count($role->users()->syncWithoutDetaching([$user->getKey()])['attached']) > 0
+                : $role->users()->detach($user->getKey()) > 0;
+
+            if (! $changed) {
+                return;
+            }
+
+            SecurityRevision::bump((int) $user->getKey());
+            app(SecurityAudit::class)->recordMutation(
+                'identity.roles.'.($action === 'grant' ? 'grant' : 'revoke'),
+                SecurityActor::system($context),
+                'user',
+                (int) $user->getKey(),
+                ['roles' => $held ? [self::ROLE] : []],
+                ['roles' => $action === 'grant' ? [self::ROLE] : []],
+                'cli_content_ownership_adopters',
+            );
+        });
+        app('cms.permission')->flushResolutionCache();
 
         $this->info("{$action}: user {$user->getKey()}");
 

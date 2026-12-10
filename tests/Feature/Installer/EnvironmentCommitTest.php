@@ -9,7 +9,7 @@ use TheNguyen\CMS\Services\InstallerManager;
 use Tests\TestCase;
 
 /**
- * CORE-INSTALLER-2 — the single install-commit environment authority.
+ * The single install-commit environment authority.
  *
  * commitEnvironment() is the ONLY place a permanent .env is created: it generates
  * a unique permanent APP_KEY on a fresh commit, and REUSES (never rotates) an

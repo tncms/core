@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\InstallerManager;
 use Tests\TestCase;
 
 /**
- * CORE-DIST-1-H2 — regression guards for the zero-CLI installer fixes uncovered
+ * Regression guards for the zero-CLI installer fixes uncovered
  * by end-to-end HTTP install of the extracted shared-hosting artifact.
  *
  * Both defects made the browser wizard unusable without a terminal, and both

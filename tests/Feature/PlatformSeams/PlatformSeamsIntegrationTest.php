@@ -15,7 +15,7 @@ use TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegis
 use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 
 /**
- * CORE-PLATFORM-SEAMS-R1 Phase 3 — one plugin using every contract at once
+ * One plugin using every contract at once
  * (owned content, availability, theme-overridden views, dictionary segments)
  * through activation, deactivation and reactivation, with deterministic
  * results independent of plugin registration order.
@@ -77,7 +77,7 @@ final class PlatformSeamsIntegrationTest extends TestCase
     public function test_one_plugin_across_ownership_views_routes_and_lifecycle(): void
     {
         $this->makeSeamTheme('seam-int', ['plugins/seam-full/public/card.blade.php' => 'INT-THEME-CARD']);
-        app('cms.extension')->activatePlugin('seam-full');
+        app('cms.extension')->activatePlugin('seam-full', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->freshBoot();
 
         $post = $this->provider('seam-full')::own([
@@ -92,7 +92,7 @@ final class PlatformSeamsIntegrationTest extends TestCase
         $this->assertStringContainsString($path, implode(' ', array_column(app('cms.seo')->sitemap(), 'loc')));
 
         // Deactivate: owned content hidden (hide_404), namespace gone, no dictionary contribution next boot.
-        app('cms.extension')->deactivatePlugin('seam-full');
+        app('cms.extension')->deactivatePlugin('seam-full', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->freshBoot();
 
         $this->get($path)->assertNotFound();
@@ -102,7 +102,7 @@ final class PlatformSeamsIntegrationTest extends TestCase
         $this->assertSame('seam-full', app('cms.content_ownership')->ownershipOf($post->id)->owner, 'ownership survives');
 
         // Reactivate: all contracts resume with no data change.
-        app('cms.extension')->activatePlugin('seam-full');
+        app('cms.extension')->activatePlugin('seam-full', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->freshBoot();
 
         $this->get($path)->assertOk();
@@ -136,7 +136,7 @@ final class PlatformSeamsIntegrationTest extends TestCase
         $results = [];
 
         foreach ([['seam-full', 'seam-peer'], ['seam-peer', 'seam-full']] as $order) {
-            app('cms.settings')->set('extensions.active_plugins', $order);
+            \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', $order);
             settings()->clearCache();
             $this->freshBoot();
 

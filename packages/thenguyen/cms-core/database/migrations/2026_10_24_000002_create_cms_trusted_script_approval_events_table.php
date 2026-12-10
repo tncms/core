@@ -7,8 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Append-only audit trail for trusted external script approvals
- * (CORE-EXTENSION-TRUST S1). Every approve / revoke writes one row in the same
+ * Append-only audit trail for trusted external script approvals.
+ * Every approve / revoke writes one row in the same
  * transaction as the approval change. Additive; never updated or deleted by Core.
  */
 return new class extends Migration

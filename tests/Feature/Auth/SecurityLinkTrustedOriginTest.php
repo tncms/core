@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1 — security links never take their origin
+ * Security links never take their origin
  * from the request.
  *
  * Password-reset and email-verification links carry a capability (a reset token,

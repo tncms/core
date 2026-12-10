@@ -11,7 +11,7 @@ use Tests\Feature\Media\Concerns\InteractsWithFrontendMedia;
 use Tests\TestCase;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 §6 — S-M1 (admin upload page) and S-M2 (admin media search).
+ * Admin upload page and admin media search.
  */
 final class AdminMediaHardeningTest extends TestCase
 {
@@ -30,7 +30,7 @@ final class AdminMediaHardeningTest extends TestCase
         parent::tearDown();
     }
 
-    // ---- S-M1
+    // ----
 
     public function test_panel_user_without_media_upload_cannot_open_the_upload_page(): void
     {
@@ -75,7 +75,7 @@ final class AdminMediaHardeningTest extends TestCase
         $this->assertTrue(MediaUpload::canAccess());
     }
 
-    // ---- S-M2
+    // ----
 
     public function test_media_search_requires_media_view(): void
     {

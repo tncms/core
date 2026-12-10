@@ -14,7 +14,7 @@ use TheNguyen\CMS\Update\UpdateManifest;
 use TheNguyen\CMS\Update\UpdateVerifier;
 
 /**
- * CORE-UPGRADE-2 — security certification (§security).
+ * Security certification.
  *
  * Proves the download/verification pipeline fails closed on every hostile input:
  * TLS/transport failure, non-HTTPS URLs, checksum mismatch, size mismatch,

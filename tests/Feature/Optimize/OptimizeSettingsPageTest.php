@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\CmsCachePolicy;
 
 /**
- * CORE-OPTIMIZE-1 — Settings → Optimize admin surface (§30). Exercises the real
+ * Settings → Optimize admin surface. Exercises the real
  * Filament page: authorization gate, default rendering, ON/OFF persistence, and
  * the Clear CMS Cache header action.
  */
@@ -30,13 +30,13 @@ class OptimizeSettingsPageTest extends TestCase
         // Anonymous is rejected by the existing settings.manage gate.
         $this->assertFalse(SettingsPage::canAccess());
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->assertTrue(SettingsPage::canAccess());
     }
 
     public function test_optimize_toggle_renders_enabled_by_default(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             ->assertSet('data.optimize_cache_enabled', true);
@@ -44,7 +44,7 @@ class OptimizeSettingsPageTest extends TestCase
 
     public function test_toggle_off_persists_and_disables_policy(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             // Provide a valid form: site name is a localized key that mounts
@@ -62,7 +62,7 @@ class OptimizeSettingsPageTest extends TestCase
 
     public function test_toggle_on_persists_and_enables_policy(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->settings()->set(CmsCachePolicy::SETTING_KEY, false);
 
         Livewire::test(SettingsPage::class)
@@ -78,7 +78,7 @@ class OptimizeSettingsPageTest extends TestCase
 
     public function test_clear_cms_cache_header_action_runs(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(SettingsPage::class)
             ->callAction('clearCmsCache')

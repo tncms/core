@@ -1,4 +1,4 @@
-{{-- Account sidebar (CORE-40-ACCOUNT-SHELL-LOCALE-R1): the sidebar render areas,
+{{-- Account sidebar: the sidebar render areas,
      the signed-in user, the permission-filtered navigation and the sign-out form.
      Shared by Core's shell and any theme::account.layout, so a theme never has to
      re-implement navigation, hooks or CSRF. Expects $accountUser and $accountNav

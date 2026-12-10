@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1-CLOSURE — owner policy A (brief §3):
+ * Homepage policy A:
  *
  *   "When the configured homepage has no translation in the requested enabled locale, render a
  *    localized unavailable-page message with HTTP 404 and noindex. Do not fall back to another
@@ -52,7 +52,7 @@ final class HomepagePolicyATest extends TestCase
         File::put($dir.'/views/archives/index.blade.php', '<html lang="{{ current_locale() }}">'.$head.'LATEST-POSTS</html>');
         File::put($dir.'/views/errors/404.blade.php', '<html lang="{{ current_locale() }}">'.$head.'THEME-404<h1>{{ $title }}</h1><p class="msg">{{ $message }}</p><a class="home" href="{{ $homeUrl }}">{{ $homeLabel }}</a></html>');
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'RBC', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     protected function tearDown(): void
@@ -127,7 +127,7 @@ final class HomepagePolicyATest extends TestCase
         return $html;
     }
 
-    // ── brief §3.5 cases ──────────────────────────────────────────────────────
+    // ── Homepage policy cases ─────────────────────────────────────────────────
 
     /** Case 1. */
     public function test_vi_only_home_is_200_in_vi_and_localized_404_in_en(): void

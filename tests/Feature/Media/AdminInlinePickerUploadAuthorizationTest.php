@@ -22,7 +22,7 @@ use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1-H1 — the admin inline MediaPicker upload must require
+ * The admin inline MediaPicker upload must require
  * media.upload on every request, independent of admin.access, page access and UI state.
  *
  * Every scenario drives the real Filament action (mount → fill → submit) on real

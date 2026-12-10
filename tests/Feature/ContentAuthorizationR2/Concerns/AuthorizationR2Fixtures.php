@@ -11,7 +11,7 @@ use Tests\Feature\ContentActionAuthorization\Concerns\ActionFixtures;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Fixtures for CORE-CONTENT-AUTHORIZATION-R2 (private drafts, extension-owned content).
+ * Fixtures for the content authorization tests (private drafts, extension-owned content).
  *
  * Each synthetic plugin (a real directory under the temp plugins root, see
  * ContentAuthorityFixtures) gets a `Decider`: the plugin's own code asking

@@ -15,7 +15,7 @@ use TheNguyen\CMS\Http\Exceptions\TranslationUnavailableHttpException;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1-CLOSURE — regression guards around policy A (brief §3.4, §8, §11):
+ * Regression guards around homepage policy A:
  * exact headers, cache semantics, no open redirect, no leakage of a draft or other-language title,
  * query cost of `/`, and the exception remaining an ordinary NotFoundHttpException for consumers.
  */
@@ -42,7 +42,7 @@ final class HomepagePolicyARegressionTest extends TestCase
         File::put($dir.'/views/archives/index.blade.php', 'ARCHIVE');
         File::put($dir.'/views/errors/404.blade.php', 'THEME-404 <a class="home" href="{{ $homeUrl }}">{{ $homeLabel }}</a>');
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'RBC R', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     protected function tearDown(): void

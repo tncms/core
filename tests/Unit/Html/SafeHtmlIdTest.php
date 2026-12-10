@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Support\Html\SafeHtmlId;
 
-/** CORE-HTML-SANITIZER-A11Y-R1 §3 (revision 2): the Core-reserved authored-content id namespace. */
+/** The Core-reserved authored-content id namespace. */
 final class SafeHtmlIdTest extends TestCase
 {
     public static function valid(): array

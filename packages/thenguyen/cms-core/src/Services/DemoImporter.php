@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use TheNguyen\CMS\Contracts\DemoImportHandler;
 use TheNguyen\CMS\Models\Media;
+use TheNguyen\CMS\Security\Settings\ProtectedSettings;
 use TheNguyen\CMS\Support\CmsInfo;
 use TheNguyen\CMS\Support\DemoImportContext;
 use TheNguyen\CMS\Support\DemoPackage;
@@ -28,7 +29,7 @@ use TheNguyen\CMS\Support\ImportResult;
  *   - `homepage`      → theme.{owner}.homepage_layout, a validated pagebuilder/06
  *                       document with media import-key refs resolved (theme only);
  *   - `pages`         → cms_contents Pages with localized translations and
- *                       page-template identifiers (CORE-THEME-2, theme only);
+ *                       page-template identifiers (theme only);
  *   - any other file  → dispatched to the {@see DemoImportHandler} the manifest
  *                       declares in `handlers`; a missing/unimplemented handler is
  *                       skipped with a clear warning (never a hard failure).
@@ -42,6 +43,32 @@ class DemoImporter
 {
     /** Logical files the core imports natively (everything else needs a handler). */
     private const NATIVE_FILES = ['media', 'theme_options', 'homepage', 'menus', 'pages', 'categories', 'tags', 'posts'];
+
+    /** The actor audit rows of the running import/reset name (null = authenticated user). */
+    private ?\TheNguyen\CMS\Security\SecurityActor $auditActor = null;
+
+    /**
+     * A user-visible warning for a failed import step. The exception text can
+     * carry SQL, connection details, paths or imported data, so it goes to the server log only
+     * (secret-looking values masked), under a reference the warning names.
+     */
+    public static function failureWarning(string $what, \Throwable $e): string
+    {
+        $reference = 'DI-'.bin2hex(random_bytes(4));
+        $message = preg_replace(
+            ['/((?:password|passwd|pwd|secret|token|api[_-]?key|signature)\s*[=:]\s*)[^\s&,;)]+/i', '#(https?://[^\s?]+)\?\S+#i'],
+            ['$1***', '$1?***'],
+            $e->getMessage(),
+        );
+        \Illuminate\Support\Facades\Log::warning('TN CMS demo import: '.$what, [
+            'reference' => $reference,
+            'exception' => $e::class,
+            'message' => $message,
+            'at' => basename($e->getFile()).':'.$e->getLine(),
+        ]);
+
+        return $what." (reference {$reference}; details in the server log).";
+    }
 
     public function __construct(
         private readonly SettingsManager $settings,
@@ -95,7 +122,57 @@ class DemoImporter
     /**
      * Import a demo package. Idempotent and reversible (for core-written state).
      */
-    public function import(DemoPackage $package): ImportResult
+    public function import(DemoPackage $package, ?\TheNguyen\CMS\Security\SecurityActor $actor = null): ImportResult
+    {
+        return $this->exclusively($package, fn (): ImportResult => $this->actingAs($actor, fn (): ImportResult => $this->importAs($package)));
+    }
+
+    /**
+     * An import or reset is a database maintenance operation; it never runs beside a
+     * migration, a seeder or a plugin installation on this node, and is refused before any change.
+     *
+     * @param  \Closure(): ImportResult  $run
+     */
+    private function exclusively(DemoPackage $package, \Closure $run): ImportResult
+    {
+        try {
+            ExtensionInstallTransaction::enterMigrationRun();
+        } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException $e) {
+            return ImportResult::failure($package->owner, $package->slug, $e->getMessage());
+        } catch (\Throwable $e) { // e.g. lock directory not writable: refuse before any change, no raw text
+            return ImportResult::failure($package->owner, $package->slug, self::failureWarning('The database maintenance lock is unavailable', $e));
+        }
+
+        try {
+            return $run();
+        } finally {
+            ExtensionInstallTransaction::leaveMigrationRun();
+        }
+    }
+
+    /**
+     * Audit rows of this call name $actor (the operator command's
+     * system context); without one they name the authenticated user, as before. Attribution only:
+     * the actor grants nothing.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $run
+     * @return T
+     */
+    private function actingAs(?\TheNguyen\CMS\Security\SecurityActor $actor, \Closure $run): mixed
+    {
+        $previous = $this->auditActor;
+        $this->auditActor = $actor;
+
+        try {
+            return $run();
+        } finally {
+            $this->auditActor = $previous;
+        }
+    }
+
+    private function importAs(DemoPackage $package): ImportResult
     {
         $owner = $package->owner;
         $slug = $package->slug;
@@ -127,6 +204,7 @@ class DemoImporter
         $layoutKey = $this->settingKey($owner, 'homepage_layout');
         $presetKey = $this->settingKey($owner, 'homepage_preset');
         $provenanceKey = $this->provenanceKey($owner, $slug);
+        $blocked = [];
 
         $existing = $this->settings->get($provenanceKey);
         $isReimport = is_array($existing);
@@ -287,7 +365,7 @@ class DemoImporter
                 }
             }
 
-            // 1c. pages (CORE-THEME-2) — create/update the declared Pages with
+            // 1c. pages — create/update the declared Pages with
             // their page-template identifiers; Core owns every write.
             if ($package->fileName('pages') !== null) {
                 $handled['pages'] = true;
@@ -367,10 +445,24 @@ class DemoImporter
                         $this->themeOptions->set($key, $value, $owner);
                     }
 
+                    // Only Core-allowlisted
+                    // presentation settings are importable; any other key (extension or
+                    // theme activation, registration role, auth, mail, scripts, unknown)
+                    // is skipped before any snapshot or write, warned and audited.
                     $state = is_array($themeSettings['settings'] ?? null) ? $themeSettings['settings'] : [];
                     foreach ($state as $key => $value) {
-                        $capture((string) $key);
-                        $this->settings->set((string) $key, $value);
+                        $key = (string) $key;
+
+                        if (! self::isImportableSetting($key)) {
+                            $blocked[] = $key;
+                            $warnings[] = 'settings: blocked non-importable key "'.self::displayKey($key).'"';
+                            $this->auditBlocked('demo.import.key_blocked', $key);
+
+                            continue;
+                        }
+
+                        $capture($key);
+                        $this->settings->set($key, $value);
                     }
 
                     $steps[] = 'theme_options';
@@ -481,7 +573,7 @@ class DemoImporter
                 $steps[] = $logical;
                 $handlerRan = true;
             } catch (\Throwable $e) {
-                $warnings[] = "Handler for '{$logical}' failed: ".$e->getMessage();
+                $warnings[] = self::failureWarning("Handler for '{$logical}' failed", $e);
                 $skipped[] = $logical;
             }
         }
@@ -518,6 +610,8 @@ class DemoImporter
             'imported_tag_ids' => $tagIds,
             'imported_post_ids' => $postIds,
             'fingerprints' => $fingerprints,
+            // A partial import is shown as such; the count only, no key names.
+            'blocked_settings' => count($blocked),
         ], 'array', [
             'is_public' => false,
             'autoload' => false,
@@ -528,11 +622,14 @@ class DemoImporter
             $owner,
             $slug,
             $batchId,
-            $isReimport ? 'Demo re-imported.' : 'Demo imported.',
+            $blocked !== []
+                ? ($isReimport ? 'Demo re-imported with blocked settings.' : 'Demo imported with blocked settings.')
+                : ($isReimport ? 'Demo re-imported.' : 'Demo imported.'),
             $isReimport ? [] : $steps,
             $isReimport ? $steps : [],
             $skipped,
             $warnings,
+            $blocked,
         );
     }
 
@@ -542,7 +639,12 @@ class DemoImporter
      * place (assets may be shared). Data written by a custom handler is NOT
      * automatically reverted (a warning is added when a handler ran).
      */
-    public function reset(DemoPackage $package): ImportResult
+    public function reset(DemoPackage $package, ?\TheNguyen\CMS\Security\SecurityActor $actor = null): ImportResult
+    {
+        return $this->exclusively($package, fn (): ImportResult => $this->actingAs($actor, fn (): ImportResult => $this->resetAs($package)));
+    }
+
+    private function resetAs(DemoPackage $package): ImportResult
     {
         $owner = $package->owner;
         $slug = $package->slug;
@@ -556,14 +658,30 @@ class DemoImporter
 
         $restored = [];
         $warnings = [];
+        $blocked = [];
 
+        // Reset restores only keys an import may
+        // write (the allowlist and the importer's own owner-scoped keys). A
+        // snapshot from before, or an altered one, never reaches a
+        // protected or non-importable key.
         $snapshot = is_array($provenance['settings_snapshot'] ?? null) ? $provenance['settings_snapshot'] : [];
         foreach ($snapshot as $key => $entry) {
             if (! is_array($entry)) {
                 continue;
             }
-            $this->restoreKey((string) $key, $entry);
-            $restored[] = (string) $key;
+
+            $key = (string) $key;
+
+            if (! $this->isRestorableKey($key, $owner)) {
+                $blocked[] = $key;
+                $warnings[] = 'settings: blocked restore of non-importable key "'.self::displayKey($key).'"';
+                $this->auditBlocked('demo.reset.key_blocked', $key);
+
+                continue;
+            }
+
+            $this->restoreKey($key, $entry);
+            $restored[] = $key;
         }
 
         $layoutSnapshot = $provenance['layout_snapshot'] ?? null;
@@ -637,16 +755,17 @@ class DemoImporter
             $owner,
             $slug,
             is_string($provenance['batch_id'] ?? null) ? $provenance['batch_id'] : '',
-            'Demo import reset.',
+            $blocked !== [] ? 'Demo import reset with blocked settings.' : 'Demo import reset.',
             [],
             $restored,
             [],
             $warnings,
+            $blocked,
         );
     }
 
     /**
-     * Read-only import preview (dry-run, CORE-THEME-2): reports what an import
+     * Read-only import preview (dry-run): reports what an import
      * WOULD create, update, set or skip — without a single write. Covers the
      * native files; a declared custom handler is listed as opaque.
      *
@@ -759,6 +878,12 @@ class DemoImporter
                 $data = ($f = $package->filePath('theme_options')) !== null ? $this->readJson($f) : null;
                 $count = is_array($data) ? count(is_array($data['options'] ?? null) ? $data['options'] : []) : 0;
                 $actions[] = ['file' => 'theme_options', 'action' => 'set', 'detail' => $count.' option(s)'];
+
+                foreach (array_keys(is_array($data['settings'] ?? null) ? $data['settings'] : []) as $key) {
+                    if (! self::isImportableSetting((string) $key)) {
+                        $warnings[] = 'settings: key "'.self::displayKey((string) $key).'" is not importable and will be skipped.';
+                    }
+                }
             }
 
             if ($package->preset !== null) {
@@ -990,7 +1115,7 @@ class DemoImporter
                 $row = $this->media->importFile($absolute, $meta);
                 $map[$key] = (int) $row->id;
             } catch (\Throwable $e) {
-                $warnings[] = "media '{$key}' could not be imported: ".$e->getMessage();
+                $warnings[] = self::failureWarning("media '{$key}' could not be imported", $e);
             }
         }
 
@@ -1112,6 +1237,53 @@ class DemoImporter
     // ---------------------------------------------------------------------
     // Keys
     // ---------------------------------------------------------------------
+
+    /**
+     * The Core-owned allowlist of global
+     * settings a demo package may set. Presentation and reading defaults only.
+     * Unknown keys are not importable; protected (privileged / system-owned)
+     * keys never are, whatever the allowlist says.
+     */
+    public const IMPORTABLE_SETTINGS = [
+        'general.site_name', 'general.site_tagline', 'general.site_description',
+        'general.date_format', 'general.time_format', 'general.favicon',
+        'reading.posts_per_page', 'reading.feed_items_count', 'reading.feed_content_mode',
+        'seo.title_separator', 'seo.default_meta_title', 'seo.default_meta_description', 'seo.default_og_image',
+    ];
+
+    /** Exact-match only: no case, accent or whitespace variant of a key is importable. */
+    public static function isImportableSetting(string $key): bool
+    {
+        return in_array($key, self::IMPORTABLE_SETTINGS, true) && ! ProtectedSettings::isProtected($key);
+    }
+
+    /** A key a reset may restore: an importable setting or the importer's own key for this owner. */
+    private function isRestorableKey(string $key, string $owner): bool
+    {
+        if (ProtectedSettings::isProtected($key)) {
+            return false;
+        }
+
+        return self::isImportableSetting($key)
+            || in_array($key, [$this->settingKey($owner, 'homepage_layout'), $this->settingKey($owner, 'homepage_preset'), 'reading.homepage_display', 'reading.homepage_page_id'], true)
+            || str_starts_with($key, $this->themeOptionKey($owner, ''));
+    }
+
+    private static function displayKey(string $key): string
+    {
+        return mb_substr((string) preg_replace('/[^\x20-\x7E]/', '?', $key), 0, 120);
+    }
+
+    private function auditBlocked(string $action, string $key): void
+    {
+        app('cms.security_audit')->recordDenial(
+            $action,
+            $this->auditActor ?? \TheNguyen\CMS\Security\SecurityActor::from(auth()->user()),
+            'setting',
+            null,
+            substr(ProtectedSettings::classOf($key).':'.sha1($key), 0, 64),
+        );
+    }
 
     private function settingKey(string $owner, string $name): string
     {

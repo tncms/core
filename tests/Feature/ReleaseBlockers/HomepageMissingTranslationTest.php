@@ -11,14 +11,14 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (TD-R3): a static homepage that has no translation for the requested
+ * A static homepage that has no translation for the requested
  * language is not indexed there and is absent from that locale's sitemap. Never copies one translation
  * into another.
  *
- * SUPERSEDED IN PART by owner policy A (CORE-RELEASE-BLOCKERS-R1-CLOSURE, docs/core-release-blockers-r1-closure/02):
- * R1 kept the visible output (200, default-language title, empty body); the owner then chose a localized
+ * SUPERSEDED IN PART by homepage policy A (see HomepagePolicyATest):
+ * The original fix kept the visible output (200, default-language title, empty body); the owner then chose a localized
  * 404 + noindex with no other-language content. The three `/en` assertions below were updated to that
- * decision; every other R1 guarantee is unchanged. The full policy matrix is HomepagePolicyATest.
+ * decision; every other guarantee is unchanged. The full policy matrix is HomepagePolicyATest.
  */
 final class HomepageMissingTranslationTest extends TestCase
 {
@@ -43,7 +43,7 @@ final class HomepageMissingTranslationTest extends TestCase
         File::put($dir.'/views/posts/post.blade.php', 'POST');
         File::put($dir.'/views/archives/index.blade.php', 'ARCHIVE');
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'RB1', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     protected function tearDown(): void

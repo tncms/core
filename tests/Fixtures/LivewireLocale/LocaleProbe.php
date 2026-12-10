@@ -7,7 +7,7 @@ namespace Tests\Fixtures\LivewireLocale;
 use Livewire\Component;
 
 /**
- * CORE-P12-4 fixture: a plugin-style frontend Livewire component on an account
+ * Fixture: a plugin-style frontend Livewire component on an account
  * route. Each render reports the locale context the update request saw.
  */
 final class LocaleProbe extends Component

@@ -526,7 +526,7 @@ class HomepageLayoutPage extends Page
             $schema[] = $this->buildComponent((string) $subKey, is_array($subSpec) ? $subSpec : [], (string) $subKey);
         }
 
-        // ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): Move up / Move down buttons besides drag.
+        // Move up / Move down buttons besides drag (WCAG 2.1.1 / 2.5.7).
         $repeater = Repeater::make($statePath)->label($label)->schema($schema)->collapsible()->reorderableWithButtons();
 
         if (is_int($spec['max'] ?? null)) {
@@ -578,7 +578,7 @@ class HomepageLayoutPage extends Page
     }
 
     /**
-     * CORE-P16-1: category/tag pickers search the Core taxonomy directory (bounded, no preload;
+     * Category/tag pickers search the Core taxonomy directory (bounded, no preload;
      * admin-locale labels with the same fallback chain as before). A schema taxonomy the
      * directory does not support keeps the previous option list.
      */

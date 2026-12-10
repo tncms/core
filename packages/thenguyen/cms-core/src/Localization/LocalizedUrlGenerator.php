@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * CORE-L10N.1B — the single URL builder for the localization platform.
+ * The single URL builder for the localization platform.
  *
  * It turns a {@see RouteDescriptor} into a prefix-free canonical path, applies the Core prefix
  * policy for a target locale (delegating to the one prefix authority, {@see LanguageManager::localizedUrl()},

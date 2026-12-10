@@ -11,9 +11,11 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -22,6 +24,7 @@ use Illuminate\Support\Str;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
+use TheNguyen\CMS\Security\SecurityInvariantViolation;
 use TheNguyen\CMS\Services\PermissionManager;
 
 /**
@@ -95,6 +98,22 @@ class RoleResource extends Resource
                         ->label(tn_trans('System role'))
                         ->disabled()
                         ->helperText(tn_trans('System roles are managed by TN CMS and cannot be deleted.')),
+
+                    // The role definition authority re-checks
+                    // the flag (never super-admin/admin, never with a non-delegable permission).
+                    Toggle::make(Role::DELEGABLE_ASSIGNMENT)
+                        ->label(tn_trans('Assignable by delegated user managers'))
+                        ->disabled(fn (?Role $record): bool => $record !== null && in_array($record->slug, [Role::SUPER_ADMIN, Role::ADMIN], true))
+                        ->dehydrated(false)
+                        ->helperText(tn_trans('Users who can create or edit users (but are not Super Administrators) may assign this role only when enabled, and only if it grants nothing beyond their own permissions.')),
+
+                    // Re-checked by the role definition
+                    // authority (never super-admin/admin, only registration-safe permissions).
+                    Toggle::make(Role::REGISTRATION_ELIGIBLE)
+                        ->label(tn_trans('Can receive public registrations'))
+                        ->disabled(fn (?Role $record): bool => $record !== null && in_array($record->slug, [Role::SUPER_ADMIN, Role::ADMIN], true))
+                        ->dehydrated(false)
+                        ->helperText(tn_trans('Allows this role to be chosen for new public accounts. Only roles whose permissions are all registration-safe qualify.')),
                 ])
                 ->columns(2),
         ];
@@ -225,6 +244,10 @@ class RoleResource extends Resource
      * Sync a role's permissions from form state. The super-admin role always
      * keeps every permission, so it can never be accidentally emptied.
      *
+     * No longer the admin path — the Create/Edit pages go
+     * through {@see \TheNguyen\CMS\Security\Rbac\RoleDefinitionService} (Super Administrator, recent
+     * authentication, audit). Kept for trusted PHP callers; it authorizes nothing.
+     *
      * @param  array<string, mixed>  $state
      */
     public static function syncPermissions(Role $role, array $state): void
@@ -249,23 +272,81 @@ class RoleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return cms_can('roles.manage');
+        // Role definitions are Super Administrator only;
+        // roles.manage no longer authorizes them (it is a non-delegable capability).
+        return self::actorIsSuperAdmin();
     }
 
     public static function canCreate(): bool
     {
-        return cms_can('roles.manage');
+        return self::actorIsSuperAdmin();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return cms_can('roles.manage');
+        return self::actorIsSuperAdmin();
     }
 
     public static function canDelete(Model $record): bool
     {
         // System roles (including super-admin) are never deletable.
-        return cms_can('roles.manage') && $record->getAttribute('is_system') !== true;
+        return self::actorIsSuperAdmin() && $record->getAttribute('is_system') !== true;
+    }
+
+    public static function actorIsSuperAdmin(): bool
+    {
+        return app('cms.permission')->isSuperAdmin(auth()->user());
+    }
+
+    /**
+     * Run a role-definition mutation. A refusal becomes a danger notification
+     * (with a password-confirmation link when recent authentication is missing)
+     * and halts the action: never a partial save or a 500.
+     *
+     * @template T
+     *
+     * @param  \Closure(): T  $mutation
+     * @return T
+     */
+    public static function throughAuthority(\Closure $mutation, string $returnUrl): mixed
+    {
+        try {
+            return $mutation();
+        } catch (SecurityInvariantViolation $e) {
+            $notification = Notification::make()
+                ->title(tn_trans('Role not saved'))
+                ->body($e->getMessage())
+                ->danger()
+                ->persistent();
+
+            if ($e->reasonCode() === 'reauth_required') {
+                $notification->actions([
+                    \Filament\Actions\Action::make('confirm')
+                        ->label(tn_trans('Confirm password'))
+                        ->url(\App\Filament\Admin\Pages\ConfirmPasswordPage::urlReturningTo($returnUrl)),
+                ]);
+            }
+
+            $notification->send();
+
+            throw new Halt;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $state  raw form state
+     */
+    public static function delegableFromState(array $state): bool
+    {
+        return (bool) ($state[Role::DELEGABLE_ASSIGNMENT] ?? false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $state  raw form state
+     */
+    public static function registrationEligibleFromState(array $state): bool
+    {
+        return (bool) ($state[Role::REGISTRATION_ELIGIBLE] ?? false);
     }
 
     public static function canDeleteAny(): bool

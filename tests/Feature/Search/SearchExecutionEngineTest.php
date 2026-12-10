@@ -369,7 +369,7 @@ class SearchExecutionEngineTest extends TestCase
 
     // 12. Knowledge Library / Ecommerce stability — no OPTIONAL entity providers
     // auto-wired. A fresh app boot registers the platform plus the Core default
-    // "content" provider (CORE-SEARCH-1 GAP 1); optional plugin providers
+    // "content" provider; optional plugin providers
     // (product/book/author) only appear when their plugin is active.
     public function test_only_core_content_provider_is_registered_by_default(): void
     {

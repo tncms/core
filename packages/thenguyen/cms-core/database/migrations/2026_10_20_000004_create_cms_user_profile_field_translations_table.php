@@ -7,9 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Account Profile Field Engine — P1-A (CORE-ACCOUNT-PROFILE-1).
+ * Account Profile Field Engine.
  *
- * Localized labels/help/option-labels for groups and fields. See ADR §5.4.
+ * Localized labels/help/option-labels for groups and fields.
  * Follows Core's parent+child translation shape (cf. cms_content_translations):
  * one row per (owner_type, owner_id, locale). owner_type is 'group' | 'field'.
  */

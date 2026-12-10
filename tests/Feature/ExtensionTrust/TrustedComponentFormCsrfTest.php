@@ -15,11 +15,11 @@ use Tests\Feature\ExtensionTrust\Concerns\TrustedComponentFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-EXTENSION-TRUST S2 — a disposable fixture form rendered through the
+ * A disposable fixture form rendered through the
  * trusted slot pipeline, submitted as a plain (JavaScript-free) multipart POST
- * with Laravel's real CSRF verification (brief §3.5, acceptance S2-1/S2-2/S2-5).
+ * with Laravel's real CSRF verification.
  *
- * Laravel skips CSRF verification while running unit tests; as in S1-R1 a
+ * Laravel skips CSRF verification while running unit tests; here a
  * subclass removes ONLY that bypass, so the framework's own comparison runs.
  */
 final class TrustedComponentFormCsrfTest extends TestCase

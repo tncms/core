@@ -11,10 +11,10 @@ use TheNguyen\CMS\Models\Setting;
 use TheNguyen\CMS\Services\CmsCachePolicy;
 
 /**
- * CORE-OPTIMIZE-1 — canonical CMS Cache policy authority.
+ * Canonical CMS Cache policy authority.
  *
- * Proves the policy contract (§26), infrastructure isolation (§27), targeted
- * Clear semantics (§29), and the §17 recursion boundary: the enabled flag stays
+ * Proves the policy contract, infrastructure isolation, targeted
+ * Clear semantics, and the recursion boundary: the enabled flag stays
  * resolvable through cms_settings even when the cache layer it governs is empty.
  */
 class CmsCachePolicyTest extends TestCase

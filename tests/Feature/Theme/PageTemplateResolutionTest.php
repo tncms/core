@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\ContentManager;
 use TheNguyen\CMS\Services\ThemeManager;
 
 /**
- * CORE-THEME-2 — frontend resolution of the stored page-template identifier
+ * Frontend resolution of the stored page-template identifier
  * through the active theme's allowlist, over real HTTP requests.
  */
 final class PageTemplateResolutionTest extends TestCase
@@ -75,7 +75,7 @@ final class PageTemplateResolutionTest extends TestCase
 
     public function test_default_template_renders_canonical_page_view(): void
     {
-        $this->assertTrue($this->themes()->activate('ptr-a'));
+        $this->assertTrue($this->themes()->activate('ptr-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->makePage('Plain', 'plain-page', null);
 
         $response = $this->get('/plain-page');
@@ -87,7 +87,7 @@ final class PageTemplateResolutionTest extends TestCase
 
     public function test_declared_template_renders_declared_view(): void
     {
-        $this->assertTrue($this->themes()->activate('ptr-a'));
+        $this->assertTrue($this->themes()->activate('ptr-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->makePage('CV', 'cv-page', 'cv');
 
         $response = $this->get('/cv-page');
@@ -100,7 +100,7 @@ final class PageTemplateResolutionTest extends TestCase
 
     public function test_injected_invalid_database_value_renders_safely(): void
     {
-        $this->assertTrue($this->themes()->activate('ptr-a'));
+        $this->assertTrue($this->themes()->activate('ptr-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $page = $this->makePage('Evil', 'evil-page', null);
 
         // Bypass the admin allowlist: raw hostile values straight into the DB.
@@ -117,10 +117,10 @@ final class PageTemplateResolutionTest extends TestCase
 
     public function test_theme_switch_preserves_value_but_renders_new_theme_default(): void
     {
-        $this->assertTrue($this->themes()->activate('ptr-a'));
+        $this->assertTrue($this->themes()->activate('ptr-a', actor: \Tests\Support\TrustedLifecycle::actor()));
         $page = $this->makePage('CV', 'switch-page', 'cv');
 
-        $this->assertTrue($this->themes()->activate('ptr-b'));
+        $this->assertTrue($this->themes()->activate('ptr-b', actor: \Tests\Support\TrustedLifecycle::actor()));
 
         // Stored identifier untouched by the switch.
         $this->assertSame('cv', $page->fresh()->template);

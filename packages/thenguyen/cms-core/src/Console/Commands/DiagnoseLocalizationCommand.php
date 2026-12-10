@@ -15,7 +15,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-L10N.1B — inspects the Localization Platform: active/registered strategies, registered
+ * Inspects the Localization Platform: active/registered strategies, registered
  * resolvers, language configuration, deprecated plugin config, and — for a given URL or the home
  * context — the selected resolver and the generated switch targets. Reports no secrets.
  */

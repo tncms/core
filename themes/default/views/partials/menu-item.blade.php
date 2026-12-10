@@ -40,7 +40,7 @@
     'menu__item--mega' => $isMega,
     'is-active' => $active,
 ])>
-    {{-- CORE-MENU-URL-1: Core hydration marks items whose URL failed the safe-URL
+    {{-- Core hydration marks items whose URL failed the safe-URL
          policy as non-linkable (url dropped to ''). Render a non-interactive label
          for those so an unsafe/rejected URL can never become an executable href;
          safe items (incl. '#' dropdown parents) keep their anchor. --}}

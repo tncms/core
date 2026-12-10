@@ -17,7 +17,7 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionResult;
 use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
 
 /**
- * CORE-USER-LIFECYCLE-1 — certifies the Core-owned vetoable user-deletion
+ * Certifies the Core-owned vetoable user-deletion
  * lifecycle at the service level: baseline deletion, typed veto, fail-closed
  * unexpected failures, the documented transaction boundary, and atomic batch
  * semantics. Core carries NO Business Reviews / plugin knowledge — every handler
@@ -25,7 +25,9 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
  */
 final class UserDeletionLifecycleTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase {
+        beginDatabaseTransaction as beginRefreshDatabaseTransaction;
+    }
 
     private UserDeletionManager $manager;
 
@@ -34,22 +36,45 @@ final class UserDeletionLifecycleTest extends TestCase
         parent::setUp();
 
         $this->manager = app('cms.user.deletion');
+    }
 
-        // Synthetic dependent table with a real cascade FK to users. Stands in
-        // for any plugin's user-owned rows so the cascade + rollback can be
-        // proven without depending on a plugin schema.
+    /**
+     * Synthetic dependent table with a real cascade FK to users. Stands in for
+     * any plugin's user-owned rows so the cascade + rollback can be proven
+     * without depending on a plugin schema.
+     *
+     * MySQL and MariaDB commit implicitly on DDL. Created inside RefreshDatabase's
+     * wrapping transaction it would end that transaction and turn the deletion
+     * transaction into a savepoint of a transaction that no longer exists
+     * (`SAVEPOINT trans2 does not exist`). On those engines the table is created
+     * before the wrapping transaction and dropped after its rollback. SQLite DDL
+     * is transactional, so there it stays inside the transaction as before.
+     * Test-only; the assertions are unchanged.
+     */
+    public function beginDatabaseTransaction(): void
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $this->beginRefreshDatabaseTransaction();
+            $this->createDependentsTable();
+
+            return;
+        }
+
+        Schema::dropIfExists('lifecycle_test_dependents');
+        $this->createDependentsTable();
+        $this->beginRefreshDatabaseTransaction();
+
+        // Registered after the rollback callback, so it runs outside the transaction.
+        $this->beforeApplicationDestroyed(static fn () => Schema::dropIfExists('lifecycle_test_dependents'));
+    }
+
+    private function createDependentsTable(): void
+    {
         Schema::create('lifecycle_test_dependents', function ($table): void {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('note')->nullable();
         });
-    }
-
-    protected function tearDown(): void
-    {
-        Schema::dropIfExists('lifecycle_test_dependents');
-
-        parent::tearDown();
     }
 
     private function makeUser(string $email): User
@@ -335,6 +360,14 @@ final class UserDeletionLifecycleTest extends TestCase
         $actor = $this->makeUser('actor@example.test');
         $target = $this->makeUser('target@example.test');
 
+        // An actor-attributed deletion of another account is
+        // authorized at the deletion authority (users.delete, in-scope target).
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
+        $remover = \TheNguyen\CMS\Models\Role::query()->create(['name' => 'Remover', 'slug' => 'remover']);
+        $remover->permissions()->sync(\TheNguyen\CMS\Models\Permission::query()->where('slug', 'users.delete')->pluck('id')->all());
+        $remover->users()->attach($actor->id);
+        app('cms.permission')->flushResolutionCache();
+
         $seenActorId = 'unset';
         $this->manager->registerPreDelete(function (UserDeletionContext $ctx) use (&$seenActorId) {
             $seenActorId = $ctx->actorId();
@@ -448,6 +481,12 @@ final class UserDeletionLifecycleTest extends TestCase
 
         // Reload-lock + delete (+ cascade handled by the DB engine). No plugin
         // introspection, no global scans.
-        $this->assertLessThanOrEqual(3, count($queries), 'No-handler deletion must stay query-lean.');
+        // The identity authority adds exactly its invariants: the
+        // privileged-identity lock row (taken by the deletion transaction and
+        // re-asserted by the identity authority), one bounded Super Admin lookup
+        // for the target ids, and removal of the target's role rows (no FK on
+        // cms_role_user.user_id). 3 + 3 = 6.
+        $this->assertLessThanOrEqual(6, count($queries), 'No-handler deletion must stay query-lean.');
+        $this->assertSame(0, collect($queries)->filter(fn ($q) => ! str_contains($q['query'], 'where'))->count(), 'No unbounded statement.');
     }
 }

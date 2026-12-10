@@ -19,7 +19,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 | are used so Laravel's built-in reset/verification notifications resolve with
 | no extra wiring.
 |
-| CORE-40-ACCOUNT-SHELL-LOCALE-R1: every route is registered twice — the
+| Every route is registered twice — the
 | canonical unprefixed path under its original name (unchanged), and a
 | {locale}-prefixed twin for each ACTIVE language under the same name suffixed
 | ".localized" (/en/login → cms.auth.login.localized). Both run Core's locale

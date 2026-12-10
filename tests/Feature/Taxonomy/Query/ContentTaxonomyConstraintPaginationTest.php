@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Taxonomy\Query\ContentTaxonomyConstraint;
 
 /**
- * CORE-P17-1: real pagination and query-cost composition of `cms.taxonomy.content_constraint`.
+ * Real pagination and query-cost composition of `cms.taxonomy.content_constraint`.
  *
  * 60 published posts n = 1..60. Category A on n % 2 == 0, category B on n % 3 == 0, tag X on n % 5 == 0.
  * Three posts share each published_at, so the caller's (published_at DESC, id DESC) order needs its id tie-breaker.

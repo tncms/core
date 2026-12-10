@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Versioned remote update-metadata contract (CORE-UPGRADE-2, §metadata).
+ * Versioned remote update-metadata contract.
  *
  * The immutable, validated description of ONE published release for ONE channel,
  * parsed from the remote feed document a running site fetches over HTTPS. Remote

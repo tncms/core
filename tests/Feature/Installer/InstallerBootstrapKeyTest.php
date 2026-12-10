@@ -9,7 +9,7 @@ use TheNguyen\CMS\Services\InstallerBootstrapKey;
 use Tests\TestCase;
 
 /**
- * CORE-INSTALLER-2 — the ephemeral pre-install bootstrap key.
+ * The ephemeral pre-install bootstrap key.
  *
  * A file-backed key (storage/framework/tncms-installer.key) that lets a keyless
  * fresh extract boot cookie/session encryption BEFORE any .env exists. It must be

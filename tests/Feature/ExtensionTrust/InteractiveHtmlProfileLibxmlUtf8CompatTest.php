@@ -10,7 +10,7 @@ use TheNguyen\CMS\Support\TrustedComponents\InteractiveHtmlProfile;
 use TheNguyen\CMS\Support\TrustedComponents\InteractiveProfileViolation;
 
 /**
- * CORE-HTML-LIBXML-UTF8-COMPAT-R1: valid trusted-component HTML must not be classified as "malformed" only
+ * Valid trusted-component HTML must not be classified as "malformed" only
  * because the DOM cross-check could not parse it. On libxml 2.11.x–2.12.x the http-equiv charset switch failed
  * ("Memory allocation failed"), the synthetic root disappeared and every valid output was rejected.
  */

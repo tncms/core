@@ -18,7 +18,7 @@ use TheNguyen\CMS\Models\TrustedScriptApproval;
 use TheNguyen\CMS\Models\TrustedScriptApprovalEvent;
 
 /**
- * CORE-EXTENSION-TRUST S1-R1 — Gate B: CSRF + RBAC for approve/revoke over the
+ * CSRF + RBAC for approve/revoke over the
  * REAL transport.
  *
  * The Trusted Scripts actions are Filament table actions on a Livewire page, so

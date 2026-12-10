@@ -16,10 +16,10 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — plugin permission persistence on the
- * activation / re-install lifecycle (T-D1), definition ownership, the Roles
- * screen no longer dropping registered-but-unpersisted slugs (P08 G-P08-1),
- * and namespaced/legacy plugin seeder resolution (P08 G-P08-2).
+ * Plugin permission persistence on the
+ * activation / re-install lifecycle, definition ownership, the Roles
+ * screen no longer dropping registered-but-unpersisted slugs,
+ * and namespaced/legacy plugin seeder resolution.
  *
  * Fixture plugins are real directories with real providers under a temp plugins
  * root, booted through ExtensionManager exactly like a later request.
@@ -115,7 +115,7 @@ PHP);
         $grants = $this->grants();
         $rows = Permission::query()->count();
 
-        $result = app('cms.plugin_lifecycle')->activate('ca-perm-a');
+        $result = app('cms.plugin_lifecycle')->activate('ca-perm-a', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertTrue($result->success, $result->message);
         $this->assertSame(0, Permission::query()->where('slug', 'like', 'ca-perm-a.%')->count(), 'not booted yet on the activating request');
 
@@ -127,9 +127,9 @@ PHP);
         $this->assertSame([], settings('extensions.permission_sync_pending', []));
 
         // Repeat activation, deactivation + reactivation and a re-install are idempotent.
-        app('cms.plugin_lifecycle')->deactivate('ca-perm-a');
-        app('cms.plugin_lifecycle')->activate('ca-perm-a');
-        app('cms.plugin_lifecycle')->install('ca-perm-a');
+        app('cms.plugin_lifecycle')->deactivate('ca-perm-a', actor: \Tests\Support\TrustedLifecycle::actor());
+        app('cms.plugin_lifecycle')->activate('ca-perm-a', actor: \Tests\Support\TrustedLifecycle::actor());
+        app('cms.plugin_lifecycle')->install('ca-perm-a', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->nextRequestBoot();
         $this->nextRequestBoot();
 
@@ -141,8 +141,8 @@ PHP);
     {
         $this->writePermissionPlugin('ca-perm-b', ['ca-perm-b.view']);
         $this->writePermissionPlugin('ca-perm-c', ['ca-perm-b.view', 'posts.publish', 'ca-perm-c.view']);
-        app('cms.plugin_lifecycle')->activate('ca-perm-b');
-        app('cms.plugin_lifecycle')->activate('ca-perm-c');
+        app('cms.plugin_lifecycle')->activate('ca-perm-b', actor: \Tests\Support\TrustedLifecycle::actor());
+        app('cms.plugin_lifecycle')->activate('ca-perm-c', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->nextRequestBoot();
 
         $permissions = app('cms.permission');
@@ -197,8 +197,8 @@ PHP);
         require_once $this->root().'/ca-seed-ns/database/seeders/CaSeedNsSeeder.php';
         require_once $this->root().'/ca-seed-legacy/database/seeders/CaLegacyFixtureSeeder.php';
 
-        $ns = app('cms.plugin_lifecycle')->activate('ca-seed-ns');
-        $legacy = app('cms.plugin_lifecycle')->activate('ca-seed-legacy');
+        $ns = app('cms.plugin_lifecycle')->activate('ca-seed-ns', actor: \Tests\Support\TrustedLifecycle::actor());
+        $legacy = app('cms.plugin_lifecycle')->activate('ca-seed-legacy', actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->assertContains('Plugins\\CaSeedNs\\Database\\Seeders\\CaSeedNsSeeder', $ns->ranSeeders);
         $this->assertContains('CaLegacyFixtureSeeder', $legacy->ranSeeders);

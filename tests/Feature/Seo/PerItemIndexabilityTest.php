@@ -14,7 +14,7 @@ use TheNguyen\CMS\Models\Term;
 use TheNguyen\CMS\Sitemap\SitemapSettings;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1, Track A: a per-item robots restriction on
+ * A per-item robots restriction on
  * Post, Page, Category and Tag (`seo_robots`). It can only add noindex/nofollow to
  * the inherited site policy, never loosen it; a noindex item stays reachable,
  * leaves the sitemap, and changes no other resource.

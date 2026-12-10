@@ -15,7 +15,7 @@ use TheNguyen\CMS\Content\Extension\PreparedContent;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-CONTENT-EXT-R1 M2 — the single-content gate: status decided before any
+ * The single-content gate: status decided before any
  * view renders, Core-mapped headers, inactive/missing owner fallbacks,
  * preview untouched, Core content byte-for-byte unchanged.
  */
@@ -51,6 +51,7 @@ final class ContentResponseGateTest extends TestCase
     public function test_core_article_is_unchanged(): void
     {
         $post = $this->corePost('Plain Core Article');
+        app('auth')->guard()->forgetUser(); // anonymous visitor: an authenticated view is no-store
 
         $response = $this->get($this->path($post));
 
@@ -62,6 +63,7 @@ final class ContentResponseGateTest extends TestCase
     public function test_available_managed_article_renders_with_revalidating_cache_header(): void
     {
         $post = $this->ownedPost('cx-alpha', 'Managed Available');
+        app('auth')->guard()->forgetUser(); // anonymous visitor: an authenticated view is no-store
 
         $response = $this->get($this->path($post));
 
@@ -138,8 +140,9 @@ final class ContentResponseGateTest extends TestCase
         // Availability is the ACTIVE owner's state; inactive uses the fallback only.
         $this->cxPlugin('cx-alpha')->availability($post->id, ContentAvailability::Unavailable);
 
-        app('cms.extension')->deactivatePlugin('cx-alpha');
+        app('cms.extension')->deactivatePlugin('cx-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
+        app('auth')->guard()->forgetUser(); // anonymous visitor: an authenticated view is no-store
 
         $response = $this->get($this->path($post));
 
@@ -159,13 +162,13 @@ final class ContentResponseGateTest extends TestCase
     {
         $this->writeCxPlugin('cx-vanish');
         app('cms.extension')->flushRegistry();
-        app('cms.extension')->activatePlugin('cx-vanish');
+        app('cms.extension')->activatePlugin('cx-vanish', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
         $this->cxPlugin('cx-vanish')->registerGuard(); // owned content is governed by its owner's guard
         $post = $this->ownedPost('cx-vanish', 'Managed Missing Owner');
         $path = $this->path($post);
 
-        app('cms.extension')->deactivatePlugin('cx-vanish');
+        app('cms.extension')->deactivatePlugin('cx-vanish', actor: \Tests\Support\TrustedLifecycle::actor());
         \Illuminate\Support\Facades\File::deleteDirectory($this->cxRoot().DIRECTORY_SEPARATOR.'cx-vanish');
         app('cms.extension')->flushRegistry();
 

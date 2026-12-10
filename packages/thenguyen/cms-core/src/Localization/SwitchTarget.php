@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N.1B — the normalized result of resolving a language-switch target for one locale.
+ * The normalized result of resolving a language-switch target for one locale.
  *
  * It is the ONLY shape a theme renders. Themes must not know the strategy, the resolver, or
  * how the URL was built — they read these fields. It is produced by the Core

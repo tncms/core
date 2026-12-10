@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Upgrade;
 use Throwable;
 
 /**
- * Journaled, file-level Core promotion transaction (CORE-UPGRADE-WIN-R1).
+ * Journaled, file-level Core promotion transaction.
  *
  * Replaces the whole-directory rename of 7.1.35 and earlier, which failed on
  * Windows whenever any process held a handle under a Core root (NTFS refuses to

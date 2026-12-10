@@ -9,7 +9,7 @@ use TheNguyen\CMS\View\AdjacentPostViewModel;
 
 /**
  * Resolves the previous (older) and next (newer) published posts adjacent to the
- * current post in the active locale (CORE-BLOG-1). Either side may be null when
+ * current post in the active locale. Either side may be null when
  * the current post is first/last. Ordering authority is publication time with a
  * stable id tie-breaker.
  */

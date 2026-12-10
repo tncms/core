@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * APP_NAME (config/session.php: Str::slug(APP_NAME).'-session'), and the database
  * step writes the operator's APP_NAME to .env — so without pinning, the very next
  * wizard request looks for a renamed cookie, orphans the session that carries the
- * verified DB config, and bounces the operator back a step (CORE-DIST-1-H2). A
+ * verified DB config, and bounces the operator back a step. A
  * fixed installer cookie keeps the multi-step flow on one session.
  */
 class InstallerSession

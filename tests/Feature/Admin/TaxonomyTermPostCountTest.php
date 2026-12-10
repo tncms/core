@@ -21,7 +21,7 @@ use TheNguyen\CMS\Models\Term;
 use TheNguyen\CMS\Services\ContentManager;
 
 /**
- * CORE-39-FINAL-BUGFIX: the Categories/Tags admin "Posts" column.
+ * The Categories/Tags admin "Posts" column.
  *
  * The column used to render the dormant cms_terms.count column, which Core
  * only ever writes as 0, so a category with a published post showed "0"
@@ -46,7 +46,7 @@ final class TaxonomyTermPostCountTest extends TestCase
         app('cms.taxonomy')->ensureCoreTaxonomies();
 
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

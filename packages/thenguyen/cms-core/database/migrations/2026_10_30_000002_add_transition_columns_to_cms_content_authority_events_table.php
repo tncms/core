@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Ownership transitions in the audit log (CORE-UNIFIED-OWNERSHIP-R1): the
+ * Ownership transitions in the audit log: the
  * previous and new owner, the trusted origin of the change (interactive,
  * extension, operator, reconcile) and a server-generated correlation id.
  * Additive and nullable: existing rows (claimed/detached) keep their meaning.

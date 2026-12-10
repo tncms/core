@@ -1,5 +1,5 @@
 {{--
-    Default Theme — specialized 404 page (CORE-FRONTEND-1).
+    Default Theme — specialized 404 page.
 
     Theme specialized tier of the error hierarchy: a Not Found page that leads
     with the canonical search action so a visitor who hit a dead link can find

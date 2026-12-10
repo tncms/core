@@ -1,5 +1,5 @@
 {{--
-    CORE-A14-FINAL-CLOSURE-R1, A14 (WCAG 4.1.2, axe nested-interactive). Filament's multiple select
+    A14 (WCAG 4.1.2, axe nested-interactive). Filament's multiple select
     draws its value badges, each with an interactive "Remove <label>" <button>, inside the trigger
     <button class="fi-select-input-btn">. This Core Alpine directive runs only on selects carrying
     the Core hook `x-tn-select-a11y` (added to every Filament Select by AdminPanelProvider::boot()
@@ -13,13 +13,13 @@
         selected values (aria-describedby); marks it aria-haspopup=listbox / aria-controls;
       - after a badge is removed, returns focus to the next remaining "Remove" button, or to the
         trigger, if Filament left focus on <body>.
-    CORE-H-Z1-REMEDIATION-R1, H-C1: the field <label> lives outside Filament's wire:ignore region, so
+    The field <label> lives outside Filament's wire:ignore region, so
     every Livewire re-render (e.g. a server-side validation error) morphs it back to the server HTML,
     which has no id. The trigger's aria-labelledby then pointed at a missing id and the trigger lost
     its name. Each detached select is therefore kept in a registry (removed by Alpine's cleanup) and
     re-linked - idempotently - after Livewire's public `morphed` / `island.morphed` hooks, only for
     selects inside the morphed component. One pair of hooks is registered per page.
-    CORE-H-Z1-REMEDIATION-R1, H-N9 (WCAG 2.4.3): Escape on an open select inside a modal closed the whole
+    WCAG 2.4.3: Escape on an open select inside a modal closed the whole
     modal and dropped focus to <body>. Filament's select closes its own dropdown on Escape without stopping
     propagation, and its guard (`select.dropdown.isActive && $event.stopPropagation()`) can never fire:
     `dropdown` is the panel element (no isActive), and by the time the event bubbles to that guard the
@@ -28,11 +28,11 @@
     element, whether its dropdown was open, and in the bubble phase on the same element stops the event
     only if it was. The select itself still handles the key (closes, keeps focus on the trigger); a second
     Escape reaches the modal as normal. Nothing outside the select's root is listened to.
-    Single selects contain no nested control, so nothing is moved; since CORE-H-Z1-REMEDIATION-R2 (O-N10)
+    Single selects contain no nested control, so nothing is moved;
     their trigger is named by the field label as well (see nameSingle). No HTML is parsed or written,
     no global DOM API is patched, nothing is hidden from assistive technology, and listeners are
     attached to the component's own value container and removed by Alpine's cleanup.
-    CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1, L-10 (WCAG 1.3.1 / 4.1.2, axe aria-required-children /
+    L-10 (WCAG 1.3.1 / 4.1.2, axe aria-required-children /
     aria-required-parent / list / aria-input-field-name): Filament puts role="listbox" on the dropdown panel,
     but the options are <li role="option"> inside a plain <ul> (an implicit list) and, when searchable, next to
     the search <input>; the listbox had no name. Browsers exposed each option as a list item with no selected
@@ -41,7 +41,7 @@
     group semantics. Filament re-renders the options inside that <ul> on open, search and option loads through
     the instance's renderOptions(); that one instance method is wrapped (and restored on cleanup) so the roles
     are re-applied after each render. Filament selects options by class and tag, never by role.
-    CORE-H-Z1-REMEDIATION-R3, ER-5 (WCAG 3.1.2): a Core language select (Settings, the content "Language"
+    WCAG 3.1.2: a Core language select (Settings, the content "Language"
     fields) lists native language names - text in another language than the interface. Core puts the codes
     whose label is a native name in data-tn-option-lang on the select root; langParts then sets lang=<code>
     on each Filament option whose data-value is one of them (after every renderOptions(), like L-10), and on
@@ -90,7 +90,7 @@
 
     var links = new Set();
 
-    // CORE-H-Z1-REMEDIATION-R2: aria-describedby is shared with the H-N4 field-errors integration (it
+    // aria-describedby is shared with the field-errors integration (it
     // appends the error id), so only this script's own token is added, never the whole value replaced.
     function addDescribedBy(trigger, id) {
         var list = (trigger.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
@@ -133,7 +133,7 @@
         }
         Livewire.hook('morphed', onMorphed);
         Livewire.hook('island.morphed', onMorphed);
-        // CORE-H-Z1-REMEDIATION-R2: Filament re-renders schema parts (e.g. an action dialog's form after a
+        // Filament re-renders schema parts (e.g. an action dialog's form after a
         // validation error) through its own partial renderer (support/resources/js/partials.js), which
         // calls Alpine.morph directly, so Livewire's `morphed` hook does not fire for them. Livewire's public
         // message interceptor does; the handler runs on the next task, after Filament's microtask morph.
@@ -170,12 +170,12 @@
         });
     }
 
-    // CORE-H-Z1-REMEDIATION-R2, O-N10 (WCAG 4.1.2 / 2.4.6 / 3.3.2): a single select's trigger has no
+    // WCAG 4.1.2 / 2.4.6 / 3.3.2: a single select's trigger has no
     // name source but its own content, so it was named by the placeholder ("Select an option") or by the
     // chosen value - never by the field label, whose `for` points at an id no element carries. The trigger
     // is named by the label (aria-labelledby) and described by Filament's value container, which stays
-    // inside it and shows the chosen option or the placeholder (aria-describedby), as A14 does for
-    // multiple selects. Nothing is moved. The same registry re-links it after every morph (H-C1).
+    // inside it and shows the chosen option or the placeholder (aria-describedby), as the integration does for
+    // multiple selects. Nothing is moved. The same registry re-links it after every morph.
     function nameSingle(el, select, fieldId, utilities) {
         var trigger = select.selectButton;
         var values = select.selectedDisplay;
@@ -204,7 +204,7 @@
         }
     }
 
-    // ER-5: see the header. Returns the option pass for structureListbox, or null for other selects.
+    // See the header. Returns the option pass for structureListbox, or null for other selects.
     function langParts(el, select, utilities) {
         var codes = (el.getAttribute('data-tn-option-lang') || '').split(/\s+/).filter(Boolean);
         if (! codes.length) {

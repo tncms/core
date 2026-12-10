@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Upgrade;
 use ZipArchive;
 
 /**
- * Storage needed by one Core upgrade attempt (CORE-UPGRADE-DISK-QUOTA-P0-R1).
+ * Storage needed by one Core upgrade attempt.
  *
  * Derived from the planned operations, not a fixed multiplier:
  *  - staging      = exact sum of uncompressed entry sizes from the package's

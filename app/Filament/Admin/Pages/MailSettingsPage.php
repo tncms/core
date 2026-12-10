@@ -20,7 +20,7 @@ use TheNguyen\CMS\Mail\MailSettingsValidator;
 use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
 
 /**
- * System Settings → Mail (Core Mail Platform · CORE-MAIL-1 · ADR-CORE-MAIL-001/002/003).
+ * System Settings → Mail (Core Mail Platform).
  *
  * A thin admin surface over the Core Mail Platform. It reads/writes ONLY through
  * {@see MailSettingsRepository} (which persists via the canonical SettingsManager/cms_settings
@@ -44,7 +44,10 @@ class MailSettingsPage extends Page
 
     public static function canAccess(): bool
     {
-        return cms_can('settings.manage');
+        // SMTP / transport configuration is Super
+        // Administrator only (settings.mail is a non-delegable capability). Filament
+        // re-checks this on mount and on every Livewire request.
+        return app('cms.permission')->isSuperAdmin(auth()->user());
     }
 
     public static function getNavigationLabel(): string
@@ -126,7 +129,40 @@ class MailSettingsPage extends Page
             return;
         }
 
-        $this->repository()->save($state);
+        // Re-checked at the mutation, with a
+        // recent, session-bound password confirmation.
+        $actor = auth()->user();
+
+        if (! app('cms.permission')->isSuperAdmin($actor)) {
+            app('cms.security_audit')->recordDenial('settings.mail.update', \TheNguyen\CMS\Security\SecurityActor::from($actor), 'settings', null, 'not_super_admin');
+            abort(403);
+        }
+
+        if (! \TheNguyen\CMS\Security\RecentAuthentication::isValidFor($actor)) {
+            // Recorded like every other reauth refusal.
+            app('cms.security_audit')->recordDenial('settings.mail.update', \TheNguyen\CMS\Security\SecurityActor::from($actor), 'settings', null, 'reauth_required');
+
+            Notification::make()
+                ->title(tn_trans('Confirm your password'))
+                ->body(tn_trans('Recent authentication is required to change mail settings.'))
+                ->actions([
+                    \Filament\Actions\Action::make('confirm')
+                        ->label(tn_trans('Confirm password'))
+                        ->url(ConfirmPasswordPage::urlReturningTo(static::getUrl())),
+                ])
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        // Settings and their audit row commit together (field names only, never values).
+        // The privileged-identity lock is the top-level transaction, so
+        // lock contention is retried; the repository re-takes it (nested) and re-checks.
+        \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::PRIVILEGED_IDENTITY, function () use ($state, $actor): void {
+            $this->repository()->save($state, $actor);
+            app('cms.security_audit')->recordMutation('settings.mail.update', \TheNguyen\CMS\Security\SecurityActor::from($actor), 'settings', null, null, ['fields' => array_values(array_map('strval', array_keys($state)))]);
+        });
         $this->repository()->recordValidation();
 
         // Re-apply persisted settings into Laravel Mail immediately for this process.
@@ -145,6 +181,11 @@ class MailSettingsPage extends Page
                 ->label(tn_trans('Test connection'))
                 ->icon('heroicon-o-signal')
                 ->action(function (): void {
+                    // Uses the stored SMTP credentials.
+                    if (! $this->recentlyAuthenticatedFor('settings.mail.test')) {
+                        return;
+                    }
+
                     app(MailConfigurationBridge::class)->apply();
                     $result = app(MailConnectionTester::class)->testConnection();
 
@@ -165,6 +206,11 @@ class MailSettingsPage extends Page
                         ->default((string) settings()->get('general.admin_email', '')),
                 ])
                 ->action(function (array $data): void {
+                    // Sends with the stored credentials to a chosen recipient.
+                    if (! $this->recentlyAuthenticatedFor('settings.mail.test')) {
+                        return;
+                    }
+
                     app(MailConfigurationBridge::class)->apply();
                     $result = app(MailConnectionTester::class)->sendTest((string) $data['to']);
 
@@ -174,6 +220,40 @@ class MailSettingsPage extends Page
                         ->send();
                 }),
         ];
+    }
+
+    /**
+     * Super Administrator (fresh resolution) with recent authentication; otherwise the
+     * refusal is audited and the confirm-password prompt shown.
+     */
+    private function recentlyAuthenticatedFor(string $action): bool
+    {
+        $actor = auth()->user();
+        app('cms.permission')->flushResolutionCache();
+
+        if (! app('cms.permission')->isSuperAdmin($actor)) {
+            app('cms.security_audit')->recordDenial($action, \TheNguyen\CMS\Security\SecurityActor::from($actor), 'settings', null, 'not_super_admin');
+            abort(403);
+        }
+
+        if (\TheNguyen\CMS\Security\RecentAuthentication::isValidFor($actor)) {
+            return true;
+        }
+
+        app('cms.security_audit')->recordDenial($action, \TheNguyen\CMS\Security\SecurityActor::from($actor), 'settings', null, 'reauth_required');
+
+        Notification::make()
+            ->title(tn_trans('Confirm your password'))
+            ->body(tn_trans('Recent authentication is required to test mail settings.'))
+            ->actions([
+                \Filament\Actions\Action::make('confirm')
+                    ->label(tn_trans('Confirm password'))
+                    ->url(ConfirmPasswordPage::urlReturningTo(static::getUrl())),
+            ])
+            ->danger()
+            ->send();
+
+        return false;
     }
 
     private function repository(): MailSettingsRepository

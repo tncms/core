@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R3, ER-6 (WCAG 1.4.13 Content on Hover or Focus). Filament's x-tooltip directive
+    WCAG 1.4.13 Content on Hover or Focus. Filament's x-tooltip directive
     creates one Tippy instance per trigger (stored by Filament on the trigger as `__x_tippy`) with Tippy's
     defaults: not interactive, so the tooltip hides as soon as the pointer moves onto it, and no Escape
     handling, so it cannot be dismissed without moving the pointer or focus. For the signed-in admin:

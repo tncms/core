@@ -36,7 +36,7 @@ use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptDeclaration;
  * and inline content are screened for obviously unsafe patterns, external URLs
  * must be same-origin or on a small trusted allowlist, and attributes are
  * escaped with event handlers rejected. Absolute URLs never carry userinfo;
- * external ones must be HTTPS on the default port (CORE-EXTENSION-TRUST S1).
+ * external ones must be HTTPS on the default port.
  *
  * Trusted external scripts: handles starting with `ext:` are reserved. They are
  * never registered or enqueued through this API; the
@@ -343,8 +343,8 @@ class AssetRegistry
     /** Build a position bucket's HTML from the enqueued closure. */
     private function buildBucket(string $scope, string $position): AssetRenderResult
     {
-        // Trusted external scripts admitted for THIS request (CORE-EXTENSION-TRUST
-        // S1) join the render as transient entries; they are never stored on this
+        // Trusted external scripts admitted for THIS request
+        // join the render as transient entries; they are never stored on this
         // singleton, so nothing carries over to another request.
         $trusted = $this->admittedTrustedAssets();
         $assets = $this->assets + $trusted;
@@ -782,7 +782,7 @@ class AssetRegistry
             return ! str_contains($lower, ':');
         }
 
-        // Absolute URLs (hardened, CORE-EXTENSION-TRUST S1 / ADR D-8): never
+        // Absolute URLs (hardened): never
         // userinfo, and only http(s).
         $parts = parse_url($url);
 

@@ -8,7 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
  * Immutable description of one sanctioned content write, handed to the owner
- * guard (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * guard.
  *
  * `current` and `changes` are built by Core from the LOCKED database row (never
  * from the caller's in-memory model) and from the normalised values Core is

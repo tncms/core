@@ -12,8 +12,8 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\ContentTranslation;
 
 /**
- * The CMS's own Post/Page search into the Shared Search Platform (CORE-SEARCH-1,
- * GAP 1). This is the Core default provider — always registered, no plugin toggle.
+ * The CMS's own Post/Page search into the Shared Search Platform.
+ * This is the Core default provider — always registered, no plugin toggle.
  *
  * Retrieval composes the Content model's CANONICAL scopes exactly as the public
  * frontend does ({@see Content::scopePublished()} + a per-locale translation whose

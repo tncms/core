@@ -15,7 +15,7 @@ use TheNguyen\CMS\Taxonomy\Query\ContentTaxonomyConstraint;
 use TheNguyen\CMS\Taxonomy\Query\InvalidContentTaxonomyConstraint;
 
 /**
- * CORE-P17-1: public taxonomy-to-content constraint and strict related-content seam
+ * Public taxonomy-to-content constraint and strict related-content seam
  * (`cms.taxonomy.content_constraint`). Behavioural contract: exact result sets, never a docblock check.
  *
  * Fixture (all `post`, published unless noted):

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * Whether a media asset is still referenced (CORE-P12-1). Used by owner self-deletion, which is
+ * Whether a media asset is still referenced. Used by owner self-deletion, which is
  * refused while an asset is in use. Checks Core's own reference sites, then asks plugins through
  * the `cms.media.in_use` filter (bool $inUse, int $mediaId, string $url): a plugin that stores
  * media ids or URLs in its own tables returns true when it still uses the asset.

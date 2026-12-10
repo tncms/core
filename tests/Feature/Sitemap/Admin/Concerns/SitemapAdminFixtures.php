@@ -9,7 +9,7 @@ use TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder;
 use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
-/** CORE-SITEMAP-ADMIN-R1: users holding exactly the sitemap grants a test needs. */
+/** Users holding exactly the sitemap grants a test needs. */
 trait SitemapAdminFixtures
 {
     /**

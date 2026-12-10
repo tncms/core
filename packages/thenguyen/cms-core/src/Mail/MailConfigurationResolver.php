@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Mail;
 
 /**
- * THE single mail configuration authority (Program Core Mail · Phase CORE-MAIL-1 ·
- * ADR-CORE-MAIL-002).
+ * THE single mail configuration authority.
+ *
  *
  * It resolves the effective mail configuration with one precedence, in one place:
  *

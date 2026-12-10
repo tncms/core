@@ -9,7 +9,7 @@ use TheNguyen\CMS\Services\Cache\PublicContentCacheWarmer;
 use Throwable;
 
 /**
- * Canonical CMS Cache policy authority (CORE-OPTIMIZE-1).
+ * Canonical CMS Cache policy authority.
  *
  * Answers one question for every Core optimization-cache consumer:
  * "Is TNCMS application optimization caching enabled?" — so consumers do not
@@ -38,7 +38,7 @@ class CmsCachePolicy
 
     /**
      * Default when the site has no explicit setting: enabled, preserving the
-     * pre-CORE-OPTIMIZE-1 behaviour where the public cache was always on.
+     * earlier behaviour where the public cache was always on.
      */
     public const DEFAULT_ENABLED = true;
 
@@ -96,7 +96,7 @@ class CmsCachePolicy
     /**
      * Same targeted epoch-advance invalidation as {@see clear()}, but returning
      * the full {@see CmsCacheOperationResult} (before/after epoch, honest
-     * success, message key) for operator surfaces (CORE-OPTIMIZE-2 §15).
+     * success, message key) for operator surfaces.
      */
     public function clearResult(): CmsCacheOperationResult
     {
@@ -121,7 +121,7 @@ class CmsCachePolicy
     }
 
     /**
-     * Scoped warm-up of the public content cache domain (CORE-OPTIMIZE-2 §16).
+     * Scoped warm-up of the public content cache domain.
      * Delegates to the bounded, single-flight {@see PublicContentCacheWarmer};
      * never throws. Cache remains optional — a failed warm never breaks content.
      */

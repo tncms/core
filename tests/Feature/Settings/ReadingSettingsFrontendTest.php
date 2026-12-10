@@ -15,7 +15,7 @@ use TheNguyen\CMS\Content\Extension\FrontPage;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-P11-1 — saving Settings → Reading through the real admin page drives
+ * Saving Settings → Reading through the real admin page drives
  * the public homepage, the front-page redirect and the sitemap partition at
  * once (cache invalidated by the save), and a kept-but-inactive static page
  * id has no public effect outside static mode.
@@ -42,7 +42,7 @@ final class ReadingSettingsFrontendTest extends TestCase
         File::put($dir.'/views/posts/post.blade.php', 'POST');
         File::put($dir.'/views/archives/index.blade.php', 'ARCHIVE');
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'P11', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     protected function tearDown(): void
@@ -54,7 +54,7 @@ final class ReadingSettingsFrontendTest extends TestCase
 
     private function saveReading(array $set): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $t = Livewire::test(SettingsPage::class)
             ->set('data.general_site_name', 'Reading Test')
             ->set('data.writing_default_category_id', null);
@@ -121,7 +121,7 @@ final class ReadingSettingsFrontendTest extends TestCase
         $static = $this->page();
         $this->saveReading(['reading_homepage_display' => 'static_page', 'reading_homepage_page_id' => $static->id]);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         Livewire::test(SettingsPage::class)
             ->set('data.settings_locale', 'en')
             ->assertSet('data.reading_homepage_display', 'static_page')
@@ -141,7 +141,7 @@ final class ReadingSettingsFrontendTest extends TestCase
         $static = $this->page();
         $this->saveReading(['reading_homepage_display' => 'static_page', 'reading_homepage_page_id' => $static->id, 'reading_posts_per_page' => 10]);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         Livewire::test(SettingsPage::class)
             ->set('data.general_site_name', 'Reading Test')
             ->set('data.writing_default_category_id', null)
@@ -161,7 +161,7 @@ final class ReadingSettingsFrontendTest extends TestCase
         $this->saveReading(['reading_homepage_display' => 'static_page', 'reading_homepage_page_id' => $static->id]);
         $static->delete();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         Livewire::test(SettingsPage::class)
             ->assertSet('data.reading_homepage_page_id', $static->id)
             ->assertSee('#'.$static->id)

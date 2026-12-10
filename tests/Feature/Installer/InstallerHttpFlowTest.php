@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\InstallerManager;
 use Tests\TestCase;
 
 /**
- * CORE-INSTALLER-2 — first-run HTTP behaviors: pre-commit steps never touch .env,
+ * First-run HTTP behaviors: pre-commit steps never touch .env,
  * DB secrets are never leaked, a fresh root leads to the wizard, and a locked site
  * cannot re-run the installer.
  */

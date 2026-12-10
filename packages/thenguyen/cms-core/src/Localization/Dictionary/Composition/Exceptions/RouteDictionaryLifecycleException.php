@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization\Dictionary\Composition\Exceptions;
 use RuntimeException;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 — the Route Dictionary was read before Core finalized
+ * The Route Dictionary was read before Core finalized
  * it (during plugin registration or while the application is still booting).
  *
  * Such a read would compose and lock the dictionary early, silently refusing

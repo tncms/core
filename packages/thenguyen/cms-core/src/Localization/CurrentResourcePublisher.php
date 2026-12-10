@@ -8,7 +8,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-L10N.1B (Phase P3.3B) — the RENDER-BOUNDARY writer of the current
+ * The RENDER-BOUNDARY writer of the current
  * frontend resource.
  *
  * The render boundary (the controller / render pipeline that selects the view)

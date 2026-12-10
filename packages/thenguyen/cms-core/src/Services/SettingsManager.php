@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Services;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use TheNguyen\CMS\Models\Setting;
 use TheNguyen\CMS\Models\SettingTranslation;
+use TheNguyen\CMS\Security\SecurityActor;
+use TheNguyen\CMS\Security\Settings\ProtectedSettingException;
+use TheNguyen\CMS\Security\Settings\ProtectedSettingGrant;
+use TheNguyen\CMS\Security\Settings\ProtectedSettings;
 use Throwable;
 
 class SettingsManager
@@ -34,15 +39,38 @@ class SettingsManager
     private ?bool $translationsTableExists = null;
 
     /**
-     * Read memo for a bounded batch ({@see withinReadScope()}): key => [found, value].
-     * Null outside a scope, so ordinary reads always see the current store.
+     * Request-lifetime read memo.
      *
-     * @var array<string, array{0: bool, 1: mixed}>|null
+     * The manager is a container singleton, i.e. one instance per HTTP request
+     * (PHP-FPM / CLI process). Within that lifetime the autoload map, the
+     * per-locale translation map and every non-autoloaded lookup — hits AND
+     * misses — are resolved from the store at most once, then served from these
+     * instance properties. Never static: nothing is shared between processes.
+     *
+     * Invalidated by every mutation through this manager (set/forget/
+     * setLocalized/forgetLocalized/backfillLocalizedDefaults), by clearCache()/
+     * refresh(), on leaving the outermost {@see withinReadScope()} and, in queue
+     * workers, before each job ({@see flushRequestMemo()}).
      */
-    private ?array $readScope = null;
+    private ?array $autoloadMemo = null;
 
-    /** @var array<string, mixed>|null autoload map memoized for the current read scope */
-    private ?array $scopeAutoload = null;
+    /** @var array<string, array<string, array{value: string|null, type: string}>>|null */
+    private ?array $translationsMemo = null;
+
+    /**
+     * Non-autoloaded lookups: full key => [found, value]. `found` distinguishes
+     * "looked up and absent" from a stored null; a key not present here has not
+     * been looked up. Bounded by {@see MEMO_KEY_LIMIT}.
+     *
+     * @var array<string, array{0: bool, 1: mixed}>
+     */
+    private array $lookupMemo = [];
+
+    /** Upper bound on memoized non-autoload keys per lifetime (keys beyond it are read through). */
+    private const MEMO_KEY_LIMIT = 1024;
+
+    /** Nesting depth of {@see withinReadScope()}. */
+    private int $readScopeDepth = 0;
 
     /**
      * Settings whose value may differ per language. Everything else is global
@@ -77,30 +105,16 @@ class SettingsManager
             return $autoload[$key];
         }
 
-        if ($this->readScope !== null && isset($this->readScope[$key])) {
-            return $this->readScope[$key][0] ? $this->readScope[$key][1] : $default;
-        }
+        [$found, $value] = $this->lookup($key);
 
-        [$group, $name] = $this->parseKey($key);
-
-        $record = Setting::query()
-            ->where('group', $group)
-            ->where('key', $name)
-            ->first();
-
-        $value = $record ? $this->castValue($record->value, $record->type) : null;
-
-        if ($this->readScope !== null) {
-            $this->readScope[$key] = [$record !== null, $value];
-        }
-
-        return $record ? $value : $default;
+        return $found ? $value : $default;
     }
 
     /**
-     * Run a bounded batch (e.g. one sitemap chunk) with the autoload map and
-     * non-autoloaded reads (including misses) memoized for its duration only. Writes made through
-     * this manager inside the scope drop their key from the memo.
+     * Run a bounded batch (e.g. one sitemap chunk). Reads inside are memoized (as
+     * every read in the manager's lifetime is) and leaving the OUTERMOST scope drops
+     * the memo, so the next read after a long batch revalidates against the store.
+     * Writes made through this manager inside the scope are visible immediately.
      *
      * @template T
      *
@@ -109,16 +123,27 @@ class SettingsManager
      */
     public function withinReadScope(callable $callback): mixed
     {
-        $outer = $this->readScope;
-        $outerAutoload = $this->scopeAutoload;
-        $this->readScope ??= [];
+        $this->readScopeDepth++;
 
         try {
             return $callback();
         } finally {
-            $this->readScope = $outer;
-            $this->scopeAutoload = $outer === null ? null : $outerAutoload;
+            if (--$this->readScopeDepth === 0) {
+                $this->flushRequestMemo();
+            }
         }
+    }
+
+    /**
+     * Drop the request-lifetime read memo without touching the shared cache.
+     * Called at lifecycle boundaries (queue job start, outermost read-scope exit)
+     * and by clearCache().
+     */
+    public function flushRequestMemo(): void
+    {
+        $this->autoloadMemo = null;
+        $this->translationsMemo = null;
+        $this->lookupMemo = [];
     }
 
     /**
@@ -132,6 +157,43 @@ class SettingsManager
             return;
         }
 
+        $this->assertOrdinary($key);
+        $this->write($key, $value, $type, $options);
+    }
+
+    /**
+     * Write a protected (class B/C) setting. Only an
+     * owning Core service holds a grant, and only for its own keys; the owner has
+     * authorized the operation before issuing it.
+     *
+     * @param  array{is_public?: bool, autoload?: bool, description?: string|null}  $options
+     */
+    public function writeProtected(ProtectedSettingGrant $grant, string $key, mixed $value, ?string $type = null, array $options = []): void
+    {
+        $this->assertGrantCovers($grant, $key);
+
+        if (! $this->tableExists()) {
+            return;
+        }
+
+        $this->write($key, $value, $type, $options);
+    }
+
+    /** Remove a protected setting through its owner's grant. */
+    public function forgetProtected(ProtectedSettingGrant $grant, string $key): void
+    {
+        $this->assertGrantCovers($grant, $key);
+
+        if (! $this->tableExists()) {
+            return;
+        }
+
+        $this->delete($key);
+    }
+
+    /** @param  array{is_public?: bool, autoload?: bool, description?: string|null}  $options */
+    private function write(string $key, mixed $value, ?string $type, array $options): void
+    {
         [$group, $name] = $this->parseKey($key);
         $resolvedType = $type ?? $this->detectType($value);
         $serialized = $this->serializeValue($value, $resolvedType);
@@ -147,7 +209,7 @@ class SettingsManager
             ],
         );
 
-        $this->clearCache();
+        $this->clearCacheNowAndAfterCommit();
     }
 
     public function has(string $key): bool
@@ -161,12 +223,7 @@ class SettingsManager
             return true;
         }
 
-        [$group, $name] = $this->parseKey($key);
-
-        return Setting::query()
-            ->where('group', $group)
-            ->where('key', $name)
-            ->exists();
+        return $this->lookup($key)[0];
     }
 
     public function forget(string $key): void
@@ -175,6 +232,12 @@ class SettingsManager
             return;
         }
 
+        $this->assertOrdinary($key);
+        $this->delete($key);
+    }
+
+    private function delete(string $key): void
+    {
         [$group, $name] = $this->parseKey($key);
 
         Setting::query()
@@ -182,7 +245,23 @@ class SettingsManager
             ->where('key', $name)
             ->delete();
 
+        $this->clearCacheNowAndAfterCommit();
+    }
+
+    /**
+     * Inside a transaction the cache can be refilled before the transaction
+     * ends: from the old committed rows by a concurrent reader, or from the
+     * uncommitted rows by a later read in this transaction. Clear it again once
+     * the transaction commits or rolls back.
+     */
+    private function clearCacheNowAndAfterCommit(): void
+    {
         $this->clearCache();
+
+        if (DB::transactionLevel() > 0) {
+            DB::afterCommit(fn () => $this->clearCache());
+            DB::afterRollBack(fn () => $this->clearCache());
+        }
     }
 
     /**
@@ -291,6 +370,8 @@ class SettingsManager
      */
     public function setLocalized(string $key, string $locale, mixed $value, ?string $type = null): void
     {
+        $this->assertOrdinary($key, false);
+
         if (! $this->translationsTableExists()) {
             return;
         }
@@ -312,6 +393,8 @@ class SettingsManager
      */
     public function forgetLocalized(string $key, string $locale): void
     {
+        $this->assertOrdinary($key, false);
+
         if (! $this->translationsTableExists()) {
             return;
         }
@@ -395,12 +478,58 @@ class SettingsManager
         }
     }
 
+    /**
+     * Refuse a generic write of a protected key,
+     * including a spelling the database collation would match to a protected row
+     * (case, accents, trailing spaces). Refused before any write or cache change.
+     */
+    private function assertOrdinary(string $key, bool $checkStoredRow = true): void
+    {
+        $class = ProtectedSettings::classOf($key);
+
+        // The autoload map keys rows by Setting::fullKey(), which drops a falsy
+        // group ('' or '0'): `0.theme.active` would be read back as `theme.active`.
+        [$group, $name] = $this->parseKey($key);
+        if ($class === ProtectedSettings::ORDINARY && $group !== null && ! $group) {
+            $class = ProtectedSettings::classOf($name);
+        }
+
+        if ($class === ProtectedSettings::ORDINARY && $checkStoredRow) {
+            $stored = Setting::query()->where('group', $group)->where('key', $name)->first(['group', 'key']);
+
+            if ($stored !== null) {
+                $class = ProtectedSettings::classOf($stored->fullKey());
+            }
+        }
+
+        if ($class === ProtectedSettings::ORDINARY) {
+            return;
+        }
+
+        app('cms.security_audit')->recordDenial(
+            'settings.protected_write',
+            SecurityActor::from(auth()->user()),
+            'setting',
+            null,
+            substr($class.':'.ProtectedSettings::fold($key), 0, 64),
+        );
+
+        throw new ProtectedSettingException(
+            'protected_setting',
+            sprintf('This setting is %s and can only be changed through its owning workflow.', $class === ProtectedSettings::SYSTEM ? 'system-owned' : 'privileged'),
+        );
+    }
+
+    private function assertGrantCovers(ProtectedSettingGrant $grant, string $key): void
+    {
+        if (! $grant->covers($key)) {
+            throw new ProtectedSettingException('protected_setting_scope', 'The owning service is not allowed to write this setting.');
+        }
+    }
+
     public function clearCache(): void
     {
-        if ($this->readScope !== null) {
-            $this->readScope = [];
-            $this->scopeAutoload = null;
-        }
+        $this->flushRequestMemo();
 
         Cache::forget($this->cacheKey());
         $this->clearTranslationsCache();
@@ -430,6 +559,33 @@ class SettingsManager
      *
      * @return array{0: string|null, 1: string}
      */
+    /**
+     * The committed value read from the store, never the
+     * autoload cache or the request memo. Used by read-modify-write owners inside their
+     * serialization boundary.
+     */
+    public function readCommitted(string $key, mixed $default = null): mixed
+    {
+        if (! $this->tableExists()) {
+            return $default;
+        }
+
+        [$group, $name] = $this->parseKey($key);
+        $record = Setting::query()->where('group', $group)->where('key', $name)->first();
+
+        // Same resolution as the autoload map — an alias row is read only when no
+        // canonical row exists (the latest alias, by id).
+        if ($record === null && $group !== null) {
+            $record = Setting::query()
+                ->where('key', $key)
+                ->where(fn ($q) => $q->whereNull('group')->orWhereIn('group', ['', '0']))
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        return $record ? $this->castValue($record->value, $record->type) : $default;
+    }
+
     protected function parseKey(string $key): array
     {
         if (! str_contains($key, '.')) {
@@ -493,20 +649,49 @@ class SettingsManager
      */
     private function loadAutoload(): array
     {
-        if ($this->readScope !== null) {
-            return $this->scopeAutoload ??= $this->loadAutoloadFromStore();
+        return $this->autoloadMemo ??= $this->loadAutoloadFromStore();
+    }
+
+    /**
+     * One non-autoloaded key: [found, value], resolved from cms_settings at most
+     * once per lifetime (hit or miss) — see {@see $lookupMemo}.
+     *
+     * @return array{0: bool, 1: mixed}
+     */
+    private function lookup(string $key): array
+    {
+        if (isset($this->lookupMemo[$key])) {
+            return $this->lookupMemo[$key];
         }
 
-        return $this->loadAutoloadFromStore();
+        [$group, $name] = $this->parseKey($key);
+
+        $record = Setting::query()
+            ->where('group', $group)
+            ->where('key', $name)
+            ->first();
+
+        $entry = [$record !== null, $record ? $this->castValue($record->value, $record->type) : null];
+
+        if (count($this->lookupMemo) < self::MEMO_KEY_LIMIT) {
+            $this->lookupMemo[$key] = $entry;
+        }
+
+        return $entry;
     }
 
     /** @return array<string, mixed> */
     private function loadAutoloadFromStore(): array
     {
         return Cache::rememberForever($this->cacheKey(), function (): array {
+            // Setting::fullKey() drops a falsy group, so a
+            // legacy alias row (''/NULL/'0' group, dotted key) collides with the canonical
+            // row. Deterministic: aliases first (by id), canonical rows last — canonical wins.
             return Setting::query()
                 ->where('autoload', true)
+                ->orderBy('id')
                 ->get()
+                ->sortBy(fn (Setting $setting): int => $setting->group ? 1 : 0)
                 ->mapWithKeys(fn (Setting $setting) => [
                     $setting->fullKey() => $this->castValue($setting->value, $setting->type),
                 ])
@@ -600,7 +785,7 @@ class SettingsManager
      */
     private function loadTranslations(): array
     {
-        return Cache::rememberForever($this->translationsCacheKey(), function (): array {
+        return $this->translationsMemo ??= Cache::rememberForever($this->translationsCacheKey(), function (): array {
             $map = [];
 
             foreach (SettingTranslation::query()->get() as $row) {
@@ -616,6 +801,7 @@ class SettingsManager
 
     private function clearTranslationsCache(): void
     {
+        $this->translationsMemo = null;
         Cache::forget($this->translationsCacheKey());
     }
 

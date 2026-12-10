@@ -1,5 +1,5 @@
 {{-- Core account shell — self-contained Core layout (v1.0.0-beta.7.1.15; named
-     cms::account.shell since CORE-40-ACCOUNT-SHELL-LOCALE-R1, output unchanged).
+     cms::account.shell, output unchanged).
      Intentionally standalone (not coupled to a theme's master layout) so the
      account area always renders, even before/without an active theme. Pulls the
      active theme's token stylesheet + Asset/Script head/footer hooks when present.

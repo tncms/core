@@ -1,5 +1,5 @@
 @php
-    // M6 (CORE-40-H-Z1-M5-M6-CLOSURE-R1, WCAG 2.1.1). Below their min-width the two data tables scroll
+    // WCAG 2.1.1. Below their min-width the two data tables scroll
     // horizontally inside their container, which holds nothing focusable. While (and only while) the
     // container really overflows it becomes one Tab stop: tabindex=0, role=region, named by the table
     // caption, so the browser's own arrow-key scrolling reaches the hidden columns. When the table fits
@@ -49,7 +49,7 @@
             <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ tn_trans('Sitemap status') }}</dt>
-                    {{-- role="status" sits inside the <dd> so the list keeps its definition semantics (H-Z1, WCAG 1.3.1). --}}
+                    {{-- role="status" sits inside the <dd> so the list keeps its definition semantics (WCAG 1.3.1). --}}
                     <dd class="text-lg font-semibold {{ $o['enabled'] ? $tone('pass') : $tone('warn') }}">
                         <span role="status">
                             <span aria-hidden="true">{{ $o['enabled'] ? '✓' : '!' }}</span>

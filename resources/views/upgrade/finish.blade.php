@@ -55,6 +55,9 @@
             <span class="label">Now running</span>
             <span class="v">v{{ $state['health']['version'] ?? $state['target_version'] ?? $current }}</span>
         </div>
+        @if (! empty($state['maintenance_note']))
+            <div class="kv"><span class="label">Maintenance</span><span class="v">{{ $state['maintenance_note'] }}</span></div>
+        @endif
         @if (($state['cleanup']['cleanup_ok'] ?? true) === false)
             <div class="alert alert--warn">
                 The upgrade is complete. Some temporary upgrade files could not be removed yet
@@ -94,6 +97,9 @@
         @endif
         @if (! empty($state['recovery_notes']))
             <div class="kv"><span class="label">Recovery</span><span class="v">{{ implode('; ', (array) $state['recovery_notes']) }}</span></div>
+        @endif
+        @if (! empty($state['maintenance_note']) && ! in_array($state['maintenance_note'], (array) ($state['recovery_notes'] ?? []), true))
+            <div class="kv"><span class="label">Maintenance</span><span class="v">{{ $state['maintenance_note'] }}</span></div>
         @endif
         <div class="actions">
             <a class="btn btn--ghost" href="{{ url(config('cms.admin_path', 'admin')) }}">Back to admin</a>

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Single-writer Core upgrade lock (CORE-UPGRADE-1, §6).
+ * Single-writer Core upgrade lock.
  *
  * Only ONE Core upgrade may execute at a time. A second browser tab, a second
  * Super Admin, a duplicate apply POST or a parallel attempt must be blocked. The
  * lock is a small JSON file in protected storage recording the owning upgrade
  * id, pid and acquisition time — durable across requests (never session-only).
  *
- * Acquisition is atomic and never leaves an empty lock (CORE-UPGRADE-DISK-QUOTA-P0-R1):
+ * Acquisition is atomic and never leaves an empty lock:
  * the owner record is first written and verified in a private temp file, then
  * published with link() (fails if a lock exists). Where hard links are not
  * supported the fallback is `x`-mode create + verified write, and a failed
@@ -21,8 +21,14 @@ namespace TheNguyen\CMS\Upgrade;
  * readable, heart-beating lock is never taken over. Reclaim moves the stale lock
  * aside and re-checks it, so two reclaimers cannot both win.
  *
+ * Execution authority: the JSON record is the persistent reservation that spans the backup and
+ * apply requests; it is not proof that anyone is executing. Every mutating engine step also holds an OS lock
+ * on upgrade.exec (holdExecution()) for as long as it runs. The OS drops that lock only when the process
+ * releases it or ends, so a suspended or stalled process keeps it. A record is never stale, whatever its
+ * timestamps say, while another process holds the execution lock. upgrade.exec is never deleted.
+ *
  * Operator remediation: when no upgrade process is running, deleting
- * storage/app/upgrades/upgrade.lock is safe.
+ * storage/app/upgrades/upgrade.lock is safe (never delete upgrade.exec).
  */
 final class UpgradeLock
 {
@@ -31,6 +37,9 @@ final class UpgradeLock
 
     /** An unreadable lock younger than this may still be mid-write (non-link fallback). */
     public const CORRUPT_GRACE = 60;
+
+    /** @var array<string, array{handle: resource, depth: int}> execution locks held by THIS process, by file */
+    private static array $executions = [];
 
     private string $file;
 
@@ -79,6 +88,9 @@ final class UpgradeLock
      */
     public function isStale(int $ttl = self::STALE_AFTER): bool
     {
+        if ($this->executionHeldElsewhere()) {
+            return false; // a live process is executing: timestamps never authorize a takeover
+        }
         $owner = $this->owner();
         if ($owner === null || ! isset($owner['upgrade_id'])) {
             // Empty or corrupt (e.g. created on a full volume): stale once past the grace period.
@@ -192,6 +204,74 @@ final class UpgradeLock
         }
 
         return @unlink($this->file);
+    }
+
+    public function executionPath(): string
+    {
+        return \dirname($this->file).'/upgrade.exec';
+    }
+
+    /**
+     * Take this process's execution authority. Never waits: false while another process holds it.
+     * Re-entrant only for the process that actually holds the OS lock (no caller can claim it).
+     */
+    public function holdExecution(): bool
+    {
+        $path = $this->executionPath();
+        if (isset(self::$executions[$path])) {
+            self::$executions[$path]['depth']++;
+
+            return true;
+        }
+        // Read mode once the file exists: flock needs no write access, so a file another user created works.
+        $handle = @fopen($path, is_file($path) ? 'r' : 'c');
+        if ($handle === false) {
+            return false;
+        }
+        if (! flock($handle, LOCK_EX | LOCK_NB)) {
+            fclose($handle);
+
+            return false;
+        }
+        self::$executions[$path] = ['handle' => $handle, 'depth' => 1];
+
+        return true;
+    }
+
+    public function releaseExecution(): void
+    {
+        $path = $this->executionPath();
+        if (! isset(self::$executions[$path]) || --self::$executions[$path]['depth'] > 0) {
+            return;
+        }
+        flock(self::$executions[$path]['handle'], LOCK_UN);
+        fclose(self::$executions[$path]['handle']);
+        unset(self::$executions[$path]);
+    }
+
+    public function executionHeldHere(): bool
+    {
+        return isset(self::$executions[$this->executionPath()]);
+    }
+
+    /** True while a process other than this one executes an upgrade step. Fails closed when it cannot tell. */
+    public function executionHeldElsewhere(): bool
+    {
+        $path = $this->executionPath();
+        if (isset(self::$executions[$path]) || ! is_file($path)) {
+            return false; // ours, or never taken (a holder creates the file before locking it)
+        }
+        $handle = @fopen($path, 'r');
+        if ($handle === false) {
+            return true;
+        }
+        $free = flock($handle, LOCK_EX | LOCK_NB);
+        if ($free) {
+            flock($handle, LOCK_UN);
+        }
+        fclose($handle);
+
+        return ! $free;
     }
 
     private function time(): int

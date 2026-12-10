@@ -57,7 +57,7 @@ class AccountFoundationTest extends TestCase
     // 2.
     public function test_dashboard_renders_for_logged_in_user(): void
     {
-        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale (CORE-40)
+        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale
         $user = User::factory()->create(['name' => 'Ada']);
 
         $this->actingAs($user)->get('/account')
@@ -69,7 +69,7 @@ class AccountFoundationTest extends TestCase
     // 3.
     public function test_profile_page_renders(): void
     {
-        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale (CORE-40)
+        app('cms.language')->create(['code' => 'en', 'name' => 'English', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]); // account/auth pages follow the site locale
         $user = User::factory()->create();
 
         $this->actingAs($user)->get('/account/profile')->assertOk()->assertSee('Save profile', false);

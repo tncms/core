@@ -23,7 +23,7 @@ use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1, Track A admin surface: the per-item
+ * Admin surface: the per-item
  * "Search engine indexing" control on Post, Page, Category and Tag, its Livewire
  * validation (a forged value never persists) and the established permissions
  * (publish rule for published content, taxonomy.manage for terms).
@@ -38,14 +38,14 @@ final class PerItemRobotsAdminTest extends TestCase
         $this->seed(\TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder::class);
         app('cms.taxonomy')->ensureCoreTaxonomies();
         // An installed site stores the active theme (CmsSettingsSeeder); the Page form reads its templates.
-        app('cms.settings')->set('theme.active', 'default');
+        \Tests\Support\ProtectedSettingsFixture::set('theme.active', 'default');
         $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
     }
 
     private function superAdmin(): User
     {
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         return $admin;

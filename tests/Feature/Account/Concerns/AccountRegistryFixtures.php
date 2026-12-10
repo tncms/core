@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 /**
- * Disposable fixture plugins for CORE-P12-2/3 account registry tests.
+ * Disposable fixture plugins for account registry tests.
  *
  * Plugins are written to a per-process temp root OUTSIDE the repository, which
  * the test points `cms.paths.plugins` at. Each fixture has a real class file
@@ -99,7 +99,7 @@ PHP);
     {
         foreach ($slugs as $slug) {
             $this->writePlugin($slug);
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         app('cms.extension')->flushRegistry();
@@ -107,7 +107,7 @@ PHP);
 
     protected function deactivate(string $slug): void
     {
-        $this->assertTrue(app('cms.extension')->deactivatePlugin($slug), "deactivate {$slug}");
+        $this->assertTrue(app('cms.extension')->deactivatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "deactivate {$slug}");
         app('cms.extension')->flushRegistry();
     }
 

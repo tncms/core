@@ -14,8 +14,8 @@ use TheNguyen\CMS\Models\UserProfileField;
 use TheNguyen\CMS\Profile\UserProfileFieldRegistry;
 
 /**
- * CORE-EXTENSION-TRUST S3 (G-3) — a plugin's profile-field registrations carry a
- * server-derived source (`plugin:{slug}`, from the S1 identity resolver) and may
+ * A plugin's profile-field registrations carry a
+ * server-derived source (`plugin:{slug}`, from the extension identity resolver) and may
  * only use the plugin's own namespace. Core/host callers keep the declared source.
  *
  * Fixture plugins are real directories under a per-process temp plugins root,
@@ -86,7 +86,7 @@ PHP);
         app('cms.extension')->flushRegistry();
 
         if ($activate) {
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
             app('cms.extension')->flushRegistry();
         }
 

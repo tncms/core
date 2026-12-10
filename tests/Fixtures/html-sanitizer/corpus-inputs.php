@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 /*
- * CORE-HTML-SANITIZER-A11Y-R1 backward-compatibility corpus.
+ * HTML sanitizer accessibility backward-compatibility corpus.
  *
- * Every input here must sanitize byte-identically before and after R1. Inputs either carry none of the
+ * Every input here must sanitize byte-identically before and after the accessibility change. Inputs either carry none of the
  * newly approved attributes (id, aria-label, aria-labelledby, aria-current) or carry them with values
- * or on elements that R1 still rejects. Expected outputs live in compat-corpus.json and were generated
+ * or on elements that the sanitizer still rejects. Expected outputs live in compat-corpus.json and were generated
  * from the unchanged 1.0.0-beta.7.1.39 sanitizer (see generate-compat-corpus.php in this directory).
  */
 return [

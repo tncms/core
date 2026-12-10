@@ -10,7 +10,7 @@ use Throwable;
 
 /**
  * Registry of extension content-write guards (`cms.content.guards`,
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * its container binding).
  *
  * Registration authority mirrors the trusted-component registry: the guard class
  * must live in an ACTIVE plugin and the registering call must come from that same

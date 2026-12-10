@@ -687,9 +687,10 @@ original name is preserved in `original_filename`. Image dimensions are
 read with PHP's native `getimagesize()` (SVG skipped). The `disk` column
 records the logical label `public`; no storage symlink is required.
 
-`public/uploads/.htaccess` (Apache 2.2 + 2.4) and `public/uploads/web.config`
-(IIS) ship with the tree and disable script execution, directory listing, and
-dot/sensitive-file access recursively — uploads are served as static data only
+`public/uploads/.htaccess` (Apache 2.4 / LiteSpeed) ships with Core and denies
+script-like and dot files recursively; Nginx needs the `location ^~ /uploads/` rule
+from CMS_GUIDE.md. Core media and the `uploads` disk both use `CmsPath::uploads()`
+as the physical root; stored paths stay `uploads/...` and URLs `/uploads/...`
 (see CMS_ARCHITECTURE.md → *Security architecture*).
 
 **Service — `MediaManager` (`cms.media`)**
@@ -1393,7 +1394,7 @@ navigation group (ordered after *Appearance* via the panel's
 **`InstalledPluginsPage`** (`/admin/plugins`) — fully implemented card grid of
 valid plugins (name, description, slug, version, author, `requires.tncms`,
 provider list/count, Active/Inactive badge) with **Activate**/**Deactivate**
-buttons delegating to `extension()->activatePlugin()` / `deactivatePlugin()`
+buttons delegating to the plugin lifecycle (`cms.plugin_lifecycle`)
 (try/catch; success/danger notifications; missing-provider warning for active
 plugins), plus an **Invalid plugins** section from `extension()->invalidPlugins()`
 (no Activate button); **`InstallPluginPage`** (`/admin/plugins/install`) and
@@ -1458,7 +1459,7 @@ Added the **`ExtensionManager`** (`cms.extension`, `Extension` facade,
 `providers`/`requires`), described by a `Support\Plugin` value object. Discovery
 + validation mirror the theme system (`plugins()`, `findPlugin()`,
 `invalidPlugins()`); the active set is stored in `cms_settings`
-(`extensions.active_plugins`) with `activatePlugin()` / `deactivatePlugin()` /
+(`extensions.active_plugins`) with `activatePlugin()` (lifecycle-safe) / `deactivatePlugin()` /
 `isPluginActive()` / `activePlugins()`. Active plugins boot safely
 (`bootActivePlugins()`): runtime PSR-4 autoload (`Plugins\{StudlySlug}\` →
 `plugins/{slug}/src/`), declared service providers, `routes/web.php` (loaded

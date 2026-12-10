@@ -9,8 +9,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * `cms.plugin-active:{slug}` — attached by Core to every plugin route group
- * (CORE-PLATFORM-SEAMS-R2). Answers 404 when the plugin is no longer active in
+ * `cms.plugin-active:{slug}` — attached by Core to every plugin route group.
+ * Answers 404 when the plugin is no longer active in
  * the persisted (shared-cache) activation state, so a route table that outlived
  * a deactivation — a cached route file, or an unsupported long-running worker —
  * never keeps serving a deactivated plugin. One cached settings read; no-op for

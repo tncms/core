@@ -26,7 +26,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 | (Orders, Addresses, Wishlist, …) through the account hooks + the
 | cms.account.navigation_items filter — never here.
 |
-| CORE-40-ACCOUNT-SHELL-LOCALE-R1: registered twice, like routes/auth.php — the
+| Registered twice, like routes/auth.php — the
 | canonical unprefixed paths under their original names, and a {locale}-prefixed
 | twin per ACTIVE language named "<name>.localized" (/en/account/profile →
 | cms.account.profile.localized) behind cms.canonical-locale. cms.locale runs
@@ -61,9 +61,9 @@ $cmsAccountRoutes = static function (string $suffix): void {
     Route::get('/account/preferences', [AccountPreferenceController::class, 'edit'])->name('cms.account.preferences'.$suffix);
     Route::post('/account/preferences', [AccountPreferenceController::class, 'update'])->name('cms.account.preferences.update'.$suffix);
 
-    // Owner-scoped frontend media JSON API (CORE-40-FRONTEND-MEDIA-R1). Permission checks
+    // Owner-scoped frontend media JSON API. Permission checks
     // (media.view_own / media.upload_own / media.delete_own) are enforced by app('cms.media.frontend');
-    // the limiters are keyed by the signed-in user and, as a second ceiling, by client IP (CORE-P12-1).
+    // the limiters are keyed by the signed-in user and, as a second ceiling, by client IP.
     Route::get('/account/media', [AccountMediaController::class, 'index'])
         ->middleware('throttle:cms-frontend-media-list')
         ->name('cms.account.media.index'.$suffix);

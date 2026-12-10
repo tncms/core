@@ -12,7 +12,7 @@ use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Services\HtmlSanitizer;
 
 /**
- * CORE-HTML-SANITIZER-A11Y-R1 through the real container seams: the cms.html singleton, cms_html() output
+ * The `cms-content-*` / bounded ARIA contract through the real container seams: the cms.html singleton, cms_html() output
  * and the ContentManager write-time sanitization. No consumer-specific code path is involved.
  */
 final class CmsHtmlA11yContractTest extends TestCase
@@ -49,7 +49,7 @@ final class CmsHtmlA11yContractTest extends TestCase
     {
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         $post = app('cms.content')->create([

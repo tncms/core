@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Mail;
 
 /**
- * The immutable, fully-resolved mail configuration the platform applies to Laravel
- * (Program Core Mail · Phase CORE-MAIL-1 · ADR-CORE-MAIL-002).
+ * The immutable, fully-resolved mail configuration the platform applies to Laravel.
+ *
  *
  * Produced ONLY by {@see MailConfigurationResolver} when persisted settings are enabled AND
  * structurally valid AND (for SMTP) the credential decrypts. It carries the DECRYPTED

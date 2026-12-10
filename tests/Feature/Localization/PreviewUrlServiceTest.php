@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\PreviewUrlService;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B (P3.1) — the ONE locale-aware Preview URL producer.
+ * The ONE locale-aware Preview URL producer.
  *
  * Proves that published+translated records preview through the public localized
  * URL (built by the Localization Platform, unsigned), that drafts/untranslated

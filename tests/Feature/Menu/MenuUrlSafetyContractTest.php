@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Menu;
 use TheNguyen\CMS\Models\MenuItem;
 
 /**
- * CORE-MENU-URL-1 — certifies the shared public menu-URL contract through the
+ * Certifies the shared public menu-URL contract through the
  * real pipeline. The hard invariant: no stored/custom menu URL that the canonical
  * policy classifies as unsafe may be emitted as an executable navigation href by
  * {@see \frontend_menu()} / {@see \TheNguyen\CMS\Services\MenuManager::tree()} or

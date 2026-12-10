@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 /**
  * Deterministic refusal from the plugin view contract
- * (CORE-LOTTERY-P05-SEAMS-1 Gate C). `reason` is a stable code:
+ * `reason` is a stable code:
  * invalid_plugin, invalid_view, inactive_plugin, not_found.
  */
 final class PluginViewException extends InvalidArgumentException

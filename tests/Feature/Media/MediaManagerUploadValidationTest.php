@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 S-M3 — regression coverage of MediaManager::upload() validation,
+ * Regression coverage of MediaManager::upload() validation,
  * which the admin library, picker, rich editor and the new frontend service all share.
  */
 final class MediaManagerUploadValidationTest extends TestCase

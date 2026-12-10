@@ -10,18 +10,18 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-REMAINING-DEFECTS-REMEDIATION-R1, Workstream A (CORE-ADMIN-A11Y-R2). Core-side fixes for the
- * admin accessibility findings left open by the R1 closure. Nothing under vendor/ is edited.
+ * Core-side fixes for the
+ * admin accessibility findings left open by the first remediation pass. Nothing under vendor/ is edited.
  *
- * A7 (4.1.2): the Filament section collapse icon-button had aria-label="" (no accessible name).
- * A8 (4.1.2): aria-expanded was bound on the content <div>, where the attribute is not allowed.
+ * WCAG 4.1.2: the Filament section collapse icon-button had aria-label="" (no accessible name).
+ * WCAG 4.1.2: aria-expanded was bound on the content <div>, where the attribute is not allowed.
  *     Core overrides the `filament::components.section.index` view (Laravel vendor-view override)
  *     to name the button after the section heading and carry aria-expanded on the button.
- * A9 (4.1.2): TinyMCE's resize handle (role=separator, focusable) lacked aria-valuenow.
- * A10 (2.5.8): the select "Clear selection" button was 16x16 CSS px.
- * A12 (2.1.1 / 2.4.3): Escape did not close the open mobile sidebar.
- * A13 / V-2 (2.4.7): sidebar items and dashboard links had no focus indicator beyond the hover style.
- * V-1 (2.4.11): the sticky 64px top bar could fully cover the focused element at 400% zoom.
+ * WCAG 4.1.2: TinyMCE's resize handle (role=separator, focusable) lacked aria-valuenow.
+ * WCAG 2.5.8: the select "Clear selection" button was 16x16 CSS px.
+ * WCAG 2.1.1 / 2.4.3: Escape did not close the open mobile sidebar.
+ * WCAG 2.4.7: sidebar items and dashboard links had no focus indicator beyond the hover style.
+ * WCAG 2.4.11: the sticky 64px top bar could fully cover the focused element at 400% zoom.
  */
 final class AdminAccessibilityR2Test extends TestCase
 {
@@ -35,7 +35,7 @@ final class AdminAccessibilityR2Test extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

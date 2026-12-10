@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\UrlGenerator;
 
 /**
- * Trusted origin for security-sensitive absolute URLs (CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1).
+ * Trusted origin for security-sensitive absolute URLs.
  *
  * A link that carries a capability — a password-reset token, an email
  * verification signature — must never be built from the request: the Host

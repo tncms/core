@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * CORE-INSTALLER-2 — distribution verifier gates (§36).
+ * Distribution verifier gates.
  *
  * No shipped artifact may carry a real .env, the ephemeral installer bootstrap
  * key, an install lock, or a fixed universal APP_KEY baked into runtime config.

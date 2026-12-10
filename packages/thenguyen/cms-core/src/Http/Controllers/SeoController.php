@@ -11,7 +11,7 @@ use TheNguyen\CMS\Sitemap\SitemapUnavailableException;
 
 /**
  * Serves the SEO infrastructure endpoints: robots.txt (SeoManager) and the
- * sitemap index plus its chunked children (SitemapManager, CORE-SITEMAP-R1).
+ * sitemap index plus its chunked children (SitemapManager).
  */
 class SeoController
 {

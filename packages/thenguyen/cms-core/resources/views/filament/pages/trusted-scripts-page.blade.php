@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    {{-- CORE-EXTENSION-TRUST S1: third-party JavaScript trust warning. Plain
+    {{-- Third-party JavaScript trust warning. Plain
          markup + inline styles so it renders independent of the panel's
          precompiled utility set. --}}
     <x-filament::section icon="heroicon-o-exclamation-triangle" icon-color="warning">

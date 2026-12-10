@@ -12,7 +12,7 @@ use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 use TheNguyen\CMS\Content\Extension\OwnerState;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate D3 (H-3c): a plugin that is configured active
+ * A plugin that is configured active
  * but whose runtime could not be loaded this request is not an available
  * owner. Its content follows the stored fallback policy (page, discovery,
  * sitemap, markers) exactly like a missing owner; ordinary Core content and
@@ -96,7 +96,7 @@ final class OwnerLoadabilityContractTest extends TestCase
         $this->boot();
         $this->assertSame(OwnerState::Missing, app('cms.content_ownership')->ownerState('sx-flaky'));
 
-        app('cms.extension')->deactivatePlugin('sx-flaky');
+        app('cms.extension')->deactivatePlugin('sx-flaky', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertFalse(app('cms.extension')->isPluginUnloadable('sx-flaky'));

@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Sitemap;
 
 /**
  * The public paths Core's robots.txt and sitemap endpoints own
- * (CORE-SITEMAP-S01): `/robots.txt`, `/sitemap.xml` and `/sitemaps/*`.
+ * — `/robots.txt`, `/sitemap.xml` and `/sitemaps/*`.
  * Content slugs, permalink bases, localized route segments and plugin routes
  * may not claim them. Locale-prefixed paths (`/en/sitemaps/...`) and paths
  * inside a plugin's own namespace (`/shop/sitemap.xml`) are not reserved.

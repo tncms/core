@@ -885,5 +885,9 @@
     "The session could not be checked. Try again.": "Không kiểm tra được phiên làm việc. Hãy thử lại.",
     "Caption: no": "Chú thích: không",
     "Caption: yes": "Chú thích: có",
-    "Media: :name": "Tệp: :name"
+    "Media: :name": "Tệp: :name",
+    "Also delete the plugin data": "Xoá luôn dữ liệu của plugin",
+    "Asks the plugin to remove its own tables, settings and files. Leave unchecked to keep the data.": "Yêu cầu plugin tự xoá bảng, cài đặt và tệp của nó. Bỏ chọn để giữ lại dữ liệu.",
+    "It is required by the active plugin(s) :plugins. Deactivate them first.": "Plugin này đang được plugin :plugins (đang bật) yêu cầu. Hãy tắt các plugin đó trước.",
+    "This e-mail address is already in use.": "Địa chỉ e-mail này đã được sử dụng."
 }

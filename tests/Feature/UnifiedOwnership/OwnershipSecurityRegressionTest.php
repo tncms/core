@@ -17,8 +17,8 @@ use TheNguyen\CMS\Content\Extension\LegacyOwnershipReconciler;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gate P: red-to-green regressions for the
- * independent security review (see CORE-UNIFIED-OWNERSHIP-R1-SECURITY.md).
+ * Red-to-green regressions for the
+ * independent security review.
  */
 final class OwnershipSecurityRegressionTest extends TestCase
 {
@@ -130,7 +130,7 @@ final class OwnershipSecurityRegressionTest extends TestCase
         $owner = $this->ownerCode('uo-alpha');
         $post = $owner->own(['type' => 'post', 'status' => 'published', 'locale' => 'en', 'title' => 'Bodies', 'content' => '<p>en</p>'], ContentFallbackPolicy::CoreRender);
         $owner->update($post, ['locale' => 'vi', 'title' => 'Than', 'slug' => 'than', 'content' => '   '], $post->revision);
-        app('cms.extension')->deactivatePlugin('uo-alpha');
+        app('cms.extension')->deactivatePlugin('uo-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         app('cms.language')->setCurrent('vi');

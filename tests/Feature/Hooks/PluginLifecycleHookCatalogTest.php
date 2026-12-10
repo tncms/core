@@ -7,10 +7,11 @@ namespace Tests\Feature\Hooks;
 use Tests\TestCase;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-09: PluginLifecycleManager fires `cms.plugin.before_activate`,
+ * PluginLifecycleManager fires `cms.plugin.before_activate`,
  * `after_activate`, `before_deactivate` and `after_deactivate`, but the hook catalogue (hook_definitions())
- * did not list them. Only hooks that really fire are catalogued: the upgrade/uninstall seams are never called
- * by Core today (seam phase A-2), so they must not be advertised.
+ * did not list them. Only hooks that really fire are catalogued. The plugin uninstall lifecycle
+ * made Core fire `before_uninstall`/`after_uninstall`, so they are catalogued now; the upgrade seams are still
+ * never called and must not be advertised.
  */
 final class PluginLifecycleHookCatalogTest extends TestCase
 {
@@ -18,7 +19,7 @@ final class PluginLifecycleHookCatalogTest extends TestCase
     {
         $definitions = hook_definitions();
 
-        foreach (['before_activate', 'after_activate', 'before_deactivate', 'after_deactivate'] as $event) {
+        foreach (['before_activate', 'after_activate', 'before_deactivate', 'after_deactivate', 'before_uninstall', 'after_uninstall'] as $event) {
             $this->assertArrayHasKey('cms.plugin.'.$event, $definitions, $event);
             $this->assertArrayHasKey('plugin', $definitions['cms.plugin.'.$event]->arguments, $event);
         }
@@ -28,7 +29,7 @@ final class PluginLifecycleHookCatalogTest extends TestCase
     {
         $definitions = hook_definitions();
 
-        foreach (['before_upgrade', 'after_upgrade', 'before_uninstall', 'after_uninstall'] as $event) {
+        foreach (['before_upgrade', 'after_upgrade'] as $event) {
             $this->assertArrayNotHasKey('cms.plugin.'.$event, $definitions, $event);
         }
     }

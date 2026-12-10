@@ -12,7 +12,7 @@
     >
         <textarea x-ref="input" x-on:input="syncFallback()" style="width:100%;min-height:{{ $getEditorHeight() }}px;">{{ $getState() }}</textarea>
 
-        {{-- Writable-fallback notice (CORE-EDITOR-1B): shown only when TinyMCE
+        {{-- Writable-fallback notice: shown only when TinyMCE
              failed to load and the plain textarea is the live editor. --}}
         <p x-show="fallbackMode" x-cloak class="cms-re-fallback-note" role="status">
             {{ tn_trans('The rich text editor failed to load. You are editing the raw HTML directly; your changes will still be saved.') }}
@@ -158,7 +158,7 @@
 <style>
     [x-cloak]{display:none!important;}
     .cms-re-fallback-note{margin:.5rem 0 0;font-size:.8rem;color:#b45309;}
-    /* CORE-H-Z1-REMEDIATION-R1 H-N8 (WCAG 2.4.7): TinyMCE draws its focus frame (.tox-edit-area::before)
+    /* WCAG 2.4.7: TinyMCE draws its focus frame (.tox-edit-area::before)
        only when it adds .tox-edit-focus, which it does not do in Firefox when the editing iframe gets
        keyboard focus (and no browser matches :focus-within on an iframe whose document holds focus).
        The init handler below marks this Core editor while its editing window has focus; the same
@@ -276,7 +276,7 @@
                     self.boot();
                 }).catch(function () {
                     // Assets unavailable: the plain textarea becomes the real
-                    // editor (CORE-EDITOR-1B). It has no wire:model, so without
+                    // editor. It has no wire:model, so without
                     // syncFallback() a save would silently persist the stale
                     // server-side state while notifying success.
                     self.fallbackMode = true;
@@ -473,7 +473,7 @@
                             editor.setContent(self.$wire.get(statePath) || '');
 
                             // TinyMCE 8 leaves its editing iframe untitled; name it after the field
-                            // (H-Z1, WCAG 4.1.2), falling back to TinyMCE's own body label.
+                            // (WCAG 4.1.2), falling back to TinyMCE's own body label.
                             var body = editor.getBody();
                             var frameLabel = self.$el.getAttribute('data-cms-editor-label')
                                 || (body && body.getAttribute('aria-label')) || '';
@@ -481,7 +481,7 @@
                                 editor.iframeElement.setAttribute('title', frameLabel);
                             }
 
-                            // H-N8 (CORE-H-Z1-REMEDIATION-R1, WCAG 2.4.7): show the focus frame while the
+                            // WCAG 2.4.7: show the focus frame while the
                             // editing window has focus, in every browser (see the style block above).
                             // The listeners live on the editor's own iframe window and go with it.
                             var editWindow = editor.getWin();
@@ -517,7 +517,7 @@
 
                         // TinyMCE 8 renders its keyboard-operable resize handle as a focusable
                         // role="separator" with aria-valuetext only. A focusable separator needs
-                        // aria-valuenow (CORE-ADMIN-A11Y-R2 A9, WCAG 4.1.2): mirror the editor
+                        // aria-valuenow (WCAG 4.1.2): mirror the editor
                         // height in px, bounded by TinyMCE's own min_height / max_height options.
                         // aria-valuetext ("Editor's height: N pixels") stays the spoken value.
                         function syncResizeHandleValue() {

@@ -11,7 +11,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-UNIFIED-OWNERSHIP-R1 Gate I: Line B's edit-conflict and publish
+ * The edit-conflict and publish
  * protections hold on the unified authority, including across the ownership
  * APIs.
  */
@@ -93,7 +93,7 @@ final class ConcurrencyPublishTest extends TestCase
         $post = $alpha->own(['type' => 'post', 'status' => 'draft', 'locale' => 'en', 'title' => 'Before', 'content' => 'x']);
         $before = $this->persisted($post->id);
 
-        app('cms.extension')->deactivatePlugin('uo-alpha');
+        app('cms.extension')->deactivatePlugin('uo-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertSame('owner_inactive', $this->denial(fn () => app('cms.content')->update(Content::find($post->id), ['locale' => 'en', 'title' => 'After'], $post->revision, ContentWriteContext::interactive())));

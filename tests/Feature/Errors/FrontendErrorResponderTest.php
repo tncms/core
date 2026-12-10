@@ -21,7 +21,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Http\FrontendErrorResponder;
 
 /**
- * CORE-FRONTEND-1 — FrontendErrorResponder unit behaviour.
+ * FrontendErrorResponder unit behaviour.
  *
  * Exercises status mapping, defer rules (framework isolation), header
  * preservation, debug passthrough, the theme→Core fallback hierarchy and

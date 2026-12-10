@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\UserLifecycle;
 
 /**
- * A typed, deterministic veto of a user deletion (CORE-USER-LIFECYCLE-1,
+ * A typed, deterministic veto of a user deletion (
  * v1.0.0-beta.7.1.31).
  *
  * Returned (or thrown via {@see UserDeletionVetoException}) by a pre-delete

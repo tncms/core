@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-04: Core had no way to declare trusted reverse proxies short of editing
+ * Core had no way to declare trusted reverse proxies short of editing
  * bootstrap/app.php. TRUSTED_PROXIES (config/trustedproxy.php, read by the framework TrustProxies middleware)
  * is now the operator switch. It defaults to empty — no forwarded header is trusted — and is never `*` unless the
  * operator sets it explicitly. Spoofed forwarded headers from an untrusted peer stay ignored.
@@ -48,7 +48,7 @@ final class TrustedProxyConfigurationTest extends TestCase
     }
 
     /**
-     * CORE-POST40-OPEN-DEBT-DECISION-CLOSURE-R1 / SEC-PROXY-HOST-1: when trustedproxy.proxies is null the framework
+     * When trustedproxy.proxies is null the framework
      * trusts EVERY peer if the request Host ends in .on-forge.com / .on-vapor.com (or on Laravel Cloud). The Host
      * header is client-controlled, so "empty" must mean an explicit empty list, never null.
      */

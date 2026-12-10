@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Append-only audit row for a trusted external script approval change
- * (CORE-EXTENSION-TRUST S1).
+ * Append-only audit row for a trusted external script approval change.
+ *
  *
  * @property int $id
  * @property string $owner_slug

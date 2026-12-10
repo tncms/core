@@ -12,8 +12,8 @@ use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptDeclaration;
 use Throwable;
 
 /**
- * Database authority for trusted external script approvals
- * (CORE-EXTENSION-TRUST S1, ADR D-2).
+ * Database authority for trusted external script approvals.
+ *
  *
  * Approval is bound to the declaration fingerprint: a declaration is approved
  * only when its row is `approved` AND the stored fingerprint equals the current

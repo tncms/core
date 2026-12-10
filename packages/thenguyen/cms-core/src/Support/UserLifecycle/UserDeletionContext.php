@@ -8,7 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
  * Immutable context handed to every user-deletion pre-delete handler
- * (CORE-USER-LIFECYCLE-1, v1.0.0-beta.7.1.31).
+ * (v1.0.0-beta.7.1.31).
  *
  * Carries ONLY what an extension legitimately needs to decide whether to veto:
  * the stable id of the target account, the acting administrator (when a request

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\TrustedComponents;
 
 /**
- * Server-derived facts about one component render (CORE-EXTENSION-TRUST S2).
+ * Server-derived facts about one component render.
  *
  * Built by Core, never from request input. It deliberately carries scalars
  * only: no user model, profile, session or request object, so the generic

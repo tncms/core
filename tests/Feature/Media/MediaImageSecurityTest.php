@@ -15,7 +15,7 @@ use TheNguyen\CMS\Media\ImageMetadataSanitizer;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * CORE-P12-1 — image upload security on the shared MediaManager::upload() path (admin library,
+ * Image upload security on the shared MediaManager::upload() path (admin library,
  * picker, rich editor and the frontend library all go through it): private staging, sniffed MIME
  * only, extension/MIME agreement, header pixel ceiling, lossless metadata stripping with the
  * orientation preserved, trailing-payload removal, fail-closed on unparseable images.

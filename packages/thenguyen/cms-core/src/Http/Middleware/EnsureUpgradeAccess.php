@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * /upgrade access gate (CORE-UPGRADE-1, §9/§10).
+ * /upgrade access gate.
  *
  * Hard lifecycle separation + authorization for the manual Core upgrade
  * workflow, using existing canonical authorities only (no bespoke password or

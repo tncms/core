@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Profile;
 use JsonSerializable;
 
 /**
- * Immutable public projection of a consenting user's profile (CORE-EXTENSION-TRUST
- * S3). Holds plain text and arrays only — never a model, id, email, username,
+ * Immutable public projection of a consenting user's profile.
+ * Holds plain text and arrays only — never a model, id, email, username,
  * role or token. Values are NOT HTML: consumers escape them (Blade `{{ }}`).
  */
 final readonly class PublicProfileProjection implements JsonSerializable

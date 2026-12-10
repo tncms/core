@@ -10,7 +10,7 @@ use TheNguyen\CMS\Localization\Contracts\LocalizationStrategyContract;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — the ONE URL contract for Core's named
+ * The ONE URL contract for Core's named
  * auth/account routes and their locale-prefixed twins.
  *
  * Core registers each auth/account route twice: the canonical unprefixed name

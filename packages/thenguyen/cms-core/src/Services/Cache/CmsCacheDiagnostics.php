@@ -9,7 +9,7 @@ use TheNguyen\CMS\Services\PublicContentCacheManager;
 use Throwable;
 
 /**
- * Read-only CMS cache diagnostics aggregator (CORE-OPTIMIZE-2 §9).
+ * Read-only CMS cache diagnostics aggregator.
  *
  * The smallest authority that composes the EXISTING cache authorities
  * ({@see CmsCachePolicy}, {@see PublicContentCacheManager}) into one stable,

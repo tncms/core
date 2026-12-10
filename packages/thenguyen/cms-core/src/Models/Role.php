@@ -25,6 +25,17 @@ class Role extends Model
 {
     public const SUPER_ADMIN = 'super-admin';
 
+    public const ADMIN = 'admin';
+
+    /** Set by a Super Administrator only. */
+    public const DELEGABLE_ASSIGNMENT = 'is_delegable_assignment';
+
+    /** @var list<string> */
+    public const DEFAULT_DELEGABLE = ['editor', 'author', 'subscriber'];
+
+    /** Set by a Super Administrator only; never mass-assignable. */
+    public const REGISTRATION_ELIGIBLE = 'is_registration_eligible';
+
     protected $table = 'cms_roles';
 
     protected $fillable = [
@@ -36,6 +47,8 @@ class Role extends Model
 
     protected $casts = [
         'is_system' => 'boolean',
+        'is_delegable_assignment' => 'boolean',
+        'is_registration_eligible' => 'boolean',
     ];
 
     /**

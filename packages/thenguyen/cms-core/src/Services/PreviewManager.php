@@ -161,7 +161,7 @@ class PreviewManager
      *                        INTO the signature so it cannot be stripped, and the
      *                        controller refuses an unauthenticated viewer.
      *
-     * CORE-L10N.1B (P3.1): an optional $locale is signed INTO the URL as the
+     * An optional $locale is signed INTO the URL as the
      * preview render locale (so the locale-aware renderer targets the locale
      * being previewed and the value cannot be tampered/stripped). This is
      * preview render metadata only — the manager owns NO locale policy: the

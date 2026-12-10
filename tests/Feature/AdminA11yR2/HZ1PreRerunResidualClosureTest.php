@@ -17,17 +17,17 @@ use TheNguyen\CMS\Models\Widget;
 use TheNguyen\CMS\Models\WidgetArea;
 
 /**
- * CORE-H-Z1-PRE-RERUN-RESIDUAL-CLOSURE-R1: the residuals R2 left open, mitigated in Core without editing vendor/.
+ * Remaining residuals, mitigated in Core without editing vendor/.
  * PHPUnit guards structure, scope, the declared focus destinations and the vendor seams; target geometry,
- * listbox semantics and focus movement are proven in Chrome and Firefox
- * (docs/core-h-z1-pre-rerun-residual-closure-r1/03-05, 08).
+ * listbox semantics and focus movement are proven in Chrome and Firefox.
  *
- *  - L-9 (WCAG 2.5.8): Filament's icon button keeps a -0.5rem margin; in the Homepage layout card row it pulled the
+ *
+ *  - WCAG 2.5.8: Filament's icon button keeps a -0.5rem margin; in the Homepage layout card row it pulled the
  *    36 px targets 10 px into each other. Core removes that margin inside the row only.
- *  - L-10 (WCAG 1.3.1 / 4.1.2): Filament's select puts role=listbox on its dropdown panel, which also holds the
+ *  - WCAG 1.3.1 / 4.1.2: Filament's select puts role=listbox on its dropdown panel, which also holds the
  *    search input, while the options sit in a plain <ul>. Core makes the panel a group and the options <ul> the
  *    named listbox, re-applied after each of Filament's renderOptions() calls.
- *  - L-2 (WCAG 2.4.3): a same-page Livewire call disables its own button (wire:loading) and focus fell to <body>.
+ *  - WCAG 2.4.3: a same-page Livewire call disables its own button (wire:loading) and focus fell to <body>.
  *    Core returns it to the control, its equivalent, or the destination the control declared.
  */
 final class HZ1PreRerunResidualClosureTest extends TestCase
@@ -36,9 +36,9 @@ final class HZ1PreRerunResidualClosureTest extends TestCase
 
     /** Filament files whose behaviour the integrations depend on (sha256). */
     private const PINS = [
-        // L-9 root cause: .fi-icon-btn { @apply relative -m-2 flex size-9 ... }
+        // Target-spacing root cause: .fi-icon-btn { @apply relative -m-2 flex size-9 ... }
         'vendor/filament/support/resources/css/components/icon-button.css' => '75f39d9435732cb2a7131dea882b8715012c8d96cd60b7d51c40b651906cd476',
-        // L-2 root cause: the button merges wire:loading.attr="disabled".
+        // Focus-loss root cause: the button merges wire:loading.attr="disabled".
         'vendor/filament/support/resources/views/components/button/index.blade.php' => '71e514ecae4c4b833595e95e451b0900516ce06a8926312faf0be29664b9136c',
         'vendor/filament/support/resources/views/components/icon-button.blade.php' => 'bba441e14172ea85424d7aaabc12a586e5296e643e491b0401e9812bd9b8ac4c',
     ];
@@ -50,7 +50,7 @@ final class HZ1PreRerunResidualClosureTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 
@@ -193,7 +193,15 @@ final class HZ1PreRerunResidualClosureTest extends TestCase
 
     public function test_l2_theme_activate_and_delete_declare_where_focus_goes(): void
     {
-        $html = Livewire::test(ThemesPage::class)->html();
+        // Test fixture: the Core tree ships only `default`; an inactive second theme makes the cards comparable.
+        $fixture = base_path('themes/hz1-l2-fixture');
+        \Illuminate\Support\Facades\File::ensureDirectoryExists($fixture);
+        \Illuminate\Support\Facades\File::put($fixture.'/theme.json', (string) json_encode(['name' => 'HZ1 L2 fixture', 'slug' => 'hz1-l2-fixture', 'version' => '1.0.0', 'author' => 't']));
+        try {
+            $html = Livewire::test(ThemesPage::class)->html();
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($fixture);
+        }
 
         preg_match_all('/<summary id="(tn-theme-details-[^"]+)"/', $html, $m);
         $order = $m[1];

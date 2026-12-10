@@ -14,8 +14,8 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-P14-1 — reproduction of the authentication URL lifecycle defects
- * against the P12-4 baseline (fea47ac8). Each test states the contract; on the
+ * Reproduction of the authentication URL lifecycle defects
+ * against the unfixed baseline. Each test states the contract; on the
  * baseline the confirmed defects fail, after the fix they pass.
  *
  * Requests mirror the real browser: a Livewire update is a POST with

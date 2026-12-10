@@ -10,7 +10,7 @@ use TheNguyen\CMS\View\MediaViewModel;
 use TheNguyen\CMS\View\PublicAuthorViewModel;
 
 /**
- * Default public-author projection (CORE-BLOG-1).
+ * Default public-author projection.
  *
  * Converts the content author into a privacy-safe PublicAuthorViewModel reading
  * ONLY public-presentation fields (display name, avatar, biography). It never

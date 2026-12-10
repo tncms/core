@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Shared related-content relation selector (CORE-BLOG-1).
+ * Shared related-content relation selector.
  *
  * This is the single source of the "related posts" relation algorithm. It was
  * extracted verbatim from {@see \TheNguyen\CMS\Services\SectionDataProvider}'s

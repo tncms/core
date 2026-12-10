@@ -35,7 +35,7 @@ class CreatePost extends CreateRecord
         // null body means "not provided" to ContentManager (its null-merge
         // keeps the existing translation body). When the form submits the
         // content field, an explicit empty save persists empty instead of
-        // resurrecting the old body (CORE-EDITOR-1B); when a schema hook
+        // resurrecting the old body; when a schema hook
         // removed the field it is absent and the stored body is preserved.
         if (array_key_exists('content', $data)) {
             $data['content'] = (string) ($data['content'] ?? '');

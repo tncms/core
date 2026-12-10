@@ -15,8 +15,8 @@ use TheNguyen\CMS\Services\ExtensionManager;
 /**
  * Operator-controlled ownership changes for EXISTING content, bound as
  * `cms.content_ownership_admin` and driven by the `cms:content-owner`
- * command (CORE-CONTENT-EXT-R1 D-7; single authority since
- * CORE-UNIFIED-OWNERSHIP-R1).
+ * command (single
+ * authority).
  *
  * Refuses web requests and any call that originates in plugin code, so it is
  * never reachable through a plugin API. Each change names the operator (a
@@ -61,7 +61,7 @@ final class ContentOwnershipAdmin
         $this->transfer($contentId, $expectedOwner, null, null, $operator, $reason);
     }
 
-    /** The configured static front page or the conventional home page (D-8). */
+    /** The configured static front page or the conventional home page. */
     public function isFrontPage(Content $content): bool
     {
         return FrontPage::is((int) $content->getKey(), (string) $content->type);

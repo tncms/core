@@ -11,7 +11,7 @@ use TheNguyen\CMS\Localization\LocalizedUrlGenerator;
 use TheNguyen\CMS\Localization\RouteDescriptor;
 
 /**
- * CORE-L10N.1B — the URL-prefix routing strategy.
+ * The URL-prefix routing strategy.
  *
  * The public locale comes from the `{locale}` route segment (default locale served unprefixed
  * unless `language.prefix_default` is set). Localized URLs prepend the Core-configured prefix

@@ -10,10 +10,10 @@ use TheNguyen\CMS\Services\CmsCachePolicy;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * CORE-OPTIMIZE-2 §8 — PublicContentCacheManager::health() must report the
+ * PublicContentCacheManager::health() must report the
  * EFFECTIVE runtime state, not merely the TTL configuration.
  *
- * CORE-OPTIMIZE-1 left health()['enabled'] == (ttl > 0), which stays true even
+ * The earlier implementation left health()['enabled'] == (ttl > 0), which stays true even
  * when the operator has turned CMS Cache OFF through the policy — an ambiguous
  * value that means "configured" while claiming to mean "enabled". These tests
  * pin the corrected, unambiguous semantics.

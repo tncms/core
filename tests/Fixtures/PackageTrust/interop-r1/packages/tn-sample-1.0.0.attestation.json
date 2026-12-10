@@ -1,0 +1,16 @@
+{
+    "format": "tncms.trust.signed-attestation/v1",
+    "request_sha256": "0f049ae462d4e7e1b2b86460685b7edfaf7930ee15bb0110f5c1004ecbcb2e7e",
+    "attestation": {
+        "schema": "tncms.tum.package-attestation/v1",
+        "type": "plugin",
+        "slug": "tn-sample",
+        "version": "1.0.0",
+        "package_type": "plugin",
+        "sha256": "d81e61668fb1f265932796b77b9f56708adcc7b52a8708918db6091e3b653c96",
+        "size": 370,
+        "key_id": "ed25519:6d0ead3d2674a9c179f4948d0de95a7c82d9d415f03771308cef12de617fbd05",
+        "certified_at": "2026-11-18T02:04:44Z"
+    },
+    "signature": "DJHNrqOnSeLKywn+cZd5VRpRDPqADiT23PEKVMGIzfnwwBqfcD116izY6U0SZPY1ctb1pBdfnDdxUwtsEeFnDQ=="
+}

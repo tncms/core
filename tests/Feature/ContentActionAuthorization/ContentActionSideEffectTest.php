@@ -15,7 +15,7 @@ use TheNguyen\CMS\ContentAuthority\ContentAction;
 use TheNguyen\CMS\ContentAuthority\ContentActionContext;
 
 /**
- * CORE-CONTENT-ACTION-AUTHORIZATION-R1 — decisions are read-only: no row,
+ * Decisions are read-only: no row,
  * revision, audit, slug, cache, hook, event or log change, only SELECT
  * statements, no transaction or lock, and no session/auth change.
  */

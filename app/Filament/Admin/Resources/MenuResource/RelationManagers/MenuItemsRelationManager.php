@@ -95,7 +95,7 @@ class MenuItemsRelationManager extends RelationManager
                 Select::make('reference_id')
                     ->label(tn_trans('Linked content'))
                     ->options(fn (Get $get): array => self::referenceOptions((string) ($get('type') ?? 'custom')))
-                    // CORE-P16-1: category/tag search and labels come from the bounded Core
+                    // Category/tag search and labels come from the bounded Core
                     // taxonomy directory (no full term preload); pages/posts keep their list.
                     ->getSearchResultsUsing(fn (Get $get, ?string $search): array => self::referenceSearch((string) ($get('type') ?? 'custom'), (string) $search))
                     ->getOptionLabelUsing(fn (Get $get, mixed $value): ?string => self::referenceLabel((string) ($get('type') ?? 'custom'), $value))
@@ -112,7 +112,7 @@ class MenuItemsRelationManager extends RelationManager
                     ->required(fn (Get $get): bool => ($get('type') ?? 'custom') === 'custom')
                     ->helperText(fn (): string => tn_trans('Menu item title and URL are language-specific (editing: :locale).', ['locale' => $this->localeLabel()]))
                     ->maxLength(255)
-                    // CORE-MENU-URL-1: reject unsafe navigation schemes at write time
+                    // Reject unsafe navigation schemes at write time
                     // using the same canonical authority the public menu contract
                     // enforces, so a custom URL can never introduce an executable
                     // scheme (javascript:, data:, vbscript:, …) into a theme href.

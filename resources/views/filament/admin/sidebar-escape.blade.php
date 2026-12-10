@@ -1,5 +1,5 @@
 {{--
-    CORE-ADMIN-A11Y-R2 A12 (WCAG 2.1.1 / 2.4.3): Escape closes the open off-canvas sidebar below
+    A12 (WCAG 2.1.1 / 2.4.3): Escape closes the open off-canvas sidebar below
     Filament's lg breakpoint (64rem) and returns focus to the "Expand sidebar" button that opened it.
     Emitted once before </body> through Filament's public PanelsRenderHook::BODY_END, for signed-in
     admin pages only. It acts only when every condition holds, so other Escape users are untouched:

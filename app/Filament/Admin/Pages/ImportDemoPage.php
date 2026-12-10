@@ -75,7 +75,7 @@ class ImportDemoPage extends Page
             $provenance = settings()->get($this->provenanceKey($package->owner, $package->slug));
             $imported = is_array($provenance);
 
-            // Active-theme scoping (CORE-THEME-2): an inactive theme's presets
+            // Active-theme scoping: an inactive theme's presets
             // are not importable here; one already imported stays listed (as
             // inactive) so the owner can still reset it after a theme switch.
             $inactiveTheme = $package->type === DemoPackage::TYPE_THEME && $package->owner !== $activeTheme;
@@ -98,6 +98,7 @@ class ImportDemoPage extends Page
                 'warnings' => $package->warnings,
                 'rollback' => $package->rollbackSupported,
                 'imported' => $imported,
+                'partial' => $imported && (int) ($provenance['blocked_settings'] ?? 0) > 0,
                 'imported_at' => $imported && is_string($provenance['imported_at'] ?? null) ? $provenance['imported_at'] : null,
                 'batch_id' => $imported && is_string($provenance['batch_id'] ?? null) ? $provenance['batch_id'] : null,
             ];
@@ -196,7 +197,7 @@ class ImportDemoPage extends Page
 
         $package = $packages[$id];
 
-        // Active-theme scoping (CORE-THEME-2): importing an inactive theme's
+        // Active-theme scoping: importing an inactive theme's
         // preset is blocked; reset stays allowed so a prior import can always
         // be cleaned up after a theme switch.
         if (! $reset && $this->inactiveThemePackage($package)) {
@@ -231,11 +232,12 @@ class ImportDemoPage extends Page
             $title .= ' ('.$result->batchId.')';
         }
 
-        Notification::make()
+        // Blocked settings make the result a warning, never full success.
+        $notification = Notification::make()
             ->title($title)
-            ->body($result->warnings !== [] ? implode("\n", array_slice($result->warnings, 0, 6)) : null)
-            ->success()
-            ->send();
+            ->body($result->warnings !== [] ? implode("\n", array_slice($result->warnings, 0, 6)) : null);
+
+        ($result->isPartial() ? $notification->warning()->persistent() : $notification->success())->send();
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources;
 
+use App\Filament\Admin\Components\PublicImageColumn;
 use App\Filament\Admin\Resources\MediaResource\Pages;
 use BackedEnum;
 use Filament\Actions\BulkAction;
@@ -20,7 +21,6 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
@@ -171,9 +171,10 @@ class MediaResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('preview')
+                PublicImageColumn::make('preview')
                     ->label(tn_trans('Preview'))
                     ->size(48)
+                    // A public URL, never re-resolved on a disk (MEDIA-THUMBNAIL-URL-H1).
                     ->getStateUsing(fn (Media $record): ?string => $record->isImage() ? $record->previewUrl() : null)
                     ->defaultImageUrl(fn (): string => static::fileIconDataUri())
                     // The preview (or the fallback file icon) is the only content of the row link,

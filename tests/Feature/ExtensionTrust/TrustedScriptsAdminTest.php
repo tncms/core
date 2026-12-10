@@ -18,7 +18,7 @@ use TheNguyen\CMS\Models\TrustedScriptApproval;
 use TheNguyen\CMS\Models\TrustedScriptApprovalEvent;
 
 /**
- * CORE-EXTENSION-TRUST S1 — Gate E: approval authority, persistence, audit and
+ * Approval authority, persistence, audit and
  * the admin review UI.
  */
 final class TrustedScriptsAdminTest extends TestCase
@@ -94,9 +94,10 @@ final class TrustedScriptsAdminTest extends TestCase
     {
         $user = User::factory()->create();
 
-        // Legacy userCan() fails open with no roles seeded…
-        $this->assertTrue(cms_can('trusted_scripts.manage', $user));
-        // …the approval authority does not.
+        // userCan() no longer fails open with no roles seeded
+        // (it did until .41)…
+        $this->assertFalse(cms_can('trusted_scripts.manage', $user));
+        // …and neither does the approval authority.
         $this->assertFalse(app('cms.permission')->userCanStrict($user, 'trusted_scripts.manage'));
         $this->assertFalse(app('cms.permission')->userCanStrict(null, 'trusted_scripts.manage'));
 
@@ -104,10 +105,21 @@ final class TrustedScriptsAdminTest extends TestCase
         Livewire::test(TrustedScriptsPage::class)->assertForbidden();
     }
 
-    public function test_configured_super_admin_email_is_allowed(): void
+    public function test_configured_super_admin_email_grants_nothing(): void
     {
+        // E-mail addresses confer no authority (was: allowed),
+        // proven with RBAC initialized.
+        \Tests\Support\SuperAdminFixture::seedRbac();
         config(['cms.super_admin_emails' => ['owner@example.test']]);
         $user = User::factory()->create(['email' => 'owner@example.test']);
+
+        $this->assertFalse(app('cms.permission')->userCanStrict($user, 'trusted_scripts.manage'));
+    }
+
+    public function test_super_admin_role_holder_is_allowed(): void
+    {
+        $user = User::factory()->create();
+        \Tests\Support\SuperAdminFixture::grant($user);
 
         $this->assertTrue(app('cms.permission')->userCanStrict($user, 'trusted_scripts.manage'));
     }

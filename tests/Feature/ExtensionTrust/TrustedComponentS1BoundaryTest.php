@@ -12,8 +12,8 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\HtmlSanitizer;
 
 /**
- * CORE-EXTENSION-TRUST S2 — S2 gains no S1 privilege and leaves the legacy
- * sanitizer byte-identical (brief §3.3 last bullet, §4 last bullet, §5.7;
+ * Trusted components gain no trusted-script privilege and leave the legacy
+ * sanitizer byte-identical (
  * matrix T1/T22).
  */
 final class TrustedComponentS1BoundaryTest extends TestCase
@@ -95,8 +95,8 @@ final class TrustedComponentS1BoundaryTest extends TestCase
 
     public function test_legacy_sanitizer_output_is_byte_identical_to_the_s2_base(): void
     {
-        // Expected values recorded on the untouched base 908b5da
-        // (docs/core-extension-trust/evidence/s2/baseline/sanitizer-corpus-908b5da.txt).
+        // Expected values recorded on the unchanged sanitizer.
+        //
         $corpus = [
             '<p class="lead">Hello <strong>world</strong></p>' => '<p class="lead">Hello <strong>world</strong></p>',
             '<p onclick="alert(1)">x</p><script>alert(2)</script>' => '<p>x</p>',

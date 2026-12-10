@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Http\Middleware\RedirectDefaultLocalePrefix;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 Gate I (security HIGH-1) — the default-locale prefix
+ * The default-locale prefix
  * redirect builds Location from DECODED path segments. Backslashes and control
  * characters must never reach the header raw: browsers read "/\evil.com" and
  * "/<TAB>/evil.com" as protocol-relative, i.e. an open redirect.

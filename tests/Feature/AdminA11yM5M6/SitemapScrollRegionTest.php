@@ -15,7 +15,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-40-H-Z1-M6 (WCAG 2.1.1, Level A). On /admin/xml-sitemap the Provider status and
+ * WCAG 2.1.1, Level A. On /admin/xml-sitemap the Provider status and
  * Diagnostic checks tables are wider than a 390 px viewport and scroll horizontally inside
  * their container, which held nothing focusable: a keyboard user could not reach the hidden
  * columns.

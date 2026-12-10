@@ -18,6 +18,26 @@ use TheNguyen\CMS\Support\ImportResult;
 abstract class AbstractDemoCommand extends Command
 {
     /**
+     * The import/reset completed but skipped blocked settings.
+     * Distinct from SUCCESS (0), FAILURE (1) and INVALID (2, usage).
+     */
+    public const PARTIAL = 3;
+
+    /**
+     * An operator run is attributed to this command, never to a
+     * guest. A call outside the console, or from a queued job (which is not the operator),
+     * keeps the authenticated user (null here). Attribution only.
+     */
+    protected function auditActor(): ?\TheNguyen\CMS\Security\SecurityActor
+    {
+        try {
+            return \TheNguyen\CMS\Security\SecurityActor::system(\TheNguyen\CMS\Security\SystemContext::console($this->getName() ?? 'tncms:demo'));
+        } catch (\TheNguyen\CMS\Security\SystemContextUnavailableException) {
+            return null;
+        }
+    }
+
+    /**
      * Resolve the {owner} {slug} arguments to a discovered package, or null
      * (with a clear error printed) when the arguments are incomplete or no
      * package matches.
@@ -62,7 +82,16 @@ abstract class AbstractDemoCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info($result->message.($result->batchId !== null && $result->batchId !== '' ? " (batch {$result->batchId})" : ''));
+        $line = $result->message.($result->batchId !== null && $result->batchId !== '' ? " (batch {$result->batchId})" : '');
+
+        // Blocked settings are reported as a warning, not full success.
+        if ($result->isPartial()) {
+            $this->warn($line);
+
+            return self::PARTIAL;
+        }
+
+        $this->info($line);
 
         return self::SUCCESS;
     }

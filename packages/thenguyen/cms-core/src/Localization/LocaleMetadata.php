@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N.1B — an immutable snapshot of a single locale's presentation metadata.
+ * An immutable snapshot of a single locale's presentation metadata.
  *
  * It carries locale FACTS only (code, names, direction, flag, default flag). It holds no
  * URL, prefix, request, or persistence handle, so it is safe to pass to plugins and themes

@@ -9,7 +9,7 @@ use TheNguyen\CMS\Http\Middleware\EnsureUpgradeAccess;
 
 /*
 |--------------------------------------------------------------------------
-| Manual Core Upgrade Routes (CORE-UPGRADE-1)
+| Manual Core Upgrade Routes
 |--------------------------------------------------------------------------
 | Authenticated Super-Admin wizard at /upgrade. Registered ONLY when the site
 | is installed (the inverse of /install, §9) and BEFORE the frontend catch-all
@@ -24,7 +24,7 @@ Route::middleware(['web', EnsureUpgradeAccess::class])
         Route::get('/', [UpgradeController::class, 'index'])->name('index');
         Route::post('/package', [UpgradeController::class, 'uploadPackage'])->name('package');
 
-        // CORE-UPGRADE-2: read-only remote update discovery. GET only; no download
+        // Read-only remote update discovery. GET only; no download
         // or execution happens here — it links to the manual wizard above.
         Route::get('/updates', [RemoteUpdateController::class, 'index'])->name('updates');
 

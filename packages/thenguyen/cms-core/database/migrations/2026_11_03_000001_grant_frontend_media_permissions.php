@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 — data-only, additive, idempotent.
+ * Data-only, additive, idempotent.
  *
  * Existing sites receive the two new permission rows, and every role that can ALREADY upload
  * media in the admin (`media.upload`) also receives `media.view_own` + `media.upload_own`.

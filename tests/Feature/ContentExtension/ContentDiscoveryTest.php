@@ -20,8 +20,8 @@ use TheNguyen\CMS\Services\TaxonomyManager;
 use TheNguyen\CMS\Widgets\RecentPostsWidget;
 
 /**
- * CORE-CONTENT-EXT-R1 M4 — every Core discovery surface honours the same
- * persisted visibility as the single page (owner decision D-5), with one
+ * Every Core discovery surface honours the same
+ * persisted visibility as the single page, with one
  * correlated filter and batched markers (no per-item provider calls).
  *
  * Fixture (all published, all in category "news", oldest → newest):
@@ -69,7 +69,7 @@ final class ContentDiscoveryTest extends TestCase
         $alpha->availability($this->posts['Owned Paused']->id, ContentAvailability::TemporarilyUnavailable);
         $this->cxPlugin('cx-beta')->fallback($this->posts['Fallback Render']->id, ContentFallbackPolicy::CoreRender);
 
-        app('cms.extension')->deactivatePlugin('cx-beta');
+        app('cms.extension')->deactivatePlugin('cx-beta', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
     }
 
@@ -176,7 +176,7 @@ final class ContentDiscoveryTest extends TestCase
     {
         $this->assertStringNotContainsString('Fallback Hidden', app(RecentPostsWidget::class)->render(['limit' => 20], 'en'));
 
-        app('cms.extension')->activatePlugin('cx-beta');
+        app('cms.extension')->activatePlugin('cx-beta', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $this->assertStringContainsString('Fallback Hidden', app(RecentPostsWidget::class)->render(['limit' => 20], 'en'));
@@ -191,7 +191,7 @@ final class ContentDiscoveryTest extends TestCase
         $log = collect(DB::getQueryLog());
         DB::disableQueryLog();
 
-        // CORE-UNIFIED-OWNERSHIP-R1: managed_by on the row + one policy subquery.
+        // managed_by on the row + one policy subquery.
         $ownershipQueries = $log->filter(fn ($q) => str_contains($q['query'], 'cms_content_owner_policies'));
         $this->assertCount(1, $ownershipQueries);
         $this->assertStringContainsString('managed_by', $ownershipQueries->first()['query']);

@@ -51,6 +51,15 @@ final readonly class PluginActivationResult
     /**
      * @param  array<int, string>  $ranMigrations
      */
+    /**
+     * Activation refused before anything ran: a `requires` entry is unmet.
+     * The plugin stays inactive.
+     */
+    public static function unmetRequirements(string $slug, string $reason): self
+    {
+        return new self(false, $slug, 'The plugin was not activated because its requirements are not met.', error: $reason);
+    }
+
     public static function failed(string $slug, ?string $error, array $ranMigrations = []): self
     {
         $error ??= 'Plugin installation failed.';

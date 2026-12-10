@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-HTML-SANITIZER-INTEGRATION-R2 / H1: `xml:*` and `xmlns*` attribute names are not on any allow-list and
+ * `xml:*` and `xmlns*` attribute names are not on any allow-list and
  * must not survive cms_html(). Root cause: DOMElement::removeAttribute() resolves an `xml:` name against the
  * XML namespace and an `xmlns` name against namespace declarations, so the null-namespace attribute produced
  * by the HTML parser was never removed (the call returned false).
@@ -88,7 +88,7 @@ final class CmsHtmlNamespaceAttributeTest extends TestCase
     {
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         $content = app('cms.content')->create([

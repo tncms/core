@@ -7,12 +7,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-P16-1 — schema-only, additive, idempotent.
+ * Schema-only, additive, idempotent.
  *
  * The taxonomy directory pages terms of one taxonomy in (sort_order, id) order. With this
  * composite index the database reads those rows in index order and stops after one page, instead
  * of scanning and sorting the whole taxonomy (measured: MySQL 8.4, 75k terms, browse page
- * ~70 ms → <1 ms; see docs/core-p16-taxonomy-directory-r1/11-performance.md). No data change.
+ * ~70 ms → <1 ms). No data change.
  * down() drops only this index; the pre-existing taxonomy_id index is untouched.
  */
 return new class extends Migration

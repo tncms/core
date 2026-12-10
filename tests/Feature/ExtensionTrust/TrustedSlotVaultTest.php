@@ -9,8 +9,8 @@ use Tests\TestCase;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedSlotVault;
 
 /**
- * CORE-EXTENSION-TRUST S2 — the per-request placeholder vault (brief §3.2,
- * matrix T2/T16/T21, owner decision D-7: strip unminted/forged wrappers).
+ * The per-request placeholder vault (
+ * matrix T2/T16/T21: strip unminted/forged wrappers).
  */
 final class TrustedSlotVaultTest extends TestCase
 {

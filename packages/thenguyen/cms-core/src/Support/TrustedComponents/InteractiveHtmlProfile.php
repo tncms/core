@@ -10,7 +10,7 @@ use DOMElement;
 use DOMNode;
 
 /**
- * Component-only interactive HTML profile (CORE-EXTENSION-TRUST S2, ADR D-6).
+ * Component-only interactive HTML profile.
  *
  * Applied ONLY to the output of a registered trusted component, never to user
  * HTML, which keeps going through the unchanged `cms_html()` sanitizer. It
@@ -79,7 +79,7 @@ final class InteractiveHtmlProfile
 
     private const ENCTYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
 
-    /** Attributes that let a control re-target or re-associate a submission (S2-R1). */
+    /** Attributes that let a control re-target or re-associate a submission. */
     private const SUBMITTER_OVERRIDES = ['formaction', 'formmethod', 'formenctype', 'formtarget', 'formnovalidate', 'form'];
 
     /** Methods a hidden `_method` field may select on a POST form (Laravel method spoofing). */
@@ -434,7 +434,7 @@ final class InteractiveHtmlProfile
 
     /**
      * Effective method, method-override and CSRF-field rules, then target
-     * authorization (S2-R1). Attribute values were validated just before.
+     * authorization. Attribute values were validated just before.
      */
     private function checkForm(DOMElement $form): void
     {

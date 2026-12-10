@@ -9,8 +9,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * PHP-native MySQL/MariaDB logical backup & restore (CORE-UPGRADE-1, §20/§34),
- * with a provable snapshot format (CORE-UPGRADE-DISK-QUOTA-P0-R1, format v2).
+ * PHP-native MySQL/MariaDB logical backup & restore,
+ * with a provable snapshot format (format v2).
  *
  * Shared hosting frequently has NO mysqldump / mysql client and NO shell, but
  * DOES have PDO-MySQL. This is the sole, shell-free backup authority. It is
@@ -67,6 +67,9 @@ final class DatabaseBackup
 
     /** Tables whose contents legitimately change while a site sits in maintenance. */
     public const VOLATILE_TABLES = ['cache', 'cache_locks', 'sessions', 'jobs', 'job_batches', 'failed_jobs'];
+
+    /** @var \WeakMap<PDO,string>|null per-connection STATISTICS expression selector */
+    private ?\WeakMap $indexExpression = null;
 
     /**
      * @param  (\Closure(string):bool)|null  $fault  test seam: return true to fail the named
@@ -583,14 +586,20 @@ final class DatabaseBackup
      */
     private function pinSession(PDO $pdo): array
     {
-        $prev = ['sql_mode' => null, 'time_zone' => null, 'transaction_isolation' => null, 'max_sort_length' => null];
-        try {
-            $row = $pdo->query('SELECT @@SESSION.sql_mode AS sql_mode, @@SESSION.time_zone AS time_zone, '
-                .'@@SESSION.transaction_isolation AS transaction_isolation, @@SESSION.max_sort_length AS max_sort_length')->fetch(PDO::FETCH_ASSOC);
-            foreach (array_keys($prev) as $k) {
-                $prev[$k] = isset($row[$k]) ? (string) $row[$k] : null;
+        // One variable per query: MariaDB before 11.1 has no transaction_isolation (tx_isolation instead), and a
+        // failed combined read used to drop the time_zone restore as well (TIMESTAMP values read back
+        // shifted by the server's offset for the rest of the upgrade process).
+        $prev = [];
+        foreach ([['sql_mode'], ['time_zone'], ['transaction_isolation', 'tx_isolation'], ['max_sort_length']] as $names) {
+            foreach ($names as $name) {
+                try {
+                    $value = $pdo->query('SELECT @@SESSION.'.$name)->fetchColumn();
+                    $prev[$name] = $value === false || $value === null ? null : (string) $value;
+
+                    break;
+                } catch (Throwable) {
+                }
             }
-        } catch (Throwable) {
         }
         $pdo->exec("SET SESSION sql_mode='".self::SESSION_SQL_MODE."'");
         $pdo->exec("SET SESSION time_zone='+00:00'");
@@ -669,7 +678,7 @@ final class DatabaseBackup
             'table' => $pdo->query("SELECT ENGINE, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $t")->fetchAll(PDO::FETCH_NUM),
             'columns' => $pdo->query('SELECT COLUMN_NAME, ORDINAL_POSITION, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA, CHARACTER_SET_NAME, COLLATION_NAME, GENERATION_EXPRESSION '
                 ."FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $t ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_NUM),
-            'indexes' => $pdo->query('SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, INDEX_TYPE, EXPRESSION '
+            'indexes' => $pdo->query('SELECT INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, INDEX_TYPE, '.$this->indexExpressionColumn($pdo).' '
                 ."FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = $t ORDER BY INDEX_NAME, SEQ_IN_INDEX")->fetchAll(PDO::FETCH_NUM),
             'foreign_keys' => $pdo->query('SELECT k.CONSTRAINT_NAME, k.ORDINAL_POSITION, k.COLUMN_NAME, k.REFERENCED_TABLE_NAME, k.REFERENCED_COLUMN_NAME, r.UPDATE_RULE, r.DELETE_RULE '
                 .'FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r '
@@ -678,6 +687,25 @@ final class DatabaseBackup
         ];
 
         return hash('sha256', (string) json_encode($parts, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * The functional key part of an index part. MySQL 8.0.13+ exposes it as
+     * STATISTICS.EXPRESSION; MariaDB has no functional key parts and no such column
+     * (an expression index there is an index on a generated column, whose expression
+     * the column signature already holds). Selecting NULL where the column does not
+     * exist keeps the signature shape, and leaves MySQL signatures byte-identical.
+     * Inspected once per connection; an inspection error propagates (fail closed).
+     */
+    private function indexExpressionColumn(PDO $pdo): string
+    {
+        $this->indexExpression ??= new \WeakMap;
+        if (! isset($this->indexExpression[$pdo])) {
+            $exists = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'information_schema' AND TABLE_NAME = 'STATISTICS' AND COLUMN_NAME = 'EXPRESSION'")->fetchColumn();
+            $this->indexExpression[$pdo] = $exists === 1 ? 'EXPRESSION' : 'NULL AS EXPRESSION';
+        }
+
+        return $this->indexExpression[$pdo];
     }
 
     private static function q(string $identifier): string

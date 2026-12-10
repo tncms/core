@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\TrustedComponents;
 
 /**
- * What a trusted component allows (CORE-EXTENSION-TRUST S2). Snapshotted by the
+ * What a trusted component allows. Snapshotted by the
  * registry at registration and validated there; invalid values reject the
  * whole registration.
  *
@@ -17,7 +17,7 @@ namespace TheNguyen\CMS\Support\TrustedComponents;
  * - permission:     a permission slug the VIEWER must hold (strict check, never
  *                   fail-open); null = any visitor.
  * - dataAttributes: `data-*` attribute names its markup may carry.
- * - formTargets:    {@see TrustedFormTarget}s its forms may submit to (S2-R1).
+ * - formTargets:    {@see TrustedFormTarget}s its forms may submit to.
  *                   Default deny: with none, any live form rejects the render.
  */
 final readonly class TrustedComponentPolicy

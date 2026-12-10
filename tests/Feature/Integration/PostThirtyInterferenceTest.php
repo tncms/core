@@ -14,8 +14,8 @@ use TheNguyen\CMS\Support\UserLifecycle\UserDeletionContext;
 use TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto;
 
 /**
- * CORE-POST-30-INTEGRATION-R1 — both independently certified lines
- * (CORE-USER-LIFECYCLE-1 and CORE-THEME-OPTIONS-UX-1) coexist in one app boot and
+ * Both independently certified lines
+ * (user lifecycle and Theme Options UX) coexist in one app boot and
  * do not interfere. These are minimal independence proofs — the two features
  * share no coupling by design.
  */

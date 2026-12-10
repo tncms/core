@@ -7,7 +7,7 @@ namespace Tests\Feature\Optimize;
 use Tests\TestCase;
 
 /**
- * CORE-OPTIMIZE-2 §36 — EN/VI parity for the Health Center strings. Every new
+ * EN/VI parity for the Health Center strings. Every new
  * user-facing string must exist in both locales, be genuinely translated in VI,
  * and the files must stay key-for-key symmetric.
  */

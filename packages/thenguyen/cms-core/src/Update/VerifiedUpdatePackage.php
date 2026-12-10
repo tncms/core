@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * A fully verified, downloaded Core-upgrade package (CORE-UPGRADE-2, §handoff).
+ * A fully verified, downloaded Core-upgrade package.
  *
- * The ONLY object CORE-UPGRADE-2 may hand to the CORE-UPGRADE-1 upgrade engine.
+ * The ONLY object the remote update layer may hand to the upgrade engine.
  * It can be constructed exclusively by {@see UpdateVerifier} after every gate
  * (HTTPS, size, SHA-256, archive manifest/product/type/target/checksum/ownership
  * and compatibility) has passed. Its presence is itself the proof of

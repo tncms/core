@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Content\Extension;
 
 /**
  * Read-only owner availability check for {@see ContentSeoProvider}
- * implementations (CORE-38-TOPLIST-SEAMS-R1).
+ * implementations.
  *
  * Covers owner state that became invalid outside the owner's own write
  * workflow (a corrupt approved snapshot, a missing owner record), which the

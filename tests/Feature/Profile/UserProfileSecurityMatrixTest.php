@@ -268,6 +268,8 @@ class UserProfileSecurityMatrixTest extends TestCase
     /** @param array<int, string> $slugs */
     private function userWithPermissions(array $slugs): User
     {
+        // RBAC is initialized only with the system roles seeded.
+        \Tests\Support\SuperAdminFixture::seedRbac();
         app('cms.permission')->syncDefaults(); // persist registered profile_fields.* perms
         $this->member();                        // ensure RBAC initialized
 

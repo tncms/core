@@ -14,7 +14,7 @@ use TheNguyen\CMS\Media\Frontend\FrontendMediaQuery;
 use TheNguyen\CMS\Media\Frontend\MediaSummary;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 Gate T1 — service contract of app('cms.media.frontend').
+ * Service contract of app('cms.media.frontend').
  */
 final class FrontendMediaLibraryContractTest extends TestCase
 {

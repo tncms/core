@@ -7,7 +7,7 @@ namespace Tests\Feature\Optimize;
 use Tests\TestCase;
 
 /**
- * CORE-OPTIMIZE-3 §17/§18.20 — every new Frontend Optimization string exists in
+ * Every new Frontend Optimization string exists in
  * both EN and VI, and VI is actually translated (not an English copy). The global
  * key-for-key symmetry is enforced by {@see OptimizeTranslationParityTest}.
  */

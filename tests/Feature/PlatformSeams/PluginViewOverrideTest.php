@@ -13,7 +13,7 @@ use Tests\Feature\PlatformSeams\Concerns\PlatformSeamFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-PLATFORM-SEAMS-R1 Phase 1 — theme-first plugin views:
+ * Theme-first plugin views:
  * active theme → parent theme → plugin views → controlled failure, following
  * the theme authority and the plugin lifecycle.
  */
@@ -80,7 +80,7 @@ final class PluginViewOverrideTest extends TestCase
         $this->assertStringContainsString('A-CARD', view('seam-views::public.page')->render());
 
         $this->makeSeamTheme('seam-b', []);
-        $this->assertTrue(app('cms.theme')->activate('seam-b'));
+        $this->assertTrue(app('cms.theme')->activate('seam-b', actor: \Tests\Support\TrustedLifecycle::actor()));
         $this->assertStringContainsString('PLUGIN-CARD', view('seam-views::public.page')->render());
     }
 
@@ -103,7 +103,7 @@ final class PluginViewOverrideTest extends TestCase
         $this->bootSeamPlugins('seam-views');
         $this->assertTrue(View::exists('seam-views::public.card'));
 
-        app('cms.extension')->deactivatePlugin('seam-views');
+        app('cms.extension')->deactivatePlugin('seam-views', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertFalse(View::exists('seam-views::public.card'));
         $this->assertSame([], app('cms.plugin_views')->paths('seam-views'));
     }
@@ -205,7 +205,7 @@ final class PluginViewOverrideTest extends TestCase
         $this->assertSame([], app('cms.plugin_views')->paths('mail'));
         $this->assertStringNotContainsString('HIJACK', implode('|', View::getFinder()->getHints()['mail'] ?? []));
 
-        app('cms.extension')->deactivatePlugin('mail');
+        app('cms.extension')->deactivatePlugin('mail', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertFalse(View::exists('mail::public.card'), 'legacy registration is forgotten on deactivation');
     }
 
@@ -294,7 +294,7 @@ final class PluginViewOverrideTest extends TestCase
 
     public function test_missing_active_theme_falls_back_to_the_plugin(): void
     {
-        app('cms.settings')->set('theme.active', 'seam-does-not-exist');
+        \Tests\Support\ProtectedSettingsFixture::set('theme.active', 'seam-does-not-exist');
         settings()->clearCache();
         app('cms.theme')->flushRegistry();
         app('cms.theme')->registerViews();
@@ -310,7 +310,7 @@ final class PluginViewOverrideTest extends TestCase
         $this->bootSeamPlugins('seam-views');
         $this->assertSame('REACT-CARD', cms_plugin_view('seam-views', 'public.card')->render());
 
-        app('cms.extension')->deactivatePlugin('seam-views');
+        app('cms.extension')->deactivatePlugin('seam-views', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertFalse(app('cms.plugin_views')->isActive('seam-views'));
 
         $this->bootSeamPlugins('seam-views');

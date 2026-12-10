@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Stable, unique upgrade attempt identifier (CORE-UPGRADE-1, §5).
+ * Stable, unique upgrade attempt identifier.
  *
  * Every attempt gets one id used consistently for state, package storage,
  * staging, backup, logs, history and the lock. Identity is NEVER derived from

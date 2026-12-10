@@ -11,7 +11,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-R1 Gates B, C and H: /sitemap.xml is a standards-compliant
+ * /sitemap.xml is a standards-compliant
  * index of chunked children; chunks partition the key space exactly; queries
  * per child are bounded; manifests are cached and invalidated by version.
  */

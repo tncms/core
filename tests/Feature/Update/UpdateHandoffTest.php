@@ -15,12 +15,12 @@ use TheNguyen\CMS\Update\VerifiedUpdatePackage;
 use TheNguyen\CMS\Upgrade\UpgradeManager;
 
 /**
- * CORE-UPGRADE-2 — verified handoff certification (§handoff).
+ * Verified handoff certification.
  *
  * Proves that a fully verified package (download → verify) is accepted into the
- * CORE-UPGRADE-1 engine through its real receive+verify seam, leaving an attempt
+ * Core upgrade engine through its real receive+verify seam, leaving an attempt
  * at the engine's VERIFIED state, and that the boundary refuses a missing package
- * or a second concurrent handoff. CORE-UPGRADE-2 stops at engine VERIFIED — it
+ * or a second concurrent handoff. The remote update stops at engine VERIFIED — it
  * never applies the upgrade.
  */
 final class UpdateHandoffTest extends TestCase
@@ -78,7 +78,7 @@ final class UpdateHandoffTest extends TestCase
         $this->assertTrue($result['verify']['ok'], (string) ($result['verify']['reason'] ?? ''));
         $this->assertSame('verified', $engine->latest()['status'] ?? null);
         $this->assertSame($this->target, $engine->latest()['target_version'] ?? null);
-        // CORE-UPGRADE-2 must not have applied anything: no live mutation stage.
+        // The remote update must not have applied anything: no live mutation stage.
         $this->assertNotContains($engine->latest()['status'], ['replacing', 'migrating', 'completed']);
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\TrustedScripts;
 
 /**
- * Detects duplicate object keys in a JSON document (CORE-EXTENSION-TRUST S1).
+ * Detects duplicate object keys in a JSON document.
  *
  * PHP's json_decode() silently keeps the LAST value of a repeated key, so a
  * manifest could show one script to a reviewer and run another. This scanner

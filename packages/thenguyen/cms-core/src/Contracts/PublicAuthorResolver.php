@@ -9,8 +9,8 @@ use TheNguyen\CMS\View\PublicAuthorViewModel;
 
 /**
  * Projects a content author into a privacy-safe PublicAuthorViewModel, or null
- * when there is no safely presentable author (guest/missing/deleted/unnamed)
- * (CORE-BLOG-1). Implementations must never return a raw user model or expose
+ * when there is no safely presentable author (guest/missing/deleted/unnamed).
+ * Implementations must never return a raw user model or expose
  * private account fields.
  */
 interface PublicAuthorResolver

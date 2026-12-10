@@ -13,7 +13,7 @@ use Throwable;
 
 /**
  * Bounded, idempotent warm-up for the {@see PublicContentCacheManager} public
- * content domain (CORE-OPTIMIZE-2 §16–§24).
+ * content domain.
  *
  * Warming is *service-level*, never HTTP: it enumerates the CMS-owned cms_slugs
  * corpus (the exact keyspace the live guest resolver reads) and, for each

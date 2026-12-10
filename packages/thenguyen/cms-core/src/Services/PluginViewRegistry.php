@@ -12,7 +12,7 @@ use TheNguyen\CMS\Support\Plugin;
 use TheNguyen\CMS\Support\PluginViewException;
 
 /**
- * Theme-first plugin views (CORE-PLATFORM-SEAMS-R1), bound as `cms.plugin_views`.
+ * Theme-first plugin views, bound as `cms.plugin_views`.
  *
  * An active plugin's `{slug}::` Blade namespace resolves, in order:
  *
@@ -110,7 +110,7 @@ class PluginViewRegistry
         $this->assertValid($plugin, $view);
 
         // Worker-local namespace AND the persisted activation state (shared cache):
-        // a deactivation in another process is honoured here (CORE-PLATFORM-SEAMS-R2).
+        // a deactivation in another process is honoured here.
         if (! $this->isActive($plugin) || ! app('cms.extension')->isPluginActive($plugin)) {
             throw new PluginViewException('inactive_plugin', $plugin, $view);
         }

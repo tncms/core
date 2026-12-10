@@ -210,7 +210,7 @@ Defined in `packages/thenguyen/cms-core/src/helpers.php` (each guarded with
 | `current_locale()` | `current_locale()` | admin **UI** locale code (`?lang` → falls back to default) |
 | `editing_locale()` | `editing_locale()` | content **editing** locale code (`?locale` → `user.editing_locale` → session → default) |
 | `localized_url()` | `localized_url(string $code, ?string $path = null)` | locale-aware path (honours `prefix_default`) |
-| `language_switcher()` | `language_switcher()` | array of active languages with localized `url`/`active`/`direction`/`flag` for the current page |
+| `language_switcher()` | `language_switcher()` | array of active languages with localized `url`/`active`/`direction`/`flag`/`available` for the current page (`available` = a real translation, not the home/same-route fallback) |
 | `do_action()` / `add_action()` | `do_action(string $hook, ...$args)` | run / register action callbacks (hooks; v1.0.0-beta.7.1.11) |
 | `apply_filters()` / `add_filter()` | `apply_filters(string $hook, $value, ...$args)` | thread a value through filter callbacks |
 | `render_hook()` | `render_hook(string $hook, ...$args)` | run an action hook and return its echoed output (theme-safe) |
@@ -665,9 +665,13 @@ for the few things that can never be safe.
   dangerous path.
 - The default filesystem disk is **private** (`local` → `storage/app/private`);
   the public disk is separate and contains only intentionally public assets.
-- `public/uploads/.htaccess` (Apache 2.2 + 2.4) and `public/uploads/web.config`
-  (IIS) disable script execution (`RemoveHandler`/`engine off`/denied handlers),
-  directory listing, and access to dot/sensitive files, recursively.
+- `public/uploads/.htaccess` (Apache 2.4 / LiteSpeed) is shipped and installed by
+  Core (`UploadsGuard`, `cms:uploads:guard`): 403 for
+  script-like and dot files (any case, compound names), `SetHandler None` for script
+  names, `RemoveHandler`/`RemoveType`, `nosniff`. FileInfo-level directives only.
+  Nginx ignores it and needs the documented `location ^~ /uploads/` rule (CMS_GUIDE).
+  No `web.config` is shipped (IIS is not a documented platform). Earlier releases
+  documented these guards without shipping them.
 
 ### Upload security
 
@@ -865,8 +869,8 @@ and ZIP installer — **none of which exist yet** (no UI, no installer).
   `[{slug, reason}]`. Invalid/missing manifests are skipped and never crash.
 - **Active registry:** stored in `cms_settings` under
   `extensions.active_plugins` (JSON array of slugs — **no new table**). APIs:
-  `isPluginActive(slug)`, `activatePlugin(slug)` (validates manifest;
-  idempotent), `deactivatePlugin(slug)`, `activePlugins()`, `activePluginSlugs()`.
+  `isPluginActive(slug)`, `activatePlugin(slug)` (delegates to the plugin
+  lifecycle: migrate → seed → verify → mark active; idempotent), `deactivatePlugin(slug)`, `activePlugins()`, `activePluginSlugs()`.
 - **Safe boot (`bootActivePlugins()`):** for each active, valid plugin it
   registers a runtime PSR-4 autoloader (`Plugins\{StudlySlug}\` →
   `plugins/{slug}/src/`, so no `composer dump-autoload` is needed), registers the
@@ -904,7 +908,7 @@ A **Plugins** navigation group (ordered after *Appearance* via the panel's
   plugins from `extension()->plugins()` showing name, description, slug, version,
   author, `requires.tncms`, the provider FQCN list + count, and an
   **Active**/**Inactive** badge. **Activate** (inactive) / **Deactivate** (active)
-  buttons call `extension()->activatePlugin()` / `deactivatePlugin()` inside
+  buttons call the plugin lifecycle (`cms.plugin_lifecycle` activate / deactivate) inside
   try/catch and emit success/danger notifications. An **active** plugin whose
   declared provider class is missing is flagged with a warning on its card
   (`class_exists` is reliable for active plugins — their PSR-4 autoloader is
@@ -2164,7 +2168,7 @@ to plug in.
 **Plugins (✅ available now — Extension Framework Core, 0.9.8):**
 - Add `plugins/{slug}/` with a `plugin.json` (+ optional `src/`, `routes/web.php`,
   `resources/views/`, `database/migrations/`).
-- Activate via `extension()->activatePlugin($slug)` (registry in
+- Activate via `extension()->activatePlugin($slug)` (runs the plugin lifecycle; registry in
   `cms_settings.extensions.active_plugins`). Active plugins boot their providers,
   routes, views, and migrations. See §10.5 and `PLUGIN_DEVELOPMENT.md`.
 - 🔵 A Plugin Manager **UI**, installer/ZIP upload, and plugin settings UI are

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
- * CORE-FRONTEND-1 — search template hierarchy (theme override -> Core fallback).
+ * Search template hierarchy (theme override -> Core fallback).
  *
  * The Core-owned fallback (frontend.search.index) is exercised by the wider
  * search suite; this proves the theme specialized template wins when present.

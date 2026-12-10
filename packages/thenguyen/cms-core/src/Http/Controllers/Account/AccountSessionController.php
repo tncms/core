@@ -27,7 +27,7 @@ class AccountSessionController
     public function index(): Response
     {
         // Theme-first (theme::account.sessions) → Core fallback (cms::account.sessions),
-        // noindex enforced at the HTTP layer (CORE-ACCOUNT-SESSIONS-VIEW-SEAM, P2).
+        // noindex enforced at the HTTP layer.
         // Presentation-only seam: logoutOthers and all session security are unchanged.
         return $this->systemView->renderNoindexResponse('sessions');
     }

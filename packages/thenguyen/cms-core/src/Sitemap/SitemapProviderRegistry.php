@@ -53,7 +53,7 @@ final class SitemapProviderRegistry
 
     /**
      * Every provider registered in this process whose owner still checks
-     * out, active or not (CORE-SITEMAP-ADMIN-R1, read-only listing). Only a
+     * out, active or not (read-only listing). Only a
      * booted plugin can register, so an inactive plugin normally has none.
      *
      * @return array<string, SitemapProvider> owner slug => provider, sorted by slug

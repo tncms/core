@@ -31,6 +31,6 @@ class DemoImportCommand extends AbstractDemoCommand
             return self::FAILURE;
         }
 
-        return $this->render($importer->import($package));
+        return $this->render($importer->import($package, $this->auditActor()));
     }
 }

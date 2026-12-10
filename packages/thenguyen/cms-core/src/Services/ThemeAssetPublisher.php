@@ -74,6 +74,20 @@ class ThemeAssetPublisher
             );
         }
 
+        if (! $dryRun) {
+            // Never clean or copy while a theme lifecycle operation holds this slug.
+            try {
+                return ExtensionInstallTransaction::exclusively(\dirname($this->themes->themePath($theme)), [$theme], fn (): PublishResult => $this->copy($theme, $source, $destination, $clean, false));
+            } catch (\TheNguyen\CMS\Exceptions\ExtensionInstallBusyException $e) {
+                return new PublishResult(theme: $theme, source: $source, destination: $destination, errors: [$e->getMessage()], dryRun: false, hasAssets: true);
+            }
+        }
+
+        return $this->copy($theme, $source, $destination, $clean, true);
+    }
+
+    private function copy(string $theme, string $source, string $destination, bool $clean, bool $dryRun): PublishResult
+    {
         $deleted = 0;
 
         if ($clean) {

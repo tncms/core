@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1 — the password-reset lifecycle around the
+ * The password-reset lifecycle around the
  * trusted-origin link: the mailed link opens the reset form, a valid token resets
  * once, and invalid, expired, reused and cross-account tokens all fail.
  */

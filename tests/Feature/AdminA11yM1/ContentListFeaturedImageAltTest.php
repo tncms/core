@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-40-H-Z1-M2 probe — the Posts / Pages list puts the item title into the featured-image
+ * Probe — the Posts / Pages list puts the item title into the featured-image
  * <img alt>. Filament does not escape extraImgAttributes values, so the title must be escaped
  * by Core and the thumbnail must keep a text alternative.
  */
@@ -26,7 +26,7 @@ final class ContentListFeaturedImageAltTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create(['admin_locale' => 'en']);
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

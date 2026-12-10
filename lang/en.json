@@ -885,5 +885,9 @@
     "The session could not be checked. Try again.": "The session could not be checked. Try again.",
     "Caption: no": "Caption: no",
     "Caption: yes": "Caption: yes",
-    "Media: :name": "Media: :name"
+    "Media: :name": "Media: :name",
+    "Also delete the plugin data": "Also delete the plugin data",
+    "Asks the plugin to remove its own tables, settings and files. Leave unchecked to keep the data.": "Asks the plugin to remove its own tables, settings and files. Leave unchecked to keep the data.",
+    "It is required by the active plugin(s) :plugins. Deactivate them first.": "It is required by the active plugin(s) :plugins. Deactivate them first.",
+    "This e-mail address is already in use.": "This e-mail address is already in use."
 }

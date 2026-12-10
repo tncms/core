@@ -67,10 +67,8 @@ class PluginInstallationGuard
     public function recordError(string $slug, ?string $error): void
     {
         try {
-            $map = settings(self::ERROR_KEY, []);
-            $map = is_array($map) ? $map : [];
-            $map[$slug] = (string) ($error ?? 'Plugin installation failed.');
-            $this->store($map);
+            $message = (string) ($error ?? 'Plugin installation failed.');
+            $this->mutate(static fn (array $map): array => array_replace($map, [$slug => $message]));
         } catch (\Throwable) {
             // best-effort
         }
@@ -83,14 +81,15 @@ class PluginInstallationGuard
     public function clearError(string $slug): void
     {
         try {
-            $map = settings(self::ERROR_KEY, []);
+            $this->mutate(static function (array $map) use ($slug): ?array {
+                if (! array_key_exists($slug, $map)) {
+                    return null;
+                }
 
-            if (! is_array($map) || ! array_key_exists($slug, $map)) {
-                return;
-            }
+                unset($map[$slug]);
 
-            unset($map[$slug]);
-            $this->store($map);
+                return $map;
+            });
         } catch (\Throwable) {
             // best-effort
         }
@@ -120,11 +119,29 @@ class PluginInstallationGuard
     }
 
     /**
+     * Read-modify-write of the error map on its committed
+     * value under the extension-state lock.
+     *
+     * @param  \Closure(array<string, mixed>): ?array<string, mixed>  $mutate  null = no change
+     */
+    private function mutate(\Closure $mutate): void
+    {
+        \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($mutate): void {
+            $map = settings()->readCommitted(self::ERROR_KEY, []);
+            $next = $mutate(is_array($map) ? $map : []);
+
+            if ($next !== null) {
+                $this->store($next);
+            }
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $map
      */
     private function store(array $map): void
     {
-        settings()->set(self::ERROR_KEY, $map, 'array', [
+        settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ERROR_KEY, $map, 'array', [
             'is_public' => false,
             'autoload' => false,
             'description' => 'Plugin installation errors (slug => message)',

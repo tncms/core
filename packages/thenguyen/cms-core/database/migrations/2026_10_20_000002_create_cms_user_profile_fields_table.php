@@ -7,9 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Account Profile Field Engine — P1-A (CORE-ACCOUNT-PROFILE-1).
+ * Account Profile Field Engine.
  *
- * Field definitions. See ADR §5.2. Typed, declaratively validated (no PHP),
+ * Field definitions. Typed, declaratively validated (no PHP),
  * privacy-first (visibility defaults to 'owner'). group_id FK restrictOnDelete:
  * a group with fields cannot be dropped out from under them.
  */

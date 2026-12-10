@@ -73,7 +73,7 @@ class Content extends Model implements Previewable, RevisionableInterface
      * ContentManager, a cascade, or a programmatic delete — emits the hooks
      * exactly once. Best-effort: a broken listener never blocks a delete.
      *
-     * Also the model-level backstop of CORE-STRUCTURED-CONTENT-AUTHORITY-R1: an
+     * Also the model-level backstop of the structured-content authority: an
      * Eloquent write to EXTENSION-MANAGED content (or one that sets/changes the
      * `managed_by` marker) outside a ContentManager write is refused. Ordinary
      * content is unaffected. Query-builder/raw SQL and pivot writes do not fire
@@ -233,7 +233,7 @@ class Content extends Model implements Previewable, RevisionableInterface
     }
 
     /**
-     * Publicly published content (CORE-PUBLISH-1): status `published` AND a
+     * Publicly published content: status `published` AND a
      * publication time that has arrived. A future `published_at` is a scheduled
      * item: hidden until then, visible at the boundary without any write, cron
      * run or cache flush. A NULL `published_at` (pre-existing rows) stays
@@ -265,8 +265,8 @@ class Content extends Model implements Previewable, RevisionableInterface
     }
 
     /**
-     * Exclude plugin-managed content that is not publicly available right now
-     * (CORE-CONTENT-EXT-R1). Chain after published() on every public discovery
+     * Exclude plugin-managed content that is not publicly available right now.
+     * Chain after published() on every public discovery
      * surface; Core content is never affected.
      */
     public function scopeDiscoverable(Builder $query, ?string $locale = null): Builder
@@ -333,7 +333,7 @@ class Content extends Model implements Previewable, RevisionableInterface
 
     /**
      * Locale of the translation whose title translatedTitle() shows, so a list can mark the
-     * title with lang (WCAG 3.1.2, CORE-H-Z1-REMEDIATION-R3 ER-5). Follows the same source as
+     * title with lang (WCAG 3.1.2). Follows the same source as
      * translatedTitle() (the posts/pages read adapter when active). Null when no translation has a
      * title and the placeholder (interface language) is shown, or the locale is not a valid tag.
      */

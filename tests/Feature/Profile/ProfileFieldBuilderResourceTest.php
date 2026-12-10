@@ -28,16 +28,15 @@ class ProfileFieldBuilderResourceTest extends TestCase
 
     public function test_authorized_user_can_render_the_field_list(): void
     {
-        // No roles seeded → Core RBAC fails open → the authenticated user is
-        // authorized (matches the existing admin-test baseline).
-        $this->actingAs(User::factory()->create());
+        // RBAC fails closed; the actor is a Super Admin.
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(ListProfileFields::class)->assertOk();
     }
 
     public function test_create_page_routes_through_the_audited_service(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $group = UserProfileFieldGroup::query()->create(['key' => 'misc', 'source' => 'admin']);
 
         Livewire::test(CreateProfileField::class)
@@ -60,7 +59,7 @@ class ProfileFieldBuilderResourceTest extends TestCase
 
     public function test_create_page_rejects_a_non_custom_namespace(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $group = UserProfileFieldGroup::query()->create(['key' => 'misc', 'source' => 'admin']);
 
         // The service enforces the reserved admin namespace even through the UI.

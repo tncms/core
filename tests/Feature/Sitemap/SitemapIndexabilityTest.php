@@ -15,7 +15,7 @@ use TheNguyen\CMS\Content\Extension\RobotsRestriction;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-37-INTEGRATION-R1 Gates B and C: one indexability decision for the
+ * One indexability decision for the
  * page and the sitemap — the site policy (SeoManager::siteIndexable) drives
  * robots.txt and the sitemap; the owner's batched ContentSitemapPolicy drives
  * both the page robots and sitemap membership; the chunk size is a validated
@@ -65,7 +65,7 @@ final class SitemapIndexabilityTest extends TestCase
         $this->assertTrue($this->smCode('sm-owner')->registerSeo(new $policy));
     }
 
-    // ── Gate B: whole-site noindex ───────────────────────────────────────────
+    // ── Whole-site noindex ───────────────────────────────────────────────────
 
     public function test_site_noindex_disables_sitemap_and_robots_txt_never_advertises_it(): void
     {
@@ -101,7 +101,7 @@ final class SitemapIndexabilityTest extends TestCase
         $this->assertSame('index,follow', app('cms.seo')->robots());
     }
 
-    // ── Gate C: owner indexability ───────────────────────────────────────────
+    // ── Owner indexability ───────────────────────────────────────────────────
 
     public function test_owner_seo_provider_without_batch_policy_keeps_owned_content_out_of_the_sitemap(): void
     {
@@ -198,7 +198,7 @@ final class SitemapIndexabilityTest extends TestCase
             ->update(['fallback_policy' => ContentFallbackPolicy::CoreRender->value]);
         $policy = $this->smClass('sm-owner', 'SeoPolicy');
         $policy::$exclude = [$item->id];
-        app('cms.extension')->deactivatePlugin('sm-owner');
+        app('cms.extension')->deactivatePlugin('sm-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.sitemap')->invalidateCore();
         $policy::$calls = [];
 
@@ -207,7 +207,7 @@ final class SitemapIndexabilityTest extends TestCase
         $this->assertSame([], $policy::$calls, 'an inactive owner is never consulted');
     }
 
-    // ── Gate B: chunk size setting ───────────────────────────────────────────
+    // ── Chunk size setting ───────────────────────────────────────────────────
 
     public function test_chunk_size_defaults_to_2000_and_the_setting_is_validated(): void
     {

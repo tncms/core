@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (TD-P12A-1b): the profile form accepted avatar URLs up to 2048 bytes while
+ * The profile form accepted avatar URLs up to 2048 bytes while
  * `users.avatar` is a 255-character string column, so MySQL refused the write with a 500 ("Data too long").
  * The accepted length must never exceed what the column can store, on every driver.
  */

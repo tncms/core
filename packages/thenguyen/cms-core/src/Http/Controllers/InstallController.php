@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\InstallerManager;
 use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
 
 /**
- * Web Installer Core (CORE-INSTALLER-2).
+ * Web Installer Core.
  *
  * A first-run wizard: welcome → requirements → configure (site + database) →
  * admin → review → (commit) → finish. Everything is COLLECTED into the
@@ -67,7 +67,7 @@ class InstallController
                 'app_name' => (string) ($site['app_name'] ?? config('app.name', 'TN CMS')),
                 'app_url' => (string) ($site['app_url'] ?? $this->installer()->detectAppUrl()),
                 'app_timezone' => (string) ($site['app_timezone'] ?? config('app.timezone', 'UTC')),
-                'default_language' => (string) ($site['default_language'] ?? 'vi'),
+                'default_language' => (string) ($site['default_language'] ?? 'en'),
                 'admin_path' => (string) ($site['admin_path'] ?? config('cms.admin_path', 'admin')),
                 'db_host' => (string) ($db['host'] ?? '127.0.0.1'),
                 'db_port' => (string) ($db['port'] ?? '3306'),
@@ -79,17 +79,19 @@ class InstallController
 
     public function storeDatabase(Request $request): RedirectResponse
     {
+        // One .env line per value: a control character (e.g. a newline) could otherwise shadow a later key.
+        $line = 'not_regex:/[\x00-\x1F\x7F]/';
         $data = $request->validate([
-            'app_name' => ['required', 'string', 'max:255'],
-            'app_url' => ['required', 'url', 'max:255'],
-            'app_timezone' => ['required', 'string', 'max:64'],
+            'app_name' => ['required', 'string', 'max:255', $line],
+            'app_url' => ['required', 'url', 'max:255', $line],
+            'app_timezone' => ['required', 'string', 'max:64', $line],
             'default_language' => ['required', 'string', 'in:vi,en'],
-            'admin_path' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9\-]+$/'],
-            'db_host' => ['required', 'string', 'max:255'],
-            'db_port' => ['required', 'integer', 'min:1', 'max:65535'],
-            'db_database' => ['required', 'string', 'max:255'],
-            'db_username' => ['required', 'string', 'max:255'],
-            'db_password' => ['nullable', 'string', 'max:255'],
+            'admin_path' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9\-]+$/D'],
+            'db_host' => ['required', 'string', 'max:255', $line],
+            'db_port' => ['required', 'integer', 'min:1', 'max:65535', $line],
+            'db_database' => ['required', 'string', 'max:255', $line],
+            'db_username' => ['required', 'string', 'max:255', $line],
+            'db_password' => ['nullable', 'string', 'max:255', $line],
         ]);
 
         $dbConfig = [
@@ -145,7 +147,10 @@ class InstallController
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', new SafeEmailAddress, 'max:255'],
+            'email' => ['required', 'email', new SafeEmailAddress, 'max:255',
+                // Format only: the target database is not connected until commit (createSuperAdmin re-checks the
+                // format there and the unique index rejects a duplicate).
+                new \TheNguyen\CMS\Validation\Rules\IdentityEmail(unique: false)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 

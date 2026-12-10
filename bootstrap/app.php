@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // CORE-FRONTEND-1: brand public frontend HTML error pages (404/403/419/
+        // Brand public frontend HTML error pages (404/403/419/
         // 429/500/503) through the active theme, with a recursion-safe Core
         // fallback. API/JSON, admin, installer, upgrade, Livewire, auth and
         // validation responses are never themed — the responder returns null so

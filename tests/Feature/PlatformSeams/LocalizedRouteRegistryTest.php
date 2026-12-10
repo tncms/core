@@ -16,7 +16,7 @@ use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 use TheNguyen\CMS\Localization\Routing\LocalizedRouteRegistrar;
 
 /**
- * CORE-PLATFORM-SEAMS-R1 Phase 2 — plugin localized segments through the ONE
+ * Plugin localized segments through the ONE
  * Core Route Dictionary: sources complete before finalization, identity-checked,
  * deterministic collisions (no last-writer-wins), consistent inbound matching
  * and URL generation, search routes deferred to the finalization point.
@@ -26,7 +26,7 @@ final class LocalizedRouteRegistryTest extends TestCase
     use PlatformSeamFixtures;
     use RefreshDatabase;
 
-    /** Lottery P05 frozen segment table (P05-PUBLIC-ROUTE-CONTRACT §1), vi default. */
+    /** Frozen lottery segment table, vi default. */
     private const LOTTERY_SHAPE = [
         'xo-so-truc-tiep' => ['en' => 'live-results'],
         'ket-qua-xo-so' => ['en' => 'lottery-results'],
@@ -228,8 +228,8 @@ final class LocalizedRouteRegistryTest extends TestCase
     }
 
     /**
-     * CORE-PLATFORM-SEAMS-R2 replaced the R1 "missing locale → route key" fallback
-     * (owner decision): a missing secondary locale is refused unless the source
+     * The missing-locale policy replaced the earlier "missing locale → route key" fallback
+     * so a missing secondary locale is refused unless the source
      * explicitly opts in; see LocalizedRouteFallbackPolicyTest for the full matrix.
      */
     public function test_missing_secondary_locale_is_refused_unless_the_source_opts_in(): void
@@ -269,11 +269,11 @@ final class LocalizedRouteRegistryTest extends TestCase
             app()->instance('routes.cached', true); // the harness pins it false; emulate `route:cache`
             $this->assertTrue(app()->routesAreCached());
 
-            $this->assertTrue(app('cms.extension')->activatePlugin('seam-cache'));
+            $this->assertTrue(app('cms.extension')->activatePlugin('seam-cache', actor: \Tests\Support\TrustedLifecycle::actor()));
             $this->assertFileDoesNotExist($cache);
 
             file_put_contents($cache, '<?php return [];');
-            $this->assertTrue(app('cms.extension')->deactivatePlugin('seam-cache'));
+            $this->assertTrue(app('cms.extension')->deactivatePlugin('seam-cache', actor: \Tests\Support\TrustedLifecycle::actor()));
             $this->assertFileDoesNotExist($cache);
         } finally {
             @unlink($cache);

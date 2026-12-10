@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support\Html;
 
 /**
- * The only `id` / IDREF grammar accepted in sanitized authored content (CORE-HTML-SANITIZER-A11Y-R1 §3).
+ * The only `id` / IDREF grammar accepted in sanitized authored content.
  *
  * Core reserves the `cms-content-` namespace for safe anchors and accessibility relationships inside sanitized
  * authored content: `cms-content-` + lowercase ASCII letter/digit segments separated by single hyphens, at most

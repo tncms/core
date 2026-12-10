@@ -14,8 +14,8 @@ use Throwable;
 use WeakMap;
 
 /**
- * Side-effect guard for read-only component renders (CORE-EXTENSION-TRUST S2,
- * brief §3.4): signed preview and editor contexts.
+ * Side-effect guard for read-only component renders:
+ * signed preview and editor contexts.
  *
  * While {@see run()} executes a render:
  *   - every database statement on every connection (including one first

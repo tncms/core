@@ -79,7 +79,7 @@ final class ThemeDemoPostsTaxonomyImportTest extends TestCase
 
     public function test_import_creates_full_graph_with_symbolic_resolution_and_provenance(): void
     {
-        app(ThemeManager::class)->activate($this->slug);
+        app(ThemeManager::class)->activate($this->slug, actor: \Tests\Support\TrustedLifecycle::actor());
 
         $result = $this->importer()->import($this->package());
         $this->assertTrue($result->success, 'import failed: '.json_encode($result->warnings));
@@ -120,7 +120,7 @@ final class ThemeDemoPostsTaxonomyImportTest extends TestCase
 
     public function test_retry_is_idempotent_with_exact_row_counts(): void
     {
-        app(ThemeManager::class)->activate($this->slug);
+        app(ThemeManager::class)->activate($this->slug, actor: \Tests\Support\TrustedLifecycle::actor());
 
         $this->importer()->import($this->package());
 

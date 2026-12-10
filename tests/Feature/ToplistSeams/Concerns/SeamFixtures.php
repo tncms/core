@@ -11,7 +11,7 @@ use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 fixtures: vi (default) + en, and disposable plugins
+ * Seam fixtures: vi (default) + en, and disposable plugins
  * in a per-process temp root OUTSIDE the repository. Each plugin's own class
  * files register its SEO provider, so call-site and provider ownership come
  * from genuine realpaths, exactly as for a real content-owning plugin.
@@ -82,7 +82,7 @@ trait SeamFixtures
         }
 
         app('cms.extension')->flushRegistry();
-        $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+        $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         app('cms.extension')->flushRegistry();
 
         $this->sxCode($slug)->registerGuard();

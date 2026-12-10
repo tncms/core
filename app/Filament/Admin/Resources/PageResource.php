@@ -153,10 +153,10 @@ class PageResource extends Resource
 
                         DateTimePicker::make('published_at')
                             ->label(tn_trans('Publish date'))
-                            // TZ-4: the picker shows and stores times in the application timezone.
+                            // The picker shows and stores times in the application timezone.
                             ->helperText(static fn (): string => tn_trans('Timezone: :timezone', ['timezone' => (string) config('app.timezone', 'UTC')])),
 
-                        // Active-theme page templates (CORE-THEME-2): a validated
+                        // Active-theme page templates: a validated
                         // Select over the active theme's declared allowlist. The
                         // stored value is a stable identifier — never a Blade
                         // path — and a legacy value from another theme is shown
@@ -219,7 +219,7 @@ class PageResource extends Resource
                 TextColumn::make('title')
                     ->label(tn_trans('Title'))
                     ->state(fn (Content $record): string => $record->translatedTitle(editing_locale()))
-                    // ER-5 (WCAG 3.1.2): the title is in its translation's language, not the interface language.
+                    // WCAG 3.1.2: the title is in its translation's language, not the interface language.
                     ->extraAttributes(fn (Content $record): array => array_filter(['lang' => $record->translatedTitleLocale(editing_locale())]))
                     ->searchable(query: static function (Builder $query, string $search): Builder {
                         return $query->whereHas('translations', function (Builder $q) use ($search): void {
@@ -258,7 +258,7 @@ class PageResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
-                // Preview (CORE-L10N.1B P3.1). ONE locale-aware producer for
+                // Preview. ONE locale-aware producer for
                 // published + draft alike: cms.preview_url resolves the public
                 // localized URL for a published/translated record, else a signed
                 // preview URL, never '#'. From the list there is no editing
@@ -405,7 +405,7 @@ class PageResource extends Resource
     }
 
     /**
-     * Options for the Template select (CORE-THEME-2): the active theme's
+     * Options for the Template select: the active theme's
      * validated declarations only, plus — for an existing record — a stored
      * identifier the current theme no longer declares, labelled as
      * unavailable so the editor can pick a valid replacement without the

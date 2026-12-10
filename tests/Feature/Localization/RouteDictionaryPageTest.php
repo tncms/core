@@ -50,13 +50,13 @@ final class RouteDictionaryPageTest extends TestCase
     {
         $this->assertFalse(RouteDictionaryPage::canAccess());
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
         $this->assertTrue(RouteDictionaryPage::canAccess());
     }
 
     public function test_save_persists_a_project_override_through_the_manager(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(RouteDictionaryPage::class)
             ->set('data.overrides', [['key' => 'products', 'locale' => 'vi', 'segment' => 'san-pham-moi']])
@@ -71,7 +71,7 @@ final class RouteDictionaryPageTest extends TestCase
 
     public function test_save_rejects_invalid_input_and_persists_nothing(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::factory()->create()));
 
         Livewire::test(RouteDictionaryPage::class)
             ->set('data.overrides', [['key' => 'event', 'locale' => 'vi', 'segment' => 'Su Kien']])

@@ -217,6 +217,9 @@ class ProfileFieldAdminServiceTest extends TestCase
 
     private function admin(): User
     {
+        // RBAC must be initialized (system roles seeded);
+        // the actor's authority stays the dedicated pf-admin role.
+        \Tests\Support\SuperAdminFixture::seedRbac();
         app('cms.permission')->syncDefaults();
         $this->member();
         $u = $this->user();

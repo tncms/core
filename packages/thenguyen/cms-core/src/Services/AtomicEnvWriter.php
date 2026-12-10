@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Services;
 use RuntimeException;
 
 /**
- * Atomic .env writer (CORE-INSTALLER-2).
+ * Atomic .env writer.
  *
  * Writes environment content by the temp-file → flush → validate → rename
  * pattern so a permanent .env is created in ONE atomic move. A failure at any

@@ -21,7 +21,7 @@ use TheNguyen\CMS\Models\Widget;
 use TheNguyen\CMS\Models\WidgetArea;
 
 /**
- * CORE-H-Z1-REMEDIATION-R3 — Core fixes for the H-Z1 evidence findings ER-1..ER-10. Server-side
+ * Core fixes for the accessibility evidence findings. Server-side
  * behaviour and the shipped markup / script contracts are pinned here; the browser probes in the
  * phase evidence are the behavioural proof of the client scripts.
  */
@@ -36,7 +36,7 @@ final class HZ1R3RemediationTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $this->admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$this->admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($this->admin);
         $this->actingAs($this->admin);
     }
 
@@ -47,7 +47,7 @@ final class HZ1R3RemediationTest extends TestCase
         return $m[1] ?? '';
     }
 
-    // ---- ER-9: session continuation endpoint -------------------------------------------------
+    // ---- session continuation endpoint -------------------------------------------------------
 
     public function test_er9_session_status_returns_a_token_only_for_the_same_signed_in_account(): void
     {
@@ -100,7 +100,7 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertSame(['GET', 'HEAD'], app('router')->getRoutes()->getByName('filament.admin.cms-session')->methods(), 'read-only: no state-changing verb');
     }
 
-    // ---- ER-9 / ER-6: render-hook scripts --------------------------------------------------
+    // ---- render-hook scripts ---------------------------------------------------------------
 
     public function test_er6_and_er9_scripts_are_emitted_once_for_signed_in_admins_and_never_for_guests(): void
     {
@@ -158,7 +158,7 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertTrue($notifications[419]['isHidden'] ?? false);
     }
 
-    // ---- ER-6: tooltip script --------------------------------------------------------------
+    // ---- tooltip script --------------------------------------------------------------------
 
     public function test_er6_tooltip_script_only_makes_existing_tooltips_interactive_and_escape_dismissible(): void
     {
@@ -170,7 +170,7 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertStringNotContainsString('innerHTML', $js);
     }
 
-    // ---- ER-3: widget reorder / move without dragging --------------------------------------
+    // ---- widget reorder / move without dragging --------------------------------------------
 
     /** @return array{0: WidgetArea, 1: WidgetArea, 2: list<int>} */
     private function widgetFixture(): array
@@ -277,7 +277,7 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertStringContainsString('.tn-widget-instance-actions .fi-icon-btn { margin: 0; }', $html);
     }
 
-    // ---- ER-4 / ER-5: language switcher and language of parts -------------------------------
+    // ---- language switcher and language of parts --------------------------------------------
 
     public function test_er4_switcher_changes_language_only_through_its_button(): void
     {
@@ -340,7 +340,7 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertNull($untitled->translatedTitleLocale('en'), 'the placeholder is in the interface language: no lang');
     }
 
-    // ---- ER-8: input purpose ---------------------------------------------------------------
+    // ---- input purpose ---------------------------------------------------------------------
 
     public function test_er8_sign_in_identifier_is_marked_username(): void
     {

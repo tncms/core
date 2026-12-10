@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\ContentAuthority;
 
 /**
  * The sanctioned Core content write operations a {@see ContentWriteIntent} can
- * describe (CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * describe.
  */
 enum ContentOperation: string
 {

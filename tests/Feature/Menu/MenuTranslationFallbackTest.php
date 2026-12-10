@@ -12,7 +12,7 @@ use TheNguyen\CMS\Models\Menu;
 use TheNguyen\CMS\Models\MenuItem;
 
 /**
- * CORE-40 L10N-MENU-1. MenuItem::displayTitle() documents its contract as
+ *
  * "requested locale, then the first available translation, then a deterministic
  * placeholder". MenuManager::tree() eager-loaded only the requested locale's
  * translation rows, so on the public menu the fallback step had nothing to fall

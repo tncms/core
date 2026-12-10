@@ -69,7 +69,7 @@ final class SearchServiceProvider extends ServiceProvider
     }
 
     /**
-     * CORE-SEARCH-1-H1 — localized search routes GENERATED from the ONE Route
+     * Localized search routes GENERATED from the ONE Route
      * Segment Dictionary, exactly like the CMS frontend localized-base routes
      * (cms-core routes/frontend.php). "search" is a dictionary base (e.g.
      * vi → "tim-kiem"), so its canonical localized URL is /{locale}/{segment} —
@@ -85,7 +85,7 @@ final class SearchServiceProvider extends ServiceProvider
      * (ApplyPublicLocale) establishes the request locale from the {locale} segment
      * so the transport-only controller's app()->getLocale() is already correct, and
      * "cms.canonical-locale" keeps the default-locale prefix canonical. These routes
-     * register at Core's dictionary finalization point (CORE-PLATFORM-SEAMS-R1),
+     * register at Core's dictionary finalization point,
      * before CmsServiceProvider's localized catch-all, so /{locale}/{segment}
      * wins; that catch-all's own "cms.localized-base" already 301s /{locale}/search
      * to the projected segment, so both URLs reach search with no duplicate route.
@@ -99,7 +99,7 @@ final class SearchServiceProvider extends ServiceProvider
         foreach (explode('|', LanguageManager::routeLocalePattern()) as $locale) {
             $segment = $dictionary->projectBase('search', $locale);
 
-            // CORE-PLATFORM-SEAMS-R2: only the unprefixed default locale with no
+            // Only the unprefixed default locale with no
             // projection is served by "/search" alone. A non-default locale whose
             // projection IS the key (/en/search) now gets its route too (it had none).
             // A default-locale projection route (/vi/tim-kiem on a vi-default site) is
@@ -116,7 +116,7 @@ final class SearchServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the Core Post/Page provider (CORE-SEARCH-1, GAP 1). This is the
+     * Register the Core Post/Page provider. This is the
      * platform default — always present so a plain CMS install can search its own
      * content with no optional plugin. Registration binds objects only (no DB), and
      * is idempotent + best-effort: a registration hiccup never takes down boot.

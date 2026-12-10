@@ -1,0 +1,3578 @@
+{
+    "schema": "tncms.trust.test-vectors/v1",
+    "warning": "TEST ONLY: keys derive from the public seed label TNCMS-TRUST-TEST-VECTOR-ONLY/<name>; never trust them in production.",
+    "canonical_form": "TNCJ-1",
+    "kid_rule": "ed25519: + lowercase hex sha256 of the raw 32-byte public key",
+    "test_keys": {
+        "root-a": {
+            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+            "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ="
+        },
+        "root-b": {
+            "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+            "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ="
+        },
+        "root-c": {
+            "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+            "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0="
+        },
+        "core": {
+            "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+            "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8="
+        },
+        "pkg": {
+            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+            "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY="
+        },
+        "pkg-2": {
+            "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+            "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA="
+        },
+        "release": {
+            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+            "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk="
+        },
+        "grant": {
+            "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+            "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns="
+        },
+        "vendor-acme": {
+            "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+            "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4="
+        },
+        "vendor-beta": {
+            "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+            "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM="
+        },
+        "stranger": {
+            "kid": "ed25519:a775cb3c243cbd672c40f90c0a391b97bb63700b89c530e7bc19c8a1e407adc6",
+            "public_key": "qyWFs9JT+Gb54mi1x76fbO9KYboLTk3ttiZJMBx1PVs="
+        }
+    },
+    "bootstrap": {
+        "schema": "tncms.trust.bootstrap/v1",
+        "environment": "test",
+        "root": {
+            "threshold": 1,
+            "keys": [
+                {
+                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                    "alg": "ed25519",
+                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                    "status": "active",
+                    "activates_at": "2026-11-15T00:00:00Z",
+                    "test": true
+                },
+                {
+                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                    "alg": "ed25519",
+                    "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                    "status": "active",
+                    "activates_at": "2026-11-15T00:00:00Z",
+                    "test": true
+                }
+            ]
+        },
+        "snapshot": {
+            "signed": {
+                "schema": "tncms.trust.root/v1",
+                "issuer": "tncms",
+                "environment": "test",
+                "sequence": 1,
+                "issued_at": "2026-11-15T00:00:00Z",
+                "expires_at": "2027-11-15T00:00:00Z",
+                "root": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "alg": "ed25519",
+                            "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        },
+                        {
+                            "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                            "alg": "ed25519",
+                            "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "roles": {
+                    "core-package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                "alg": "ed25519",
+                                "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                "alg": "ed25519",
+                                "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "release": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                "alg": "ed25519",
+                                "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "grant": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                "alg": "ed25519",
+                                "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    }
+                },
+                "delegations": [],
+                "reserved_slugs": [
+                    "tn-cache",
+                    "tn-cache-commercial",
+                    "update-marketplace",
+                    "page-builder"
+                ]
+            },
+            "signatures": [
+                {
+                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                    "sig": "/o9eat7/ndZhS5V3ZjzFLGkn9N6AbbIn6KpUekVNbRcWJ9/tUaph4DlmYTzRQAHmb+Xchgosga2OBDjV8GFmBA=="
+                }
+            ]
+        }
+    },
+    "roots": {
+        "2": {
+            "signed": {
+                "schema": "tncms.trust.root/v1",
+                "issuer": "tncms",
+                "environment": "test",
+                "sequence": 2,
+                "issued_at": "2026-11-16T00:00:00Z",
+                "expires_at": "2027-11-16T00:00:00Z",
+                "root": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "alg": "ed25519",
+                            "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        },
+                        {
+                            "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                            "alg": "ed25519",
+                            "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "roles": {
+                    "core-package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                "alg": "ed25519",
+                                "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                "alg": "ed25519",
+                                "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                "alg": "ed25519",
+                                "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "release": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                "alg": "ed25519",
+                                "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "grant": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                "alg": "ed25519",
+                                "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    }
+                },
+                "delegations": [
+                    {
+                        "vendor": "acme",
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                "alg": "ed25519",
+                                "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ],
+                        "scope": {
+                            "types": [
+                                "plugin",
+                                "theme"
+                            ],
+                            "slugs": [
+                                "acme-*"
+                            ],
+                            "channels": [
+                                "stable",
+                                "beta"
+                            ]
+                        },
+                        "valid_from": "2026-11-15T00:00:00Z",
+                        "valid_until": "2027-11-15T00:00:00Z"
+                    },
+                    {
+                        "vendor": "beta",
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                "alg": "ed25519",
+                                "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ],
+                        "scope": {
+                            "types": [
+                                "plugin",
+                                "theme"
+                            ],
+                            "slugs": [
+                                "beta-gadget"
+                            ],
+                            "channels": [
+                                "stable",
+                                "beta"
+                            ]
+                        },
+                        "valid_from": "2026-11-15T00:00:00Z",
+                        "valid_until": "2027-11-15T00:00:00Z"
+                    }
+                ],
+                "reserved_slugs": [
+                    "tn-cache",
+                    "tn-cache-commercial",
+                    "update-marketplace",
+                    "page-builder"
+                ]
+            },
+            "signatures": [
+                {
+                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                    "sig": "enF152THXg5BPvmXXDZoqH2D/ZXaiB5VIHISWJsxKkly5z0/YCLvSs2HLf1Xlyy+AE04v+OkAhNrDQzjbTDQBw=="
+                }
+            ]
+        },
+        "3": {
+            "signed": {
+                "schema": "tncms.trust.root/v1",
+                "issuer": "tncms",
+                "environment": "test",
+                "sequence": 3,
+                "issued_at": "2026-11-17T00:00:00Z",
+                "expires_at": "2027-11-17T00:00:00Z",
+                "root": {
+                    "threshold": 1,
+                    "keys": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "alg": "ed25519",
+                            "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        },
+                        {
+                            "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                            "alg": "ed25519",
+                            "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                            "status": "active",
+                            "activates_at": "2026-11-15T00:00:00Z",
+                            "test": true
+                        }
+                    ]
+                },
+                "roles": {
+                    "core-package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                "alg": "ed25519",
+                                "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "package": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                "alg": "ed25519",
+                                "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                "status": "retired",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                "alg": "ed25519",
+                                "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "release": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                "alg": "ed25519",
+                                "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "grant": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                "alg": "ed25519",
+                                "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    }
+                },
+                "delegations": [
+                    {
+                        "vendor": "acme",
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                "alg": "ed25519",
+                                "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ],
+                        "scope": {
+                            "types": [
+                                "plugin",
+                                "theme"
+                            ],
+                            "slugs": [
+                                "acme-*"
+                            ],
+                            "channels": [
+                                "stable",
+                                "beta"
+                            ]
+                        },
+                        "valid_from": "2026-11-15T00:00:00Z",
+                        "valid_until": "2027-11-15T00:00:00Z"
+                    },
+                    {
+                        "vendor": "beta",
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                "alg": "ed25519",
+                                "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ],
+                        "scope": {
+                            "types": [
+                                "plugin",
+                                "theme"
+                            ],
+                            "slugs": [
+                                "beta-gadget"
+                            ],
+                            "channels": [
+                                "stable",
+                                "beta"
+                            ]
+                        },
+                        "valid_from": "2026-11-15T00:00:00Z",
+                        "valid_until": "2027-11-15T00:00:00Z"
+                    }
+                ],
+                "reserved_slugs": [
+                    "tn-cache",
+                    "tn-cache-commercial",
+                    "update-marketplace",
+                    "page-builder"
+                ]
+            },
+            "signatures": [
+                {
+                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                    "sig": "+ipRStmx0aJsQ55IJ1rfvp3MovcH3QTpNSH5ftOfFRncnfb7OooOgHSeHnmaG/cfvIScTHAqTKWSszj+AHhzCQ=="
+                },
+                {
+                    "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                    "sig": "/sySC53skicTfKrsXUll9xhoUT1VWSlaeQlyxsovwxHlt3xMVXeOE7/scJkvwTUwjbgjBU5H5WBoD/I0EpUkBw=="
+                }
+            ]
+        }
+    },
+    "cases": [
+        {
+            "id": 1,
+            "name": "valid root metadata (bootstrap, 1-of-2 signed by Root A)",
+            "kind": "bootstrap",
+            "input": {
+                "bootstrap": {
+                    "schema": "tncms.trust.bootstrap/v1",
+                    "environment": "test",
+                    "root": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "alg": "ed25519",
+                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                "alg": "ed25519",
+                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "snapshot": {
+                        "signed": {
+                            "schema": "tncms.trust.root/v1",
+                            "issuer": "tncms",
+                            "environment": "test",
+                            "sequence": 1,
+                            "issued_at": "2026-11-15T00:00:00Z",
+                            "expires_at": "2027-11-15T00:00:00Z",
+                            "root": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                        "alg": "ed25519",
+                                        "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                        "alg": "ed25519",
+                                        "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "roles": {
+                                "core-package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                            "alg": "ed25519",
+                                            "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                            "alg": "ed25519",
+                                            "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "release": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                            "alg": "ed25519",
+                                            "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "grant": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                            "alg": "ed25519",
+                                            "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                }
+                            },
+                            "delegations": [],
+                            "reserved_slugs": [
+                                "tn-cache",
+                                "tn-cache-commercial",
+                                "update-marketplace",
+                                "page-builder"
+                            ]
+                        },
+                        "signatures": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "sig": "/o9eat7/ndZhS5V3ZjzFLGkn9N6AbbIn6KpUekVNbRcWJ9/tUaph4DlmYTzRQAHmb+Xchgosga2OBDjV8GFmBA=="
+                            }
+                        ]
+                    }
+                }
+            },
+            "expected": "accepted"
+        },
+        {
+            "id": 2,
+            "name": "modified root metadata (payload edited after signing)",
+            "kind": "bootstrap",
+            "input": {
+                "bootstrap": {
+                    "snapshot": {
+                        "signed": {
+                            "schema": "tncms.trust.root/v1",
+                            "issuer": "tncms",
+                            "environment": "test",
+                            "sequence": 1,
+                            "issued_at": "2026-11-15T00:00:00Z",
+                            "expires_at": "2027-01-01T00:00:00Z",
+                            "root": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                        "alg": "ed25519",
+                                        "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                        "alg": "ed25519",
+                                        "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "roles": {
+                                "core-package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                            "alg": "ed25519",
+                                            "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                            "alg": "ed25519",
+                                            "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "release": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                            "alg": "ed25519",
+                                            "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "grant": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                            "alg": "ed25519",
+                                            "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                }
+                            },
+                            "delegations": [],
+                            "reserved_slugs": [
+                                "tn-cache",
+                                "tn-cache-commercial",
+                                "update-marketplace",
+                                "page-builder"
+                            ]
+                        },
+                        "signatures": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "sig": "/o9eat7/ndZhS5V3ZjzFLGkn9N6AbbIn6KpUekVNbRcWJ9/tUaph4DlmYTzRQAHmb+Xchgosga2OBDjV8GFmBA=="
+                            }
+                        ]
+                    },
+                    "schema": "tncms.trust.bootstrap/v1",
+                    "environment": "test",
+                    "root": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "alg": "ed25519",
+                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                "alg": "ed25519",
+                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    }
+                }
+            },
+            "expected": "root_threshold_not_met"
+        },
+        {
+            "id": 3,
+            "name": "wrong root signer (sequence 2 signed by the package key)",
+            "kind": "advance",
+            "input": {
+                "from": "bootstrap",
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 2,
+                        "issued_at": "2026-11-16T00:00:00Z",
+                        "expires_at": "2027-11-16T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                    "alg": "ed25519",
+                                    "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                            "sig": "Xm/kx9G5Nx9mhdLLY9PYv/xrRgyo2j7Trm4Vd8o25LeEnwpOVshqUrA7MRYCsm6Os5TTt35m78FY/pR3CVhLCg=="
+                        }
+                    ]
+                }
+            },
+            "expected": "root_threshold_not_met"
+        },
+        {
+            "id": 4,
+            "name": "threshold insufficient (2-of-2 root signed by Root A only)",
+            "kind": "bootstrap",
+            "input": {
+                "bootstrap": {
+                    "schema": "tncms.trust.bootstrap/v1",
+                    "environment": "test",
+                    "root": {
+                        "threshold": 2,
+                        "keys": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "alg": "ed25519",
+                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                "alg": "ed25519",
+                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "snapshot": {
+                        "signed": {
+                            "schema": "tncms.trust.root/v1",
+                            "issuer": "tncms",
+                            "environment": "test",
+                            "sequence": 1,
+                            "issued_at": "2026-11-15T00:00:00Z",
+                            "expires_at": "2027-11-15T00:00:00Z",
+                            "root": {
+                                "threshold": 2,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                        "alg": "ed25519",
+                                        "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                        "alg": "ed25519",
+                                        "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "roles": {
+                                "core-package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                            "alg": "ed25519",
+                                            "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "package": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                            "alg": "ed25519",
+                                            "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "release": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                            "alg": "ed25519",
+                                            "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                },
+                                "grant": {
+                                    "threshold": 1,
+                                    "keys": [
+                                        {
+                                            "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                            "alg": "ed25519",
+                                            "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                            "status": "active",
+                                            "activates_at": "2026-11-15T00:00:00Z",
+                                            "test": true
+                                        }
+                                    ]
+                                }
+                            },
+                            "delegations": [],
+                            "reserved_slugs": [
+                                "tn-cache",
+                                "tn-cache-commercial",
+                                "update-marketplace",
+                                "page-builder"
+                            ]
+                        },
+                        "signatures": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "sig": "gtUy5QnwlNvDleK3vQ4Yla57IANOBO91S+cSpsL6kE5QY0X1SNPTsufZxISevKNKYTwgcZ/KDzpWVNURipcDBQ=="
+                            }
+                        ]
+                    }
+                }
+            },
+            "expected": "root_threshold_not_met"
+        },
+        {
+            "id": 5,
+            "name": "valid package delegation (sequence 2 adds pkg-2, signed by backup Root B)",
+            "kind": "advance",
+            "input": {
+                "from": "bootstrap",
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 2,
+                        "issued_at": "2026-11-16T00:00:00Z",
+                        "expires_at": "2027-11-16T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                    "alg": "ed25519",
+                                    "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                            "sig": "enF152THXg5BPvmXXDZoqH2D/ZXaiB5VIHISWJsxKkly5z0/YCLvSs2HLf1Xlyy+AE04v+OkAhNrDQzjbTDQBw=="
+                        }
+                    ]
+                }
+            },
+            "expected": "accepted"
+        },
+        {
+            "id": 6,
+            "name": "package signer used as release signer (feed body)",
+            "kind": "feed",
+            "input": {
+                "root": 2,
+                "body": "{\"channels\":{\"stable\":{\"version\":\"1.0.0-beta.7.1.41\"}},\"expires_at\":\"2026-11-23T00:00:00Z\",\"generated_at\":\"2026-11-16T00:00:00Z\",\"product\":\"TNCMS Core\",\"publisher\":\"tncms\",\"schema\":\"tncms.update/v1\",\"sequence\":5}",
+                "header": "keyid=\"ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114\", alg=\"ed25519\", sig=\"8gj4GhAGJuyxdIBjxNGHHcy7QNiBJRyTZvf+YWOlgMTypVjQmJPpVrfDzkmKbItc7xEF/aXhfB7Z43EbzcRoAA==\""
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 7,
+            "name": "release signer used as package signer",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "XJvWr2fJxv8r8OwcsD4EW+OsW8rq5uERRl7FFtIoKwwe3q88qd2e2/NSsNpMZZagPCfnzqGz4ixRVaccjPb1Cw=="
+                }
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 8,
+            "name": "grant signer used as package signer",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "jLmZyKdt9FFi/xRTOaPo595t8fCargqZYAHHc7FReN1J3Yqg5wrRm7VkdHZEi+hFWW8wuhFLhM5JDUOTJ7MPDQ=="
+                }
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 9,
+            "name": "package signer used as grant signer",
+            "kind": "grant",
+            "input": {
+                "root": 2,
+                "grant": {
+                    "v": 1,
+                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                    "payload": {
+                        "typ": "tncms.license-grant/v1",
+                        "installation_id": "inst-test-0001",
+                        "product": "plugin:tn-cache-commercial",
+                        "entitlements": [
+                            "tn_cache.redis"
+                        ],
+                        "iat": 1763164800,
+                        "exp": 1763769600
+                    },
+                    "sig": "MrZMPxT8lc9CfAj5iYgSWgUq7oGLncfB3qHDZfWUzjS8-WS9jwwKh1UiqOZQjjaiMD7HMIZQyIbzt3NYIPASDQ"
+                }
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 10,
+            "name": "valid package attestation (first-party package key)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "hlVtyGjNljqZ2aHZxPJlJhp6eitYGM81Mho5Jv9LtIVrCPV2x2WMSTtCAdW4k1e1YAH3sxZzTjjrvq4SZJ43CA=="
+                }
+            },
+            "expected": "trusted_test"
+        },
+        {
+            "id": 11,
+            "name": "modified package identity (slug edited after signing)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache-commercial",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "hlVtyGjNljqZ2aHZxPJlJhp6eitYGM81Mho5Jv9LtIVrCPV2x2WMSTtCAdW4k1e1YAH3sxZzTjjrvq4SZJ43CA=="
+                }
+            },
+            "expected": "signature_invalid"
+        },
+        {
+            "id": 12,
+            "name": "wrong digest (attestation sha256 ≠ package bytes)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "hlVtyGjNljqZ2aHZxPJlJhp6eitYGM81Mho5Jv9LtIVrCPV2x2WMSTtCAdW4k1e1YAH3sxZzTjjrvq4SZJ43CA=="
+                },
+                "expect": {
+                    "sha256": "954e7f2c00f926cffd7fb72e64a5584eccb55999c83ab1dab903b58054ce9095",
+                    "size": 4096
+                }
+            },
+            "expected": "digest_mismatch"
+        },
+        {
+            "id": 13,
+            "name": "retired signer (pkg retired at sequence 3; historical attestation stays valid)",
+            "kind": "attestation",
+            "input": {
+                "root": 3,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "hlVtyGjNljqZ2aHZxPJlJhp6eitYGM81Mho5Jv9LtIVrCPV2x2WMSTtCAdW4k1e1YAH3sxZzTjjrvq4SZJ43CA=="
+                }
+            },
+            "expected": "trusted_test"
+        },
+        {
+            "id": 14,
+            "name": "revoked signer (pkg-2 revoked by release-signed revocations)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "revocations": {
+                    "signed": {
+                        "schema": "tncms.trust.revocations/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 2,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2026-12-17T00:00:00Z",
+                        "entries": [
+                            {
+                                "kind": "key",
+                                "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                "revoked_at": "2026-11-17T00:00:00Z",
+                                "reason": "TEST compromise drill"
+                            }
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                            "sig": "l/mcMzpTmCQZwN9f6LGIIjHqOjHen6Cx4KTnTUa4wjKAqlUJMtuy2ckay/6qZCyJLyuRItpHnvQn5VKH0bK8Bg=="
+                        }
+                    ]
+                },
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "72VY/Ql5qqY+NBdgDUX89HzjEIgogOko9TG+SBJkjyCHo7xoU5uYaDVywOC2+IFqt5nyIZOZk289X+RUA7y7DQ=="
+                }
+            },
+            "expected": "revoked_signer"
+        },
+        {
+            "id": 15,
+            "name": "root metadata rollback (sequence 1 replayed after 2)",
+            "kind": "advance",
+            "input": {
+                "from": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 1,
+                        "issued_at": "2026-11-15T00:00:00Z",
+                        "expires_at": "2027-11-15T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                    "alg": "ed25519",
+                                    "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "sig": "/o9eat7/ndZhS5V3ZjzFLGkn9N6AbbIn6KpUekVNbRcWJ9/tUaph4DlmYTzRQAHmb+Xchgosga2OBDjV8GFmBA=="
+                        }
+                    ]
+                }
+            },
+            "expected": "rollback_detected"
+        },
+        {
+            "id": 16,
+            "name": "release (feed) metadata rollback (sequence 4 after floor 5)",
+            "kind": "floor",
+            "input": {
+                "floor": 5,
+                "floor_sha256": "b4c0f856c77a1e7a29656faa6d2ed6868846d23296d1f19d0b1129c8b9132509",
+                "sequence": 4,
+                "sha256": "acf844e3ecc1527fb6e08c1f0801982adcb1f985e6d7dbf2f14fc45b5dcdd180"
+            },
+            "expected": "rollback_detected"
+        },
+        {
+            "id": 17,
+            "name": "revocation metadata rollback (sequence 1 after floor 2)",
+            "kind": "floor",
+            "input": {
+                "floor": 2,
+                "floor_sha256": "1e40706f85024c5e240ad8ca973132f0bd957b46a2bbc48c6a360ed8b3b02c66",
+                "sequence": 1,
+                "sha256": "475ae93e69515c1c02a537df736cf0b9514bef79982d395fe1e582cab2c1f060"
+            },
+            "expected": "rollback_detected"
+        },
+        {
+            "id": 18,
+            "name": "test key in production root metadata (published test kid, no test flag)",
+            "kind": "validate",
+            "input": {
+                "payload": {
+                    "schema": "tncms.trust.root/v1",
+                    "issuer": "tncms",
+                    "environment": "production",
+                    "sequence": 1,
+                    "issued_at": "2026-11-15T00:00:00Z",
+                    "expires_at": "2027-11-15T00:00:00Z",
+                    "root": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "alg": "ed25519",
+                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z"
+                            },
+                            {
+                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                "alg": "ed25519",
+                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z"
+                            }
+                        ]
+                    },
+                    "roles": {
+                        "core-package": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                    "alg": "ed25519",
+                                    "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z"
+                                }
+                            ]
+                        },
+                        "package": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                    "alg": "ed25519",
+                                    "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z"
+                                }
+                            ]
+                        },
+                        "release": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                    "alg": "ed25519",
+                                    "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z"
+                                }
+                            ]
+                        },
+                        "grant": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                    "alg": "ed25519",
+                                    "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z"
+                                }
+                            ]
+                        }
+                    },
+                    "delegations": [],
+                    "reserved_slugs": [
+                        "tn-cache",
+                        "tn-cache-commercial",
+                        "update-marketplace",
+                        "page-builder"
+                    ]
+                }
+            },
+            "expected": "test_key_rejected"
+        },
+        {
+            "id": 19,
+            "name": "vendor valid scope (acme signs acme-widget)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "acme-widget",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "7f9f695ef52b477b5df02fa89ed31cf69bb3e50107aca7b42108aad4d21fc654",
+                        "size": 4096,
+                        "key_id": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "adn4YVuJbJ2T3V/u66hFyo6mHJO2wlwfgfGLNtRoWrb61S/iHzz7u3piDIJZtXBom7r1DMcArtqgvKROFmAQAA=="
+                }
+            },
+            "expected": "trusted_test"
+        },
+        {
+            "id": 20,
+            "name": "vendor wrong scope (acme signs beta-gadget)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "beta-gadget",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "03883ee15e5ad3434f506fc71efc6cb3c552de46702520db4a2d9ef75e3836bc",
+                        "size": 4096,
+                        "key_id": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "8oup6IS6ywyaPXNjJnpKAyBG3al4cFPRi+bNKCh985bbCp8wGR1TXiV/by7WT2Weqwp8QfIQBFnkOpt9mSSsBw=="
+                }
+            },
+            "expected": "scope_violation"
+        },
+        {
+            "id": 21,
+            "name": "vendor signing Core",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "core",
+                        "slug": "tncms",
+                        "version": "1.0.0",
+                        "package_type": "core-upgrade",
+                        "sha256": "a2391e275363c4cbf49500a2a798c56a4d92d0002986c60e0e0d15d40ee7cf43",
+                        "size": 4096,
+                        "key_id": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "sb/W2T7frhfKY4aGOQsb5okPm7ZvBzea4sanS5LDfllr+AEG3YVk+VeGcCRW9w8gMICEZtXydYYJpqnoGqeGAw=="
+                }
+            },
+            "expected": "scope_violation"
+        },
+        {
+            "id": 22,
+            "name": "overlapping vendor delegation (acme-* and acme-tools)",
+            "kind": "validate",
+            "input": {
+                "payload": {
+                    "schema": "tncms.trust.root/v1",
+                    "issuer": "tncms",
+                    "environment": "test",
+                    "sequence": 2,
+                    "issued_at": "2026-11-16T00:00:00Z",
+                    "expires_at": "2027-11-16T00:00:00Z",
+                    "root": {
+                        "threshold": 1,
+                        "keys": [
+                            {
+                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                "alg": "ed25519",
+                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            },
+                            {
+                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                "alg": "ed25519",
+                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                "status": "active",
+                                "activates_at": "2026-11-15T00:00:00Z",
+                                "test": true
+                            }
+                        ]
+                    },
+                    "roles": {
+                        "core-package": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                    "alg": "ed25519",
+                                    "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "package": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                    "alg": "ed25519",
+                                    "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "release": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                    "alg": "ed25519",
+                                    "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "grant": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                    "alg": "ed25519",
+                                    "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        }
+                    },
+                    "delegations": [
+                        {
+                            "vendor": "acme",
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                    "alg": "ed25519",
+                                    "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ],
+                            "scope": {
+                                "types": [
+                                    "plugin",
+                                    "theme"
+                                ],
+                                "slugs": [
+                                    "acme-*"
+                                ],
+                                "channels": [
+                                    "stable",
+                                    "beta"
+                                ]
+                            },
+                            "valid_from": "2026-11-15T00:00:00Z",
+                            "valid_until": "2027-11-15T00:00:00Z"
+                        },
+                        {
+                            "vendor": "beta",
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                    "alg": "ed25519",
+                                    "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ],
+                            "scope": {
+                                "types": [
+                                    "plugin",
+                                    "theme"
+                                ],
+                                "slugs": [
+                                    "acme-tools"
+                                ],
+                                "channels": [
+                                    "stable",
+                                    "beta"
+                                ]
+                            },
+                            "valid_from": "2026-11-15T00:00:00Z",
+                            "valid_until": "2027-11-15T00:00:00Z"
+                        }
+                    ],
+                    "reserved_slugs": [
+                        "tn-cache",
+                        "tn-cache-commercial",
+                        "update-marketplace",
+                        "page-builder"
+                    ]
+                }
+            },
+            "expected": "scope_overlap"
+        },
+        {
+            "id": 23,
+            "name": "root rotation A,B → A,C cross-signed by old and new root",
+            "kind": "advance",
+            "input": {
+                "from": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 3,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2027-11-17T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                    "alg": "ed25519",
+                                    "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "retired",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "sig": "+ipRStmx0aJsQ55IJ1rfvp3MovcH3QTpNSH5ftOfFRncnfb7OooOgHSeHnmaG/cfvIScTHAqTKWSszj+AHhzCQ=="
+                        },
+                        {
+                            "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                            "sig": "/sySC53skicTfKrsXUll9xhoUT1VWSlaeQlyxsovwxHlt3xMVXeOE7/scJkvwTUwjbgjBU5H5WBoD/I0EpUkBw=="
+                        }
+                    ]
+                }
+            },
+            "expected": "accepted"
+        },
+        {
+            "id": 24,
+            "name": "offline recovery bundle (root 1 → 3, revocations, attestations)",
+            "kind": "bundle",
+            "input": {
+                "bundle": {
+                    "signed": {
+                        "schema": "tncms.trust.recovery-bundle/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "issued_at": "2026-11-18T00:00:00Z",
+                        "from_sequence": 1,
+                        "to_sequence": 3,
+                        "chain": [
+                            {
+                                "signed": {
+                                    "schema": "tncms.trust.root/v1",
+                                    "issuer": "tncms",
+                                    "environment": "test",
+                                    "sequence": 2,
+                                    "issued_at": "2026-11-16T00:00:00Z",
+                                    "expires_at": "2027-11-16T00:00:00Z",
+                                    "root": {
+                                        "threshold": 1,
+                                        "keys": [
+                                            {
+                                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                                "alg": "ed25519",
+                                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            },
+                                            {
+                                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                                "alg": "ed25519",
+                                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            }
+                                        ]
+                                    },
+                                    "roles": {
+                                        "core-package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                                    "alg": "ed25519",
+                                                    "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                                    "alg": "ed25519",
+                                                    "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                },
+                                                {
+                                                    "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                                    "alg": "ed25519",
+                                                    "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "release": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "grant": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "delegations": [
+                                        {
+                                            "vendor": "acme",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                                    "alg": "ed25519",
+                                                    "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "acme-*"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        },
+                                        {
+                                            "vendor": "beta",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                                    "alg": "ed25519",
+                                                    "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "beta-gadget"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        }
+                                    ],
+                                    "reserved_slugs": [
+                                        "tn-cache",
+                                        "tn-cache-commercial",
+                                        "update-marketplace",
+                                        "page-builder"
+                                    ]
+                                },
+                                "signatures": [
+                                    {
+                                        "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                        "sig": "enF152THXg5BPvmXXDZoqH2D/ZXaiB5VIHISWJsxKkly5z0/YCLvSs2HLf1Xlyy+AE04v+OkAhNrDQzjbTDQBw=="
+                                    }
+                                ]
+                            },
+                            {
+                                "signed": {
+                                    "schema": "tncms.trust.root/v1",
+                                    "issuer": "tncms",
+                                    "environment": "test",
+                                    "sequence": 3,
+                                    "issued_at": "2026-11-17T00:00:00Z",
+                                    "expires_at": "2027-11-17T00:00:00Z",
+                                    "root": {
+                                        "threshold": 1,
+                                        "keys": [
+                                            {
+                                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                                "alg": "ed25519",
+                                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            },
+                                            {
+                                                "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                                "alg": "ed25519",
+                                                "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            }
+                                        ]
+                                    },
+                                    "roles": {
+                                        "core-package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                                    "alg": "ed25519",
+                                                    "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                                    "alg": "ed25519",
+                                                    "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                                    "status": "retired",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                },
+                                                {
+                                                    "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                                    "alg": "ed25519",
+                                                    "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "release": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "grant": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "delegations": [
+                                        {
+                                            "vendor": "acme",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                                    "alg": "ed25519",
+                                                    "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "acme-*"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        },
+                                        {
+                                            "vendor": "beta",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                                    "alg": "ed25519",
+                                                    "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "beta-gadget"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        }
+                                    ],
+                                    "reserved_slugs": [
+                                        "tn-cache",
+                                        "tn-cache-commercial",
+                                        "update-marketplace",
+                                        "page-builder"
+                                    ]
+                                },
+                                "signatures": [
+                                    {
+                                        "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                        "sig": "+ipRStmx0aJsQ55IJ1rfvp3MovcH3QTpNSH5ftOfFRncnfb7OooOgHSeHnmaG/cfvIScTHAqTKWSszj+AHhzCQ=="
+                                    },
+                                    {
+                                        "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                        "sig": "/sySC53skicTfKrsXUll9xhoUT1VWSlaeQlyxsovwxHlt3xMVXeOE7/scJkvwTUwjbgjBU5H5WBoD/I0EpUkBw=="
+                                    }
+                                ]
+                            }
+                        ],
+                        "revocations": [
+                            {
+                                "signed": {
+                                    "schema": "tncms.trust.revocations/v1",
+                                    "issuer": "tncms",
+                                    "environment": "test",
+                                    "sequence": 2,
+                                    "issued_at": "2026-11-17T00:00:00Z",
+                                    "expires_at": "2026-12-17T00:00:00Z",
+                                    "entries": [
+                                        {
+                                            "kind": "key",
+                                            "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                            "revoked_at": "2026-11-17T00:00:00Z",
+                                            "reason": "TEST compromise drill"
+                                        }
+                                    ]
+                                },
+                                "signatures": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "sig": "l/mcMzpTmCQZwN9f6LGIIjHqOjHen6Cx4KTnTUa4wjKAqlUJMtuy2ckay/6qZCyJLyuRItpHnvQn5VKH0bK8Bg=="
+                                    }
+                                ]
+                            }
+                        ],
+                        "attestations": [
+                            {
+                                "attestation": {
+                                    "schema": "tncms.tum.package-attestation/v1",
+                                    "type": "plugin",
+                                    "slug": "page-builder",
+                                    "version": "2.0.0",
+                                    "package_type": "plugin",
+                                    "sha256": "540d502f817009788a57503765785abe3d2349bc3fba9d31a80fcf96d8006147",
+                                    "size": 4096,
+                                    "key_id": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                    "certified_at": "2026-11-16T00:00:00Z"
+                                },
+                                "signature": "4oq6bbGcbWUKqxgJeLjwjIj4yXu52LcF1i30m+A+oHn/gxbNzPeUVWTiSlFs6jPkKnwszQA2XV4LRrsY/WuRCw=="
+                            },
+                            {
+                                "attestation": {
+                                    "schema": "tncms.tum.package-attestation/v1",
+                                    "type": "plugin",
+                                    "slug": "acme-widget",
+                                    "version": "1.0.0",
+                                    "package_type": "plugin",
+                                    "sha256": "7f9f695ef52b477b5df02fa89ed31cf69bb3e50107aca7b42108aad4d21fc654",
+                                    "size": 4096,
+                                    "key_id": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                    "certified_at": "2026-11-16T00:00:00Z"
+                                },
+                                "signature": "adn4YVuJbJ2T3V/u66hFyo6mHJO2wlwfgfGLNtRoWrb61S/iHzz7u3piDIJZtXBom7r1DMcArtqgvKROFmAQAA=="
+                            }
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                            "sig": "xuGfV3VdTLi1Y7TRTwa83XiDjbKBcC4CMHjDumZWExb81MMbNVqWkwg8JePzF/jYR1xM1wxHnZDcSRZwH0H2BQ=="
+                        }
+                    ]
+                }
+            },
+            "expected": "accepted:revoked_signer,trusted_test"
+        },
+        {
+            "id": 25,
+            "name": "root rotation signed by the new root only",
+            "kind": "advance",
+            "input": {
+                "from": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 3,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2027-11-17T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                    "alg": "ed25519",
+                                    "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "retired",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                            "sig": "/sySC53skicTfKrsXUll9xhoUT1VWSlaeQlyxsovwxHlt3xMVXeOE7/scJkvwTUwjbgjBU5H5WBoD/I0EpUkBw=="
+                        }
+                    ]
+                }
+            },
+            "expected": "root_threshold_not_met"
+        },
+        {
+            "id": 26,
+            "name": "root rotation signed by the old root only",
+            "kind": "advance",
+            "input": {
+                "from": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 3,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2027-11-17T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                    "alg": "ed25519",
+                                    "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "retired",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                            "sig": "d/53o/ElAOOJmCMGrORmz+zYvIaEmbtzwjjXblbU3iBuVedHOmDeAOcNRJBfqlbV7ZJrW6vfAXBm6HdHby6nBg=="
+                        }
+                    ]
+                }
+            },
+            "expected": "new_root_threshold_not_met"
+        },
+        {
+            "id": 27,
+            "name": "skipped root sequence (2 → 4)",
+            "kind": "advance",
+            "input": {
+                "from": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 4,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2027-11-17T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                                    "alg": "ed25519",
+                                    "public_key": "SmKelWf4GoNYcfnWa2ceSCuR7V+Mgarvb5mlmxoXgs0=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "retired",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    },
+                                    {
+                                        "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                        "alg": "ed25519",
+                                        "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [
+                            {
+                                "vendor": "acme",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                        "alg": "ed25519",
+                                        "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "acme-*"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            },
+                            {
+                                "vendor": "beta",
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                        "alg": "ed25519",
+                                        "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ],
+                                "scope": {
+                                    "types": [
+                                        "plugin",
+                                        "theme"
+                                    ],
+                                    "slugs": [
+                                        "beta-gadget"
+                                    ],
+                                    "channels": [
+                                        "stable",
+                                        "beta"
+                                    ]
+                                },
+                                "valid_from": "2026-11-15T00:00:00Z",
+                                "valid_until": "2027-11-15T00:00:00Z"
+                            }
+                        ],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "sig": "efLcpKTHr6MC7i44d/JdJqI6v4usSd2VTyCEzyOb/oVB9qPfqKYLRNxVe1yFB5vYwkNpvGIU4Bil3kfPlgKiAg=="
+                        },
+                        {
+                            "kid": "ed25519:428c40bba837ad6f2cd0a90ee23b9b21671c560758c5650c2b99092eb65c0e6a",
+                            "sig": "LNHfxGHSP6WnkFfX6ophc8e+9rnav7ePG+Mf09nJs9a3THiackX45jz6Kjpk+5rgyhkE4pNv22btLHRR9mnHBQ=="
+                        }
+                    ]
+                }
+            },
+            "expected": "sequence_gap"
+        },
+        {
+            "id": 28,
+            "name": "equal root sequence with different bytes (equivocation)",
+            "kind": "advance",
+            "input": {
+                "from": "bootstrap",
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.root/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 1,
+                        "issued_at": "2026-11-15T00:00:00Z",
+                        "expires_at": "2027-01-01T00:00:00Z",
+                        "root": {
+                            "threshold": 1,
+                            "keys": [
+                                {
+                                    "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                    "alg": "ed25519",
+                                    "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                },
+                                {
+                                    "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                    "alg": "ed25519",
+                                    "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                    "status": "active",
+                                    "activates_at": "2026-11-15T00:00:00Z",
+                                    "test": true
+                                }
+                            ]
+                        },
+                        "roles": {
+                            "core-package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                        "alg": "ed25519",
+                                        "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "package": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                        "alg": "ed25519",
+                                        "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "release": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "alg": "ed25519",
+                                        "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            },
+                            "grant": {
+                                "threshold": 1,
+                                "keys": [
+                                    {
+                                        "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                        "alg": "ed25519",
+                                        "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                        "status": "active",
+                                        "activates_at": "2026-11-15T00:00:00Z",
+                                        "test": true
+                                    }
+                                ]
+                            }
+                        },
+                        "delegations": [],
+                        "reserved_slugs": [
+                            "tn-cache",
+                            "tn-cache-commercial",
+                            "update-marketplace",
+                            "page-builder"
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                            "sig": "oMOBbg7em3bcM2+eglb9qs8D1Bbh1+I7CMp3S4HZvRn0nn4bq6FAdh+AJZygoBFPW+/hpw4dXVuqZOWcHkthDw=="
+                        }
+                    ]
+                }
+            },
+            "expected": "rollback_detected"
+        },
+        {
+            "id": 29,
+            "name": "feed signed by the release key",
+            "kind": "feed",
+            "input": {
+                "root": 2,
+                "body": "{\"channels\":{\"stable\":{\"version\":\"1.0.0-beta.7.1.41\"}},\"expires_at\":\"2026-11-23T00:00:00Z\",\"generated_at\":\"2026-11-16T00:00:00Z\",\"product\":\"TNCMS Core\",\"publisher\":\"tncms\",\"schema\":\"tncms.update/v1\",\"sequence\":5}",
+                "header": "keyid=\"ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759\", alg=\"ed25519\", sig=\"tABEjfvhaT5UUW2rZhfGFqMZhipdRbL7l2RIY+YdIJqKwQOWlwDwzjQDlFQwJIhEsKCUbSGNk9bo5Fwe/mCwAg==\""
+            },
+            "expected": "trusted"
+        },
+        {
+            "id": 30,
+            "name": "grant signed by the grant key",
+            "kind": "grant",
+            "input": {
+                "root": 2,
+                "grant": {
+                    "v": 1,
+                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                    "payload": {
+                        "typ": "tncms.license-grant/v1",
+                        "installation_id": "inst-test-0001",
+                        "product": "plugin:tn-cache-commercial",
+                        "entitlements": [
+                            "tn_cache.redis"
+                        ],
+                        "iat": 1763164800,
+                        "exp": 1763769600
+                    },
+                    "sig": "GGA2nhMWuWUhiohe3FApuHXiriX16h8e1peHl5DuzgpIndX3s3M_ahPtTRmMIlMbYOWwd3cPS678-t9GhOeZDA"
+                }
+            },
+            "expected": "trusted"
+        },
+        {
+            "id": 31,
+            "name": "Core package signed by the core-package key",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "core",
+                        "slug": "tncms",
+                        "version": "1.0.0",
+                        "package_type": "core-upgrade",
+                        "sha256": "a2391e275363c4cbf49500a2a798c56a4d92d0002986c60e0e0d15d40ee7cf43",
+                        "size": 4096,
+                        "key_id": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "jODwPw3+4ifx1WUCR8MH79k9xRVk+gif56ZXY4B165FAABgiwsUpZkLopikihLu7KwNIuU6yc+PS6uabMQYZAw=="
+                }
+            },
+            "expected": "trusted_test"
+        },
+        {
+            "id": 32,
+            "name": "Core package signed by the first-party package key",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "core",
+                        "slug": "tncms",
+                        "version": "1.0.0",
+                        "package_type": "core-upgrade",
+                        "sha256": "a2391e275363c4cbf49500a2a798c56a4d92d0002986c60e0e0d15d40ee7cf43",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "eLZI8sZ4EHHg/fjsa9kMam2qS2AUJUA01TwJs0upfdN7yFuONqPDBB2WcfYzLRj1w1rEDZZJgHE1Cw7jTObcCw=="
+                }
+            },
+            "expected": "scope_violation"
+        },
+        {
+            "id": 33,
+            "name": "first-party package key signing a delegated vendor slug",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "acme-widget",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "7f9f695ef52b477b5df02fa89ed31cf69bb3e50107aca7b42108aad4d21fc654",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "B54ZkKWHHLKmQ+0D7MdhMc7oYSl3WJ8pD1csc0LUsVhTuABDpe705itQFRi1B269H3QyWdBpHjpt1gj0nlXUAA=="
+                }
+            },
+            "expected": "scope_violation"
+        },
+        {
+            "id": 34,
+            "name": "test-root attestation presented in production context",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "hlVtyGjNljqZ2aHZxPJlJhp6eitYGM81Mho5Jv9LtIVrCPV2x2WMSTtCAdW4k1e1YAH3sxZzTjjrvq4SZJ43CA=="
+                },
+                "context": "production"
+            },
+            "expected": "test_key_rejected"
+        },
+        {
+            "id": 35,
+            "name": "revocations signed by the package key (cannot narrow or widen)",
+            "kind": "revocations",
+            "input": {
+                "root": 2,
+                "envelope": {
+                    "signed": {
+                        "schema": "tncms.trust.revocations/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "sequence": 3,
+                        "issued_at": "2026-11-17T00:00:00Z",
+                        "expires_at": "2026-12-17T00:00:00Z",
+                        "entries": []
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                            "sig": "IbUuj86nfzDmB8m9EzNjoE0y1UUdih/wPxTK/+KEcCaPtB5cRfY8yiM4devyuFxlNKIOt36X4KJiaTZq4kq5Dg=="
+                        }
+                    ]
+                }
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 36,
+            "name": "tampered recovery bundle (chain shortened after signing)",
+            "kind": "bundle",
+            "input": {
+                "bundle": {
+                    "signed": {
+                        "schema": "tncms.trust.recovery-bundle/v1",
+                        "issuer": "tncms",
+                        "environment": "test",
+                        "issued_at": "2026-11-18T00:00:00Z",
+                        "from_sequence": 1,
+                        "to_sequence": 2,
+                        "chain": [
+                            {
+                                "signed": {
+                                    "schema": "tncms.trust.root/v1",
+                                    "issuer": "tncms",
+                                    "environment": "test",
+                                    "sequence": 2,
+                                    "issued_at": "2026-11-16T00:00:00Z",
+                                    "expires_at": "2027-11-16T00:00:00Z",
+                                    "root": {
+                                        "threshold": 1,
+                                        "keys": [
+                                            {
+                                                "kid": "ed25519:1cb3fe0816422874a9846ac5358f3917959c2c6924ed14ec92151a8e90c6bfe8",
+                                                "alg": "ed25519",
+                                                "public_key": "vrcZzJQiAcuVlo98zwQ2gRghzhTxS7Hkpyz08Wa5+LQ=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            },
+                                            {
+                                                "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                                "alg": "ed25519",
+                                                "public_key": "vuw1W31aWDj+/IBMHCbgW7+y22IKa/s9J2aZnAn9NiQ=",
+                                                "status": "active",
+                                                "activates_at": "2026-11-15T00:00:00Z",
+                                                "test": true
+                                            }
+                                        ]
+                                    },
+                                    "roles": {
+                                        "core-package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:754145f25791e4f6934af02a04cb017b9c35ca85226d423c265a151b99c90e08",
+                                                    "alg": "ed25519",
+                                                    "public_key": "jaa4nTBo6hRtsHP2VSPhwQkHYssgYZyk+1Ow39Qdsy8=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "package": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:08e99fb1e8f12b67f5602f7922c75ca0f18f05a6c38e59d3a81574adaff8c114",
+                                                    "alg": "ed25519",
+                                                    "public_key": "MKTLHtN+tW55MUay/VD0NpykFhjzVutFUgxj5QW3eLY=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                },
+                                                {
+                                                    "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                                    "alg": "ed25519",
+                                                    "public_key": "fHEwLXQBTwTm0+f6S0ryVmlRa7sPDfOHyUrHAHWR5nA=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "release": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Ld4odqUBWGMMB1Av/CtjTcexFl9DcQfF/JQzWRtJ/Fk=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        },
+                                        "grant": {
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:fc0516495af6134c9b56491e3fbfa632564ad1e895a0c9b60d4a1a3c5eee96f6",
+                                                    "alg": "ed25519",
+                                                    "public_key": "Cu0Nmtd3Pl0XwDMoyh85kK/6W8DtB+M/K+r+kAC+Fns=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "delegations": [
+                                        {
+                                            "vendor": "acme",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                                    "alg": "ed25519",
+                                                    "public_key": "ExTCV+yEDohSb18J96+mLG0VcRJKSdRQmyH3Xp2N6J4=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "acme-*"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        },
+                                        {
+                                            "vendor": "beta",
+                                            "threshold": 1,
+                                            "keys": [
+                                                {
+                                                    "kid": "ed25519:49a48ce18e9cf21d7b68a021ae0bfe6a5b7211bdfe3a0424599ba4e72bfea83f",
+                                                    "alg": "ed25519",
+                                                    "public_key": "6DSvIgNf1RHXKgRATFwwb2DgR+ErVaEMO3OJ7WzCboM=",
+                                                    "status": "active",
+                                                    "activates_at": "2026-11-15T00:00:00Z",
+                                                    "test": true
+                                                }
+                                            ],
+                                            "scope": {
+                                                "types": [
+                                                    "plugin",
+                                                    "theme"
+                                                ],
+                                                "slugs": [
+                                                    "beta-gadget"
+                                                ],
+                                                "channels": [
+                                                    "stable",
+                                                    "beta"
+                                                ]
+                                            },
+                                            "valid_from": "2026-11-15T00:00:00Z",
+                                            "valid_until": "2027-11-15T00:00:00Z"
+                                        }
+                                    ],
+                                    "reserved_slugs": [
+                                        "tn-cache",
+                                        "tn-cache-commercial",
+                                        "update-marketplace",
+                                        "page-builder"
+                                    ]
+                                },
+                                "signatures": [
+                                    {
+                                        "kid": "ed25519:5c694511e5105506a01abb645547c689114bc421a49dae05c788908ae6a5221a",
+                                        "sig": "enF152THXg5BPvmXXDZoqH2D/ZXaiB5VIHISWJsxKkly5z0/YCLvSs2HLf1Xlyy+AE04v+OkAhNrDQzjbTDQBw=="
+                                    }
+                                ]
+                            }
+                        ],
+                        "revocations": [
+                            {
+                                "signed": {
+                                    "schema": "tncms.trust.revocations/v1",
+                                    "issuer": "tncms",
+                                    "environment": "test",
+                                    "sequence": 2,
+                                    "issued_at": "2026-11-17T00:00:00Z",
+                                    "expires_at": "2026-12-17T00:00:00Z",
+                                    "entries": [
+                                        {
+                                            "kind": "key",
+                                            "kid": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                            "revoked_at": "2026-11-17T00:00:00Z",
+                                            "reason": "TEST compromise drill"
+                                        }
+                                    ]
+                                },
+                                "signatures": [
+                                    {
+                                        "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                                        "sig": "l/mcMzpTmCQZwN9f6LGIIjHqOjHen6Cx4KTnTUa4wjKAqlUJMtuy2ckay/6qZCyJLyuRItpHnvQn5VKH0bK8Bg=="
+                                    }
+                                ]
+                            }
+                        ],
+                        "attestations": [
+                            {
+                                "attestation": {
+                                    "schema": "tncms.tum.package-attestation/v1",
+                                    "type": "plugin",
+                                    "slug": "page-builder",
+                                    "version": "2.0.0",
+                                    "package_type": "plugin",
+                                    "sha256": "540d502f817009788a57503765785abe3d2349bc3fba9d31a80fcf96d8006147",
+                                    "size": 4096,
+                                    "key_id": "ed25519:d0c52aa84729d23845371e92373f9e18d86166a105d7ac2e4548265d76f8254b",
+                                    "certified_at": "2026-11-16T00:00:00Z"
+                                },
+                                "signature": "4oq6bbGcbWUKqxgJeLjwjIj4yXu52LcF1i30m+A+oHn/gxbNzPeUVWTiSlFs6jPkKnwszQA2XV4LRrsY/WuRCw=="
+                            },
+                            {
+                                "attestation": {
+                                    "schema": "tncms.tum.package-attestation/v1",
+                                    "type": "plugin",
+                                    "slug": "acme-widget",
+                                    "version": "1.0.0",
+                                    "package_type": "plugin",
+                                    "sha256": "7f9f695ef52b477b5df02fa89ed31cf69bb3e50107aca7b42108aad4d21fc654",
+                                    "size": 4096,
+                                    "key_id": "ed25519:996962108e0c1d59fbdd88e26adbd8872fb2a0af90f488603e07408f92bcb453",
+                                    "certified_at": "2026-11-16T00:00:00Z"
+                                },
+                                "signature": "adn4YVuJbJ2T3V/u66hFyo6mHJO2wlwfgfGLNtRoWrb61S/iHzz7u3piDIJZtXBom7r1DMcArtqgvKROFmAQAA=="
+                            }
+                        ]
+                    },
+                    "signatures": [
+                        {
+                            "kid": "ed25519:f920f060a7c70c14c02bf3c6fc949519a2ef75b9e3985e6733d2b56f5894f759",
+                            "sig": "xuGfV3VdTLi1Y7TRTwa83XiDjbKBcC4CMHjDumZWExb81MMbNVqWkwg8JePzF/jYR1xM1wxHnZDcSRZwH0H2BQ=="
+                        }
+                    ]
+                }
+            },
+            "expected": "wrong_role"
+        },
+        {
+            "id": 37,
+            "name": "unknown signer (key not in root metadata)",
+            "kind": "attestation",
+            "input": {
+                "root": 2,
+                "signed": {
+                    "attestation": {
+                        "schema": "tncms.tum.package-attestation/v1",
+                        "type": "plugin",
+                        "slug": "tn-cache",
+                        "version": "1.0.0",
+                        "package_type": "plugin",
+                        "sha256": "193772810e343e80e86b6282cd03dd17f1ee27990830eca13b36a3c0f3b1e991",
+                        "size": 4096,
+                        "key_id": "ed25519:a775cb3c243cbd672c40f90c0a391b97bb63700b89c530e7bc19c8a1e407adc6",
+                        "certified_at": "2026-11-16T00:00:00Z"
+                    },
+                    "signature": "iH+v/LR0GpKxhu4BTfM0yECbxXa/GlOQR+hlIl3O08JFP5qVYUWVwo1brwlmHd/Fkk+3bx+Fjos7G22WoHB6Cw=="
+                }
+            },
+            "expected": "unknown_signer"
+        }
+    ]
+}

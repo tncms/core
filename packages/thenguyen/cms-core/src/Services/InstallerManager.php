@@ -88,9 +88,13 @@ class InstallerManager
 
     /**
      * True when a reachable database already contains an installed CMS (the
-     * users table exists and holds at least one account). Any failure — most
-     * commonly an unconfigured database during a genuine fresh install — is
-     * reported and treated as "not installed" so the wizard can still run.
+     * users table exists and holds at least one account).
+     *
+     * A failure is "not installed" only when no usable
+     * database is configured (a genuine fresh install) or the configured database does
+     * not exist yet. A configured database that cannot be read (refused, denied, timed
+     * out) leaves the install state unknown, which fails closed: an installed site whose
+     * database is down must never reopen the wizard or grant the installer context.
      */
     private function databaseIndicatesInstalled(): bool
     {
@@ -99,8 +103,30 @@ class InstallerManager
         } catch (\Throwable $e) {
             report($e);
 
-            return false;
+            return $this->hasUsableDatabaseConfig() && $this->hasPermanentAppKey() && ! self::isUnknownDatabase($e);
         }
+    }
+
+    /**
+     * Review R1-J4: evidence of a completed install that survives a lost marker/env flag. The
+     * wizard writes a permanent APP_KEY; a fresh site runs on none or on the ephemeral installer
+     * key, so a fresh install whose database is unreachable can still reach the wizard.
+     */
+    private function hasPermanentAppKey(): bool
+    {
+        $key = (string) config('app.key', '');
+
+        return $key !== '' && $key !== app(InstallerBootstrapKey::class)->peek();
+    }
+
+    /** MySQL/MariaDB 1049, PostgreSQL 3D000: the configured database does not exist. */
+    private static function isUnknownDatabase(\Throwable $e): bool
+    {
+        $previous = $e instanceof \PDOException ? $e : $e->getPrevious();
+        $info = $previous instanceof \PDOException ? (array) $previous->errorInfo : [];
+
+        return ($info[1] ?? null) === 1049 || ($info[0] ?? null) === '3D000' || $previous?->getCode() === '3D000'
+            || str_contains($e->getMessage(), '[1049]') || str_contains($e->getMessage(), 'Unknown database');
     }
 
     public function canRun(): bool
@@ -115,6 +141,9 @@ class InstallerManager
      */
     public function markInstalled(): void
     {
+        // Public uploads execution guard, when missing.
+        app(\TheNguyen\CMS\Media\UploadsGuard::class)->ensureQuietly();
+
         @file_put_contents(
             $this->markerPath(),
             'TN CMS '.CmsInfo::version().' installed at '.now()->toIso8601String().PHP_EOL,
@@ -270,7 +299,8 @@ class InstallerManager
             $pattern = '/^'.preg_quote($key, '/').'=.*$/m';
 
             if (preg_match($pattern, $contents) === 1) {
-                $contents = (string) preg_replace($pattern, $line, $contents, 1);
+                // Callback, not a replacement string: a value containing "$1" or "\" stays literal.
+                $contents = (string) preg_replace_callback($pattern, static fn (): string => $line, $contents, 1);
             } else {
                 $contents = rtrim($contents, "\r\n").PHP_EOL.$line.PHP_EOL;
             }
@@ -289,8 +319,10 @@ class InstallerManager
         // chars). A bare '=' does NOT require quoting in dotenv — Laravel's own
         // key:generate writes the base64 APP_KEY (with '=' padding) unquoted, so
         // matching that keeps .env conventional and tool-compatible.
-        if (preg_match('/[\s#"\']/', $value) === 1) {
-            return '"'.str_replace('"', '\"', $value).'"';
+        // "\" and "$" are quoted and escaped too: dotenv rejects unknown escapes and
+        // would interpolate "${VAR}", so the value must parse back to itself.
+        if (preg_match('/[\s#"\'\\\\$]/', $value) === 1) {
+            return '"'.strtr($value, ['\\' => '\\\\', '"' => '\\"', '$' => '\\$']).'"';
         }
 
         return $value;
@@ -338,7 +370,7 @@ class InstallerManager
      * RateLimiter::for() resolves the default store on every request, so such a
      * store always exists here. They are forgotten so the migrations, seeders and
      * settings reads of this install request re-resolve them on the runtime
-     * database (A-INST-1, CORE-40-INSTALLER-INPUT-CLOSURE-R1).
+     * database.
      * The RateLimiter singleton keeps the repository it captured at boot (forgetting it would drop the
      * boot-registered named limiters), so installer routes must not use throttle middleware in this request.
      *
@@ -447,7 +479,7 @@ class InstallerManager
     }
 
     // ---------------------------------------------------------------------
-    // Environment commit (CORE-INSTALLER-2)
+    // Environment commit
     // ---------------------------------------------------------------------
 
     /**
@@ -605,7 +637,7 @@ class InstallerManager
      * can render — making the whole zero-CLI flow unreachable. This applies the
      * ephemeral InstallerBootstrapKey (storage/framework/tncms-installer.key) to
      * the running request: a key scoped strictly to the pre-install runtime and
-     * never persisted as the permanent APP_KEY (CORE-INSTALLER-2 — no .env exists
+     * never persisted as the permanent APP_KEY (no .env exists
      * before the install commit). DB-free and idempotent: a no-op once any key is
      * present.
      */
@@ -661,7 +693,15 @@ class InstallerManager
         }
 
         try {
-            app('cms.language')->setDefault($code);
+            // The authoring default follows the chosen site language (fresh install only;
+            // the seeder never overwrites an existing value).
+            if (app('cms.language')->setDefault($code)) {
+                settings()->set('writing.default_language', $code, 'string', [
+                    'is_public' => true,
+                    'autoload' => true,
+                    'description' => 'Default authoring language',
+                ]);
+            }
         } catch (\Throwable) {
             // Best-effort — the seeded default (vi) remains otherwise.
         }
@@ -683,17 +723,22 @@ class InstallerManager
         /** @var class-string<\Illuminate\Database\Eloquent\Model> $model */
         $model = (string) config('auth.providers.users.model', \App\Models\User::class);
 
+        // The owner is bootstrapped through the protected-role
+        // authority inside the installer context (taken before the first account
+        // exists, i.e. while the site is provably not installed).
+        $context = \TheNguyen\CMS\Security\SystemContext::installer();
+
+        if (! \TheNguyen\CMS\Security\Identity\CanonicalEmail::isValidIdentity((string) $data['email'])) {
+            throw new \InvalidArgumentException('The owner e-mail must be a plain ASCII address.');
+        }
+
         $user = new $model;
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->password = $data['password'];
         $user->save();
 
-        $role = Role::query()->where('slug', Role::SUPER_ADMIN)->first();
-
-        if ($role !== null) {
-            $role->users()->syncWithoutDetaching([$user->getKey()]);
-        }
+        app(\TheNguyen\CMS\Security\Identity\PrivilegedIdentityService::class)->grantSuperAdmin($user, $context, 'installer_bootstrap');
 
         return $user;
     }

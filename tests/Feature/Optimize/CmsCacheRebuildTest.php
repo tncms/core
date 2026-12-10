@@ -12,7 +12,7 @@ use TheNguyen\CMS\Services\Cache\PublicContentCacheWarmer;
 use TheNguyen\CMS\Services\CmsCachePolicy;
 
 /**
- * CORE-OPTIMIZE-2 §16–§24 — scoped, bounded, single-flight public content warm.
+ * Scoped, bounded, single-flight public content warm.
  */
 class CmsCacheRebuildTest extends TestCase
 {

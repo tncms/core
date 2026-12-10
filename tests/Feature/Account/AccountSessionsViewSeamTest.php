@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
- * P2 Slice A — CORE-ACCOUNT-SESSIONS-VIEW-SEAM.
+ *
  *
  * The account sessions page now resolves theme-first
  * (theme::account.sessions → cms::account.sessions) through SystemViewResolver

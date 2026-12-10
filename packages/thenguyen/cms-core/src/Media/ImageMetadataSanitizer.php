@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Media;
 
 /**
- * Lossless removal of embedded metadata from uploaded raster images (CORE-P12-1).
+ * Lossless removal of embedded metadata from uploaded raster images.
  *
  * Pixels are never decoded or re-encoded: the container is rewritten keeping only the segments
  * needed to display the image. Removed: EXIF (incl. GPS, camera serials), XMP, IPTC, comments,

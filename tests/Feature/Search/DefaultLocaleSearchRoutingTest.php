@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 Gate A — search routing when the DEFAULT locale has a
+ * Search routing when the DEFAULT locale has a
  * dictionary projection for the search base (vi default: "search" → "tim-kiem").
  *
  * Core contract (PlatformRouteDictionary, content/term/commerce resolvers): the

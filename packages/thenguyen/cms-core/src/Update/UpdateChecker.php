@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Update discovery (CORE-UPGRADE-2, §discovery).
+ * Update discovery.
  *
  * Fetches the channel feed, parses the versioned metadata contract and compares
  * the latest release against the installed {@see \TheNguyen\CMS\Support\CmsInfo}

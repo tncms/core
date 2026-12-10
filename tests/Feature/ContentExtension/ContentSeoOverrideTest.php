@@ -13,7 +13,7 @@ use TheNguyen\CMS\Content\Extension\RobotsRestriction;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-CONTENT-EXT-R1 M3 — owner-scoped SEO override: precedence, Core-owned
+ * Owner-scoped SEO override: precedence, Core-owned
  * canonical/hreflang/og:url/og:type, sanitation, restrict-only robots,
  * registration ownership, failure isolation, multilingual.
  */
@@ -112,7 +112,7 @@ final class ContentSeoOverrideTest extends TestCase
         $this->assertStringNotContainsString('<script>alert', $html);
         $this->assertStringNotContainsString(str_repeat('x', 501), $html);
         $this->assertStringContainsString('<meta property="og:title" content="Line break">', $html);
-        // CORE-38-TOPLIST-SEAMS-R1 (ADR-4): an invalid supplied image is suppression, not a fallback to the featured image.
+        // An invalid supplied image is suppression, not a fallback to the featured image.
         $this->assertStringNotContainsString('og:image', $html);
         $this->assertStringNotContainsString(url('/media/core.jpg'), $html);
         $this->assertStringNotContainsString('javascript:', $html);
@@ -138,7 +138,7 @@ final class ContentSeoOverrideTest extends TestCase
         $this->assertStringContainsString('<meta name="robots" content="noindex,nofollow">', $this->get($this->path($post))->getContent());
     }
 
-    /** CORE-38-TOPLIST-SEAMS-R1 (ADR-3): a throw no longer falls back to (possibly drifted) Core metadata. */
+    /** A throw no longer falls back to (possibly drifted) Core metadata. */
     public function test_provider_exception_renders_a_neutral_noindex_head_and_logs_class_only(): void
     {
         Log::spy();
@@ -183,7 +183,7 @@ final class ContentSeoOverrideTest extends TestCase
         $post = $this->bilingualOwnedPost('Seo Inactive');
         $this->cxPlugin('cx-alpha')->fallback($post->id, \TheNguyen\CMS\Content\Extension\ContentFallbackPolicy::CoreRender);
 
-        app('cms.extension')->deactivatePlugin('cx-alpha');
+        app('cms.extension')->deactivatePlugin('cx-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $html = $this->get($this->path($post))->assertOk()->getContent();

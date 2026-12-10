@@ -12,7 +12,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * The Core mail-configuration test message (Program Core Mail · Phase CORE-MAIL-1).
+ * The Core mail-configuration test message.
  *
  * A minimal, Core-owned plain-text email used ONLY by the mail settings "send test" action to
  * prove the configured transport delivers. It is NOT a business template and carries no

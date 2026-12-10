@@ -1,9 +1,9 @@
 {
     "product": "TNCMS Core",
     "profile": "source",
-    "version": "1.0.0-beta.7.1.41",
-    "source_commit": "bd50b0062979b9c833c8ea11462a75b32f08886c",
-    "exported_at": "2026-11-14T10:53:55+00:00",
+    "version": "1.0.0-beta.7.1.42.1",
+    "source_commit": "76cb73430f368a5f7cfbf4ef2b37a6aee07e0fb9",
+    "exported_at": "2026-12-09T00:00:00+00:00",
     "plugin_count": 1,
     "theme_count": 1,
     "demo_plugin": "plugins/hello-world",
@@ -11,8 +11,8 @@
     "excluded_plugin_count": 8,
     "excluded_theme_count": 1,
     "sanitized": {
-        "resources/css/filament/admin/theme.css": 2,
-        "app/Providers/Filament/AdminPanelProvider.php": 12,
-        ".gitignore": 7
+        "resources/css/filament/admin/theme.css": 0,
+        "app/Providers/Filament/AdminPanelProvider.php": 0,
+        ".gitignore": 0
     }
 }

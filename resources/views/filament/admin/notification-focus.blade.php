@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-R2-F1-CLOSURE-R1, R2-F1 (WCAG 2.4.11 Focus Not Obscured (Minimum)). Filament draws its notifications in
+    R2-F1 (WCAG 2.4.11 Focus Not Obscured (Minimum)). Filament draws its notifications in
     one fixed stack (.fi-no, `inset-4`, z-50) at the vertical edge chosen by Notifications::verticalAlignment()
     (default: top). That stack covers whatever sits under it: at the top it hid the focused top-bar controls
     (Expand sidebar, User menu, Language, Switch language) after a keyboard Save at narrow widths; a fixed bottom

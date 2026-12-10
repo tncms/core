@@ -1,4 +1,4 @@
-{{-- Fixture theme::account.layout (CORE-40-ACCOUNT-SHELL-LOCALE-R1): a theme shell that
+{{-- Fixture theme::account.layout: a theme shell that
      follows the documented contract using Core's partials. --}}
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

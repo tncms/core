@@ -59,13 +59,13 @@ class SeoManager
 
     private ?string $robotsOverride = null;
 
-    /** Owner-supplied override for managed content (CORE-CONTENT-EXT-R1). */
+    /** Owner-supplied override for managed content. */
     private ?ContentSeoOverride $contentOverride = null;
 
-    /** Owner metadata could not be obtained: site-default text only (CORE-38-TOPLIST-SEAMS-R1). */
+    /** Owner metadata could not be obtained: site-default text only. */
     private bool $neutralContent = false;
 
-    /** The Page rendered at `/` (CORE-SEO-RELEASE-HARDENING-R1, H2); robots only. */
+    /** The Page rendered at `/`; robots only. */
     private ?Content $homePage = null;
 
     /**
@@ -99,7 +99,7 @@ class SeoManager
         $this->locale = $lang->currentCode();
         $this->canonical = url($lang->localizedUrl($this->locale, '/'));
 
-        // P3.3B: SEO is a pure CONSUMER of the current resource — the render
+        // SEO is a pure CONSUMER of the current resource — the render
         // boundary (CurrentResourcePublisher) is the sole writer, never SEO.
         return $this;
     }
@@ -107,7 +107,7 @@ class SeoManager
     /**
      * The Page that `/` renders (static front page or conventional home page).
      * Its per-item robots policy restricts the home robots, combined with the
-     * site policy (CORE-SEO-RELEASE-HARDENING-R1, H2); title, description,
+     * site policy; title, description,
      * canonical and hreflang stay site-level. Only valid after forHome().
      */
     public function homePage(Content $page): self
@@ -144,7 +144,7 @@ class SeoManager
     }
 
     /**
-     * A paginated listing (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1): pages 2..last
+     * A paginated listing: pages 2..last
      * canonicalize to themselves, keeping only `?page=N`; page 1, invalid and
      * out-of-range pages keep the base canonical. Chain after forArchive().
      */
@@ -174,15 +174,15 @@ class SeoManager
         $this->canonical = $canonical ?? url()->current();
 
         // A custom SEO page carries NO localizable resource identity — and SEO no
-        // longer writes the current-resource authority at all (P3.3B): the render
+        // longer writes the current-resource authority at all: the render
         // boundary owns publication, so a resource a plugin controller already
         // published (e.g. a Product) is never touched here.
         return $this;
     }
 
     /**
-     * Apply a verified content owner's sanitized SEO override
-     * (CORE-CONTENT-EXT-R1). Only valid after forContent(); canonical,
+     * Apply a verified content owner's sanitized SEO override.
+     * Only valid after forContent(); canonical,
      * hreflang, og:url, og:type and keywords stay Core's. Robots can only
      * become more restrictive.
      */
@@ -197,7 +197,7 @@ class SeoManager
 
     /**
      * Neutral head for managed content whose owner metadata could not be
-     * obtained (CORE-38-TOPLIST-SEAMS-R1): the editable Core title,
+     * obtained: the editable Core title,
      * description, keywords and images may have drifted from what the owner
      * approved, so the site defaults are used, no social image is emitted and
      * the page is noindex. Canonical and hreflang stay Core's. Only valid
@@ -216,7 +216,7 @@ class SeoManager
     /**
      * Force a non-indexable robots policy for the current context — utility
      * frontend pages such as search results and error pages that must not be
-     * indexed while their links stay followable (CORE-FRONTEND-1). Chain after a
+     * indexed while their links stay followable. Chain after a
      * context setter, e.g. forCustom(...)->noindex(). The site-wide "discourage
      * search engines" toggle in robots() still wins over this override.
      */
@@ -325,11 +325,11 @@ class SeoManager
             $robots = is_string($value) && $value !== '' ? $value : self::DEFAULT_ROBOTS;
         }
 
-        // A content owner can only add restrictions (CORE-CONTENT-EXT-R1).
+        // A content owner can only add restrictions.
         $restriction = $this->contentOverride?->robots;
         $robots = $restriction !== null ? self::restrictRobots($robots, $restriction) : $robots;
 
-        // The resource's own per-item restriction (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1)
+        // The resource's own per-item restriction
         // merges the same way: it can only add noindex/nofollow, never loosen. On
         // the home, the Page rendered at `/` is that resource (H2).
         $item = ResourceRobotsPolicy::restriction(($this->content ?? $this->term ?? $this->homePage)?->getAttribute(ResourceRobotsPolicy::COLUMN));
@@ -338,7 +338,7 @@ class SeoManager
         // A home Page with no translation in this language is not that language's
         // content (its own localized URL is 404 and it is absent from that
         // locale's sitemap), so the language's home is not indexed either. What
-        // visitors see there is unchanged (CORE-RELEASE-BLOCKERS-R1, TD-R3).
+        // visitors see there is unchanged.
         if ($this->context === 'home' && $this->homePage !== null && ! $this->homePage->hasTranslation((string) $this->locale)) {
             $robots = self::restrictRobots($robots, RobotsRestriction::NoIndex);
         }
@@ -409,7 +409,7 @@ class SeoManager
 
     public function ogImage(): ?string
     {
-        // An owner's explicit suppression means no image at all (CORE-38-TOPLIST-SEAMS-R1).
+        // An owner's explicit suppression means no image at all.
         if ($this->contentOverride?->suppressOgImage) {
             return null;
         }
@@ -491,7 +491,7 @@ class SeoManager
      */
     public function alternates(): array
     {
-        // CORE-L10N.1B: hreflang alternates flow through the same Localization Platform pipeline
+        // Hreflang alternates flow through the same Localization Platform pipeline
         // as the language switcher and canonical — SeoManager no longer knows page/post/category/
         // tag. A target that is unavailable for a locale (no eligible translation, or a context
         // no resolver supports) is skipped, so behaviour is byte-identical to the legacy builder.
@@ -539,7 +539,7 @@ class SeoManager
         }
 
         // A noindex default, or the operator switching the sitemap off
-        // (CORE-SITEMAP-ADMIN-R1), disables it: do not advertise it.
+        // disables it: do not advertise it.
         if (! $this->siteIndexable() || ! app('cms.sitemap_settings')->enabled()) {
             return "User-agent: *\nAllow: /\n";
         }
@@ -551,7 +551,7 @@ class SeoManager
      * Core sitemap entries as one flat list (home, pages, posts, categories,
      * tags per public locale), capped at 50,000.
      *
-     * @deprecated CORE-SITEMAP-R1: /sitemap.xml is an index served by
+     * @deprecated /sitemap.xml is an index served by
      *             `cms.sitemap`. Kept for existing callers; it is a bounded
      *             projection of the Core sitemap provider (same visibility
      *             rules) read in keyset batches.
@@ -602,7 +602,7 @@ class SeoManager
     /**
      * Render the sitemap entries as a urlset XML document.
      *
-     * @deprecated CORE-SITEMAP-R1: no longer routed; see {@see sitemap()}.
+     * @deprecated No longer routed; see {@see sitemap()}.
      */
     public function sitemapXml(): string
     {

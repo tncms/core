@@ -11,14 +11,14 @@ use TheNguyen\CMS\Services\AssetRegistry;
 use TheNguyen\CMS\Services\ScriptManager;
 
 /**
- * CORE-EXTENSION-TRUST S1 — Gate G / ADR D-8 / matrix T8 / finding F-G3-SCHEME.
  *
- * Before S1, ScriptManager checked only the HOST of an absolute URL, so
+ *
+ * Previously, ScriptManager checked only the HOST of an absolute URL, so
  * "data://www.google.com/,<js>" (executes in Chrome), "http://", "ftp://",
  * userinfo and custom ports on an allowlisted host were rendered. AssetRegistry
  * accepted userinfo. Both now require HTTPS on the default port, no userinfo.
  * Legitimate HTTPS, relative and same-origin assets keep working; the inline
- * guard (D-11) is unchanged.
+ * guard is unchanged.
  */
 final class LegacyScriptUrlHardeningTest extends TestCase
 {

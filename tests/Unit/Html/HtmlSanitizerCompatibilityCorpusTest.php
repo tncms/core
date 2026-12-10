@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 use TheNguyen\CMS\Services\HtmlSanitizer;
 
 /**
- * CORE-HTML-SANITIZER-A11Y-R1 backward compatibility: compat-corpus.json was generated from the unchanged
- * 1.0.0-beta.7.1.39 sanitizer. Markup without the newly approved attributes, or with values R1 still rejects,
+ * HTML sanitizer accessibility backward compatibility: compat-corpus.json was generated from the unchanged
+ * 1.0.0-beta.7.1.39 sanitizer. Markup without the newly approved attributes, or with values it still rejects,
  * must keep producing exactly that output.
  */
 final class HtmlSanitizerCompatibilityCorpusTest extends TestCase

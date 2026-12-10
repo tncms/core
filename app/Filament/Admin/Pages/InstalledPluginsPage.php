@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Admin\Pages\Concerns\RunsLifecycleOperations;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -17,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
+use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Services\ExtensionManager;
 use TheNguyen\CMS\Services\PluginLifecycleManager;
 use TheNguyen\CMS\Support\Plugin;
@@ -42,7 +45,7 @@ use TheNguyen\CMS\Support\Plugin;
  */
 class InstalledPluginsPage extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use InteractsWithTable, RunsLifecycleOperations;
 
     protected static ?string $slug = 'plugins';
 
@@ -94,7 +97,7 @@ class InstalledPluginsPage extends Page implements HasTable
             Action::make('installPlugin')
                 ->label(tn_trans('Install Plugin'))
                 ->icon('heroicon-m-arrow-up-tray')
-                ->visible(fn (): bool => cms_can('plugins.install'))
+                ->visible(fn (): bool => \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                 ->url(InstallPluginPage::getUrl()),
         ];
     }
@@ -153,7 +156,7 @@ class InstalledPluginsPage extends Page implements HasTable
                     ->icon('heroicon-m-bolt')
                     ->color('primary')
                     ->link()
-                    ->visible(fn (array $record): bool => $record['status'] === 'inactive' && cms_can('plugins.activate'))
+                    ->visible(fn (array $record): bool => $record['status'] === 'inactive' && \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                     ->action(fn (array $record): mixed => $this->activate($record['slug'])),
 
                 Action::make('deactivate')
@@ -161,7 +164,7 @@ class InstalledPluginsPage extends Page implements HasTable
                     ->icon('heroicon-m-power')
                     ->color('danger')
                     ->link()
-                    ->visible(fn (array $record): bool => $record['status'] === 'active' && cms_can('plugins.activate'))
+                    ->visible(fn (array $record): bool => $record['status'] === 'active' && \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                     ->action(fn (array $record): mixed => $this->deactivate($record['slug'])),
 
                 Action::make('details')
@@ -182,12 +185,18 @@ class InstalledPluginsPage extends Page implements HasTable
                     ->icon('heroicon-m-trash')
                     ->color('danger')
                     ->link()
-                    ->visible(fn (array $record): bool => $record['status'] === 'inactive' && cms_can('plugins.delete'))
+                    ->visible(fn (array $record): bool => $record['status'] === 'inactive' && \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                     ->requiresConfirmation()
                     ->modalHeading(tn_trans('Delete plugin?'))
                     ->modalDescription(fn (array $record): string => tn_trans('This will permanently delete the plugin files from plugins/:slug. This cannot be undone.', ['slug' => $record['slug']]))
+                    ->schema([
+                        Checkbox::make('purge_data')
+                            ->label(tn_trans('Also delete the plugin data'))
+                            ->helperText(tn_trans('Asks the plugin to remove its own tables, settings and files. Leave unchecked to keep the data.'))
+                            ->default(false),
+                    ])
                     ->modalSubmitActionLabel(tn_trans('Delete plugin'))
-                    ->action(fn (array $record): mixed => $this->deletePlugin($record['slug'])),
+                    ->action(fn (array $record, array $data): mixed => $this->deletePlugin($record['slug'], (bool) ($data['purge_data'] ?? false))),
             ])
             ->paginated(false)
             ->emptyStateIcon('heroicon-o-puzzle-piece')
@@ -301,8 +310,9 @@ class InstalledPluginsPage extends Page implements HasTable
 
     public function activate(string $slug): void
     {
-        if (! cms_can('plugins.activate')) {
-            $this->denied();
+        // Super Administrator only; the service re-checks.
+        if (! \TheNguyen\CMS\Security\LifecycleActor::mayRun()) {
+            $this->denied('activate');
 
             return;
         }
@@ -310,7 +320,7 @@ class InstalledPluginsPage extends Page implements HasTable
         try {
             // Full lifecycle: the plugin's database is installed BEFORE it is
             // marked active, so its dashboard never 500s on a missing table.
-            $result = $this->lifecycle()->activate($slug);
+            $result = $this->runLifecycle(fn (LifecycleActor $actor) => $this->lifecycle()->activate($slug, $actor));
         } catch (\Throwable $e) {
             Notification::make()
                 ->title(tn_trans('Plugin ":slug" could not be activated', ['slug' => $slug]))
@@ -318,6 +328,10 @@ class InstalledPluginsPage extends Page implements HasTable
                 ->danger()
                 ->send();
 
+            return;
+        }
+
+        if ($result === null) {
             return;
         }
 
@@ -350,19 +364,29 @@ class InstalledPluginsPage extends Page implements HasTable
 
     public function deactivate(string $slug): void
     {
-        if (! cms_can('plugins.activate')) {
-            $this->denied();
+        if (! \TheNguyen\CMS\Security\LifecycleActor::mayRun()) {
+            $this->denied('deactivate');
 
             return;
         }
 
         $ok = false;
+        $blockers = [];
 
         try {
+            // Refused while an active plugin requires it.
+            $blockers = $this->lifecycle()->deactivationBlockers($slug);
+
             // Disable only — migrations are never rolled back on deactivate.
-            $ok = $this->lifecycle()->deactivate($slug);
+            $ok = $blockers === []
+                ? $this->runLifecycle(fn (LifecycleActor $actor) => $this->lifecycle()->deactivate($slug, $actor))
+                : false;
         } catch (\Throwable) {
             $ok = false;
+        }
+
+        if ($ok === null) {
+            return;
         }
 
         if ($ok) {
@@ -379,29 +403,39 @@ class InstalledPluginsPage extends Page implements HasTable
 
         Notification::make()
             ->title(tn_trans('Plugin ":slug" could not be deactivated', ['slug' => $slug]))
-            ->body(tn_trans('The plugin was not active. It remains unchanged.'))
+            ->body($blockers !== []
+                ? tn_trans('It is required by the active plugin(s) :plugins. Deactivate them first.', ['plugins' => implode(', ', $blockers)])
+                : tn_trans('The plugin was not active. It remains unchanged.'))
             ->danger()
             ->send();
     }
 
     /**
-     * Permanently delete an inactive plugin's files (delegates to the installer,
-     * which re-validates the slug, the active state, and the resolved path).
+     * Uninstall an inactive plugin through the plugin uninstall lifecycle
+     * — the same service as
+     * `plugin:uninstall`, which re-validates the slug, the active state, the
+     * resolved path and active dependants. Data is kept unless $purgeData.
      */
-    public function deletePlugin(string $slug): void
+    public function deletePlugin(string $slug, bool $purgeData = false): void
     {
-        if (! cms_can('plugins.delete')) {
-            $this->denied();
+        if (! \TheNguyen\CMS\Security\LifecycleActor::mayRun()) {
+            $this->denied('delete');
 
             return;
         }
 
-        $result = extension_installer()->deletePlugin($slug);
+        // The uninstall lifecycle (data kept unless $purgeData) runs as the
+        // signed-in Super Administrator; a refusal is a notification, never a 500.
+        $result = $this->runLifecycle(fn (LifecycleActor $actor) => $this->lifecycle()->uninstall($slug, $purgeData, $actor));
+
+        if ($result === null) {
+            return;
+        }
 
         if ($result->success) {
             Notification::make()
                 ->title(tn_trans('Plugin deleted'))
-                ->body($result->message)
+                ->body(trim($result->message.' '.implode(' ', $result->warnings)))
                 ->success()
                 ->send();
 
@@ -449,8 +483,12 @@ class InstalledPluginsPage extends Page implements HasTable
      * Notify the user that they lack permission for the requested action.
      * Defense-in-depth: the actions are already hidden when unauthorized.
      */
-    private function denied(): void
+    private function denied(string $operation = 'lifecycle'): void
     {
+        // A page-level refusal is a security denial too
+        // (sanitized, rate-limited; the service re-checks and records its own).
+        app('cms.security_audit')->recordDenial('plugin.'.$operation, \TheNguyen\CMS\Security\SecurityActor::from(auth()->user()), 'extension', null, 'page_not_super_admin');
+
         Notification::make()
             ->title(tn_trans('Permission denied'))
             ->body(tn_trans('You do not have permission to perform this action.'))

@@ -89,14 +89,14 @@ final class SearchController extends Controller
             tooShort: $tooShort,
         );
 
-        // CORE-FRONTEND-1: search is a utility page — never indexed (noindex,
+        // Search is a utility page — never indexed (noindex,
         // follow) so result/query permutations stay out of the index while links
         // remain followable. The site-wide "discourage search engines" SEO toggle
         // still wins. A neutral "Search" document title replaces the site default.
         seo()->forCustom(__('Search'), '')->noindex();
 
         // Theme override → host fallback, via the ONE Core frontend system-page
-        // resolver (CORE-FRONTEND-SYSTEM-VIEW-RESOLVER-1). A theme may ship its
+        // resolver. A theme may ship its
         // own "theme::search.index"; otherwise the platform "frontend.search.index"
         // view renders in the active theme's layout. Behaviour is identical to the
         // previous inline check — the resolver's frozen fallback for "search" is

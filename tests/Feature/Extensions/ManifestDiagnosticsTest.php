@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-05: an unreadable plugin.json / theme.json was listed only as
+ * An unreadable plugin.json / theme.json was listed only as
  * "Missing or invalid …", hiding the JSON parser error an extension author needs. The invalid-extension lists
  * (shown on the Installed Plugins and Themes admin pages) now name the cause.
  */

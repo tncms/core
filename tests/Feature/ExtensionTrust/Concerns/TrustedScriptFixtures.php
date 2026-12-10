@@ -11,7 +11,7 @@ use TheNguyen\CMS\Services\TrustedExternalScriptRegistry;
 use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptDeclaration;
 
 /**
- * Disposable fixture plugins for CORE-EXTENSION-TRUST S1 tests.
+ * Disposable fixture plugins for trusted script tests.
  *
  * Plugins are written to a per-process temp root OUTSIDE the repository, which
  * the test points `cms.paths.plugins` at. Each fixture gets a real class file
@@ -140,7 +140,7 @@ PHP);
     protected function activate(string ...$slugs): void
     {
         foreach ($slugs as $slug) {
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         app('cms.extension')->flushRegistry();

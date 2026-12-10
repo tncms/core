@@ -16,7 +16,7 @@ use TheNguyen\CMS\Localization\Dictionary\Composition\PluginRouteSourcePolicy;
 use TheNguyen\CMS\Services\PermalinkManager;
 
 /**
- * CORE-SITEMAP-S01: `/robots.txt`, `/sitemap.xml` and `/sitemaps/*` belong to
+ * `/robots.txt`, `/sitemap.xml` and `/sitemaps/*` belong to
  * Core. Content slugs, permalink bases, localized route segments and plugin
  * routes cannot claim them; stored collisions are reported, never rewritten.
  */
@@ -105,7 +105,7 @@ PHP);
         Log::spy();
         $ext = app('cms.extension');
         $ext->flushRegistry();
-        $this->assertTrue($ext->activatePlugin('route-shadow'));
+        $this->assertTrue($ext->activatePlugin('route-shadow', actor: \Tests\Support\TrustedLifecycle::actor()));
         $ext->flushRegistry();
         $ext->bootActivePlugins();
         app('router')->getRoutes()->refreshNameLookups();

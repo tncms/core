@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Content;
 use Tests\TestCase;
 
 /**
- * CORE-L10N.1B — P3 localized-resource platform.
+ * Localized-resource platform.
  *
  * Proves Core resources resolve through the shared registry, that the switch-target service
  * produces correct per-locale targets (available + fallback), that resolver collisions fail

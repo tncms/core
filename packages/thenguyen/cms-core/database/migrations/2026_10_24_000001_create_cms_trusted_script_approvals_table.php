@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Trusted external script approvals (CORE-EXTENSION-TRUST S1, ADR D-2).
+ * Trusted external script approvals.
  *
  * One row per (plugin slug, script key): the fingerprint an administrator last
  * approved, and whether that approval is still in force. A script is effective

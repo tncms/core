@@ -37,10 +37,9 @@ final class ContentThemePageCoexistenceTest extends TestCase
         $this->seed(CmsLanguageSeeder::class);
         // R1: publication / others' content use strict permissions that never fail
         // open, so the acting admin is an explicitly configured super-admin.
-        config(['cms.super_admin_emails' => ['int-admin@example.test']]);
-        $this->actingAs(User::query()->create([
+        $this->actingAs(\Tests\Support\SuperAdminFixture::grant(User::query()->create([
             'name' => 'Admin', 'email' => 'int-admin@example.test', 'password' => bcrypt('secret-password'),
-        ]));
+        ])));
         $this->activateFixture();
     }
 
@@ -169,7 +168,7 @@ final class ContentThemePageCoexistenceTest extends TestCase
                 ['key' => self::KEY, 'label' => 'Privacy Policy Page', 'type' => 'page'],
             ]],
         ]]]));
-        app('cms.theme')->activate(self::THEME);
+        app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame(self::THEME, app('cms.theme')->active()?->slug);
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Localization;
 
 /**
- * CORE-L10N.1B (Phase P3.3) — the ONE request-scoped authority that identifies
+ * The ONE request-scoped authority that identifies
  * the current frontend resource, independent of SEO, Preview, language
  * switching, routing strategy, and plugin type.
  *
@@ -15,7 +15,7 @@ namespace TheNguyen\CMS\Localization;
  * {@see CurrentResourceReference}; it never generates URLs, chooses a locale
  * strategy, or owns SEO state.
  *
- * Write authority (P3.3B): the RENDER BOUNDARY is the sole writer —
+ * Write authority: the RENDER BOUNDARY is the sole writer —
  * {@see CurrentResourcePublisher} publishes exactly once, from the controller /
  * render pipeline that knows which resource the request renders (Core does this
  * in {@see \TheNguyen\CMS\Http\Controllers\FrontendController}; a plugin

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Support;
 
 /**
- * CORE-MENU-URL-1 — the single canonical authority for menu navigation URL
+ * The single canonical authority for menu navigation URL
  * safety. Menu custom URLs are untrusted navigation data even when entered by an
  * authenticated administrator: they flow verbatim through {@see \TheNguyen\CMS\Services\MenuManager::tree()}
  * / {@see \frontend_menu()} into theme `href` sinks, so an unsafe scheme such as

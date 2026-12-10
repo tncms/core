@@ -183,7 +183,7 @@ when a helper/service exists.
 | `frontend_menu('header')` | a render-ready nested menu tree (`item`,`title`,`url`,`children`) |
 | `language()` / `language('en')` | the LanguageManager, or a `Language` model |
 | `current_locale()` | the current request locale code |
-| `language_switcher()` | per-language `code`/`label`/`url`/`active`/`direction`/`flag` for the current page |
+| `language_switcher()` | per-language `code`/`label`/`url`/`active`/`direction`/`flag`/`available` for the current page (`available` false: the URL is the localized-home fallback, not a translation) |
 | `content_url($content)` | locale-aware public URL for a page/post (honours permalink bases) |
 | `term_url($term)` | locale-aware public URL for a category/tag |
 | `localized_url('en', '/path')` | a locale-prefixed path (honours `prefix_default`) |
@@ -243,6 +243,53 @@ base and locale settings.
 - Render a language switcher from `language_switcher()` (see the default theme's
   `partials/header.blade.php`).
 - Respect `direction` (`ltr`/`rtl`) from the language data where relevant.
+
+### Language switcher target availability (`available`)
+
+Each `language_switcher()` entry carries `available: bool`, taken unchanged from Core's
+switch-target service (the same authority that builds `hreflang`):
+
+- `true`: `url` is the current resource (post, page, term, home) in that language.
+- `false`: there is no public translation of the current resource in that language, or the
+  page has no translatable resource (listings, custom routes). `url` is then the legacy
+  fallback: the localized homepage, or the same route in that language. A homepage link is
+  **not** proof that a translation exists; check `available`, never compare URLs.
+
+The other keys (`code`, `label`, `url`, `active`, `direction`, `flag`) keep their values and
+order. A theme that ignores `available` keeps the legacy behaviour (every language links
+somewhere). Entries pass through the `cms.language_switcher` filter after Core builds them; a
+callback that rebuilds entries from scratch must copy `available` itself, otherwise the key is
+simply absent, so read it with a default:
+
+```blade
+@foreach (language_switcher() as $lang)
+    @php($available = $lang['available'] ?? true)
+
+    {{-- 1. Link only real translations, hide the rest --}}
+    @if ($available)
+        <a href="{{ $lang['url'] }}" hreflang="{{ $lang['code'] }}"
+           @if ($lang['active']) aria-current="true" @endif>{{ $lang['label'] }}</a>
+    @endif
+
+    {{-- 2. Or show an unavailable language as disabled --}}
+    @unless ($available)
+        <span class="lang is-disabled" aria-disabled="true" lang="{{ $lang['code'] }}">
+            {{ $lang['label'] }}
+        </span>
+    @endunless
+@endforeach
+```
+
+### Locale-exact archives
+
+Category, tag and other taxonomy term archives (`$posts` in `archives/index`) list only posts
+that are published, discoverable (extension ownership policy unchanged) and have a translation
+in the request locale with a non-empty slug. The filter runs in the query **before**
+pagination, so `$posts->total()`, `$posts->lastPage()` and every page contain only items that
+`content_url()` / `translatedTitle()` can render in that locale. Do not drop items after
+pagination; it would recreate empty pages. Pages past the last page keep the existing behaviour
+(HTTP 200, empty list, canonical without `?page`). Latest posts, sections, widgets and search
+already use the same per-locale eligibility.
 
 ---
 
@@ -717,7 +764,7 @@ _TN CMS Â· <https://tncms.org> Â· support@tncms.org Â· The Nguyen Media._
 
 ---
 
-## 14. Frontend Search (CORE-FRONTEND-1)
+## 14. Frontend Search
 
 TN CMS Core owns the frontend **search contract** — the route, query parsing,
 content scope, publication/locale filtering, ordering, pagination, and SEO
@@ -766,7 +813,7 @@ pagination. Do not add a second `<main>` — `layouts/master` owns it.
 
 ---
 
-## 15. Error pages (CORE-FRONTEND-1)
+## 15. Error pages
 
 Core brands public frontend HTML error responses (404 / 403 / 419 / 429 / 500 /
 503) through the active theme, with a recursion-safe Core fallback. A missing
@@ -914,7 +961,7 @@ SEO, sections, menus, localization and the asset lifecycle; it never substitutes
 the Default layout for an incomplete standalone theme (activation is rejected
 instead). A child inherits only its explicitly declared parent.
 
-## 17. Active-theme page templates (CORE-THEME-2, v1.0.0-beta.7.1.25)
+## 17. Active-theme page templates (v1.0.0-beta.7.1.25)
 
 A theme may declare a finite set of **page templates** — alternative page
 compositions (CV, Contact, Portfolio, Landing, …) an editor can pick per Page.
@@ -965,7 +1012,7 @@ overrides an `id` it re-declares (same rule as views and assets).
 
 See `examples/themes/example-theme` for a complete working declaration.
 
-## 18. Theme-scoped demo presets (CORE-THEME-2, v1.0.0-beta.7.1.25)
+## 18. Theme-scoped demo presets (v1.0.0-beta.7.1.25)
 
 Demo presets create optional starter content; they are separate from page
 templates (which only choose presentation). A theme ships zero or more presets
@@ -999,7 +1046,7 @@ duplicated on upgrade.
 
 ---
 
-## Overriding plugin views (CORE-PLATFORM-SEAMS-R1)
+## Overriding plugin views
 
 A theme can override any active plugin's view by mirroring the view's path
 under `views/plugins/{plugin-slug}/`:

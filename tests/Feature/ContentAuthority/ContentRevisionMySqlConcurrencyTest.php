@@ -10,8 +10,8 @@ use Tests\TestCase;
 use Throwable;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — real cross-connection contention on
- * MySQL (T-C1, T-X7, G-P08-MYSQL). Two separate PHP processes, each with its own
+ * Real cross-connection contention on
+ * MySQL. Two separate PHP processes, each with its own
  * MySQL connection, write the same content against a DISPOSABLE database
  * (`cdq_scr1_*`, created and dropped here). SQLite cannot prove row locking.
  *

@@ -9,7 +9,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\SeoManager;
 
 /**
- * CORE-FRONTEND-1 — search page SEO policy.
+ * Search page SEO policy.
  *
  * The frontend search page is a utility page: it must advertise
  * robots=noindex,follow so query/result permutations are never indexed while

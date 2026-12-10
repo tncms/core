@@ -10,8 +10,8 @@ use TheNguyen\CMS\Support\TrustedComponents\InteractiveHtmlProfile;
 use TheNguyen\CMS\Support\TrustedComponents\InteractiveProfileViolation;
 
 /**
- * CORE-EXTENSION-TRUST S2 — the component-only interactive HTML profile
- * (brief §3.3, matrix T3/T4/T19/T20/T21, owner decision D-6: reject the whole
+ * The component-only interactive HTML profile
+ * (matrix T3/T4/T19/T20/T21: reject the whole
  * output, never repair).
  */
 final class InteractiveHtmlProfileTest extends TestCase

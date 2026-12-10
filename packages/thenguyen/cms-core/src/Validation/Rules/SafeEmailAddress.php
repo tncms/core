@@ -8,7 +8,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Core's shared e-mail safety contract (R-INP-1, CORE-40-INSTALLER-INPUT-CLOSURE-R1).
+ * Core's shared e-mail safety contract.
  *
  * Used next to — never instead of — Laravel's `email` rule on every identity / mail address input.
  * It rejects ASCII control characters (U+0000–U+001F and U+007F: NUL, CR, LF, TAB, ESC, DEL, …),

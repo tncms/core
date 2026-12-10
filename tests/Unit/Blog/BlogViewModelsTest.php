@@ -13,7 +13,7 @@ use TheNguyen\CMS\View\PublicAuthorViewModel;
 use TheNguyen\CMS\View\TaxonomyLinkViewModel;
 
 /**
- * CORE-BLOG-1 — pure contract tests for the post-detail presentation ViewModels.
+ * Pure contract tests for the post-detail presentation ViewModels.
  * No database: these assert the immutable public shape and that serialization
  * can never leak private state.
  */

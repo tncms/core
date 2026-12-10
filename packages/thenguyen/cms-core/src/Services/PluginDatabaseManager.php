@@ -47,6 +47,22 @@ class PluginDatabaseManager
      */
     public function install(Plugin $plugin): PluginInstallationResult
     {
+        // Migrations, seeders and the verification run as one maintenance operation.
+        try {
+            ExtensionInstallTransaction::enterMigrationRun();
+        } catch (\Throwable $e) {
+            return PluginInstallationResult::failure($this->friendly($e));
+        }
+
+        try {
+            return $this->installLocked($plugin);
+        } finally {
+            ExtensionInstallTransaction::leaveMigrationRun();
+        }
+    }
+
+    private function installLocked(Plugin $plugin): PluginInstallationResult
+    {
         try {
             $migrations = $this->runMigrations($plugin);
         } catch (\Throwable $e) {
@@ -87,13 +103,20 @@ class PluginDatabaseManager
             return [];
         }
 
-        if (! $this->migrator->repositoryExists()) {
-            $this->migrator->getRepository()->createRepository();
-        }
+        // Never beside an operator migrate* command (or another installation).
+        ExtensionInstallTransaction::enterMigrationRun();
 
-        // Migrator::run only runs migrations not yet in the repository, so this is
-        // safe to call repeatedly.
-        return array_values($this->migrator->run($paths));
+        try {
+            if (! $this->migrator->repositoryExists()) {
+                $this->migrator->getRepository()->createRepository();
+            }
+
+            // Migrator::run only runs migrations not yet in the repository, so this is
+            // safe to call repeatedly.
+            return array_values($this->migrator->run($paths));
+        } finally {
+            ExtensionInstallTransaction::leaveMigrationRun();
+        }
     }
 
     /**

@@ -16,9 +16,10 @@ use TheNguyen\CMS\Media\MediaUsage;
 use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Services\MediaManager;
 use TheNguyen\CMS\Services\PermissionManager;
+use TheNguyen\CMS\Support\CmsPath;
 
 /**
- * Owner-scoped frontend media library — `app('cms.media.frontend')` (CORE-40-FRONTEND-MEDIA-R1).
+ * Owner-scoped frontend media library — `app('cms.media.frontend')`.
  *
  * Stable extension API for frontend authoring (Toplist, Knowledge Library, Ecommerce, …):
  *
@@ -39,7 +40,7 @@ use TheNguyen\CMS\Services\PermissionManager;
  * selection through this API; it does not make a known public URL private.
  *
  * Detaching an image from a document stays the consumer's own operation. {@see deleteOwn()}
- * (CORE-P12-1, `media.delete_own`) removes the actor's own asset itself, and is refused while the
+ * (`media.delete_own`) removes the actor's own asset itself, and is refused while the
  * asset is still referenced ({@see MediaUsage}).
  */
 final class FrontendMediaLibrary
@@ -50,7 +51,7 @@ final class FrontendMediaLibrary
 
     public const PERMISSION_VIEW_ANY = 'media.view';
 
-    /** CORE-P12-1: delete one's own media (frontend). Never implies admin.access. */
+    /** Delete one's own media (frontend). Never implies admin.access. */
     public const PERMISSION_DELETE_OWN = 'media.delete_own';
 
     /** Frontend uploads are images only; each extension must match the sniffed content type. */
@@ -93,7 +94,7 @@ final class FrontendMediaLibrary
     }
 
     /**
-     * Delete one of the actor's own media items (any type, CORE-P12-1). The owner row is locked
+     * Delete one of the actor's own media items (any type). The owner row is locked
      * for the decision, the asset must not be referenced, then {@see MediaManager::delete()}
      * soft-deletes the row and removes the file after COMMIT. The freed bytes leave the quota.
      *
@@ -435,7 +436,7 @@ final class FrontendMediaLibrary
     private function discardFile(?Media $media): void
     {
         if ($media instanceof Media && is_string($media->path) && $media->path !== '') {
-            File::delete(public_path($media->path));
+            File::delete(CmsPath::uploadsFile($media->path));
         }
     }
 

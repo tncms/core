@@ -11,7 +11,7 @@ use TheNguyen\CMS\Upgrade\UpgradeManager;
 use TheNguyen\CMS\Upgrade\UpgradeState;
 
 /**
- * Manual Core upgrade wizard (CORE-UPGRADE-1, §8).
+ * Manual Core upgrade wizard.
  *
  * A small authenticated Super-Admin wizard at /upgrade:
  *   Package → System Check → Backup → Ready → Upgrade → Finish.

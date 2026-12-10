@@ -10,7 +10,7 @@ use TheNguyen\CMS\View\TaxonomyLinkViewModel;
 
 /**
  * Projects a post's attached taxonomy terms into safe TaxonomyLinkViewModel
- * lists (CORE-BLOG-1). Strictly per-locale: only terms with a resolvable name
+ * lists. Strictly per-locale: only terms with a resolvable name
  * and canonical URL in the requested locale are included — no cross-locale
  * fallback, no raw term model, no "Term #id" placeholder. Reads already-loaded
  * relations when present so the post-detail render stays query-bounded.

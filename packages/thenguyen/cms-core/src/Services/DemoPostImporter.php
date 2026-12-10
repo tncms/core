@@ -167,7 +167,7 @@ class DemoPostImporter
                     $first = false;
                 }
             } catch (\Throwable $e) {
-                $warnings[] = "post '{$key}' could not be imported: ".$e->getMessage();
+                $warnings[] = DemoImporter::failureWarning("post '{$key}' could not be imported", $e);
 
                 continue;
             }

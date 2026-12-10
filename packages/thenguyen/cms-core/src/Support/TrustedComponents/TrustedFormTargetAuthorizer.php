@@ -19,7 +19,7 @@ use Throwable;
 
 /**
  * Decides whether one component form may submit to its action
- * (CORE-EXTENSION-TRUST S2-R1, ADR S2-R1 §3.3). Returns null when authorized,
+ * — returns null when authorized,
  * otherwise a fixed reason code. Any internal error fails closed.
  *
  * The URL is never the authority by itself:

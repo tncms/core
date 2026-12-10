@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Update;
 use RuntimeException;
 
 /**
- * Remote-update domain failure (CORE-UPGRADE-2).
+ * Remote-update domain failure.
  *
  * Carries a stable machine `reason` alongside the human message so callers and
  * tests can branch on the failure class without string-matching the message.

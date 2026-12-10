@@ -379,7 +379,7 @@ if (! function_exists('theme_option')) {
 if (! function_exists('theme_page_url')) {
     /**
      * Public, locale-aware URL for the CMS Page referenced by a Theme Options
-     * `page` field (CORE-THEME-PAGE-REFERENCE-1).
+     * `page` field.
      *
      * Resolves the stored canonical page id to the page's CURRENT published
      * public URL in $locale (defaults to the current request locale). Returns
@@ -570,7 +570,7 @@ if (! function_exists('theme_view')) {
 if (! function_exists('cms_system_view')) {
     /**
      * Resolve the view name for a Core frontend system page through the shared
-     * theme-first resolver (CORE-FRONTEND-SYSTEM-VIEW-RESOLVER-1): the active
+     * theme-first resolver: the active
      * theme's "theme::" override when it ships one, otherwise the frozen Core
      * fallback. The $page argument is a fixed Core-owned key (login, register,
      * forgot-password, reset-password, account, search) — never a caller- or
@@ -590,7 +590,7 @@ if (! function_exists('cms_system_view')) {
 if (! function_exists('cms_localized_route')) {
     /**
      * URL of a Core auth/account route for a locale (default: the current public
-     * locale), through the ONE Core URL contract (CORE-40-ACCOUNT-SHELL-LOCALE-R1):
+     * locale), through the ONE Core URL contract:
      * the `{locale}`-prefixed `.localized` twin when Core's routing policy prefixes
      * that locale, otherwise the canonical unprefixed route. Never hardcode `/en/`.
      *
@@ -723,8 +723,8 @@ if (! function_exists('content_url')) {
     {
         $locale ??= app('cms.language')->currentCode();
 
-        // Compatibility facade over the ONE canonical resource→public-URL service
-        // (CORE-L10N.1B P3.2). No slug/route/prefix policy lives here anymore; the
+        // Compatibility facade over the ONE canonical resource→public-URL service.
+        // No slug/route/prefix policy lives here anymore; the
         // legacy '#' sentinel is preserved for existing callers/themes.
         return app('cms.localization.content_url')->forResource($content, $locale) ?? '#';
     }
@@ -743,8 +743,8 @@ if (! function_exists('term_url')) {
     {
         $locale ??= app('cms.language')->currentCode();
 
-        // Compatibility facade over the ONE canonical resource→public-URL service
-        // (CORE-L10N.1B P3.2). The taxonomy type is derived inside the service via
+        // Compatibility facade over the ONE canonical resource→public-URL service.
+        // The taxonomy type is derived inside the service via
         // the term's registered resolver; legacy '#' sentinel preserved.
         return app('cms.localization.content_url')->forResource($term, $locale) ?? '#';
     }
@@ -756,12 +756,15 @@ if (! function_exists('language_switcher')) {
      *
      * For the current content/term page it links to the matching localized URL
      * when a translation exists; otherwise it links to that language's home.
+     * `available` is the switch target's own availability: false when the URL is
+     * that fallback (or a same-route switch with no translatable resource), so a
+     * theme can mark or skip it instead of presenting it as the translation.
      *
-     * @return array<int, array{code: string, label: string, url: string, active: bool, direction: string, flag: ?string}>
+     * @return array<int, array{code: string, label: string, url: string, active: bool, direction: string, flag: ?string, available: bool}>
      */
     function language_switcher(): array
     {
-        // CORE-L10N.1B: a thin facade over the Localization Platform. All resource knowledge
+        // A thin facade over the Localization Platform. All resource knowledge
         // and URL construction live in the resolver registry + active strategy behind
         // LocaleSwitchTargetService; this function only projects the normalized targets into the
         // legacy switcher entry shape and applies the presentation filter.
@@ -791,6 +794,7 @@ if (! function_exists('language_switcher')) {
                     'active' => $target->active,
                     'direction' => $target->direction,
                     'flag' => $target->flag,
+                    'available' => $target->available,
                 ];
             },
             app('cms.localization.switch_targets')->targets($context),
@@ -1025,7 +1029,7 @@ if (! function_exists('tn_hook_context')) {
 if (! function_exists('on_user_deleting')) {
     /**
      * Register a vetoable pre-delete handler for user accounts
-     * (CORE-USER-LIFECYCLE-1, v1.0.0-beta.7.1.31). Ergonomic wrapper over
+     * (v1.0.0-beta.7.1.31). Ergonomic wrapper over
      * app('cms.user.deletion')->registerPreDelete(). The callback receives a
      * {@see \TheNguyen\CMS\Support\UserLifecycle\UserDeletionContext} and either
      * returns a {@see \TheNguyen\CMS\Support\UserLifecycle\UserDeletionVeto} (or
@@ -1352,8 +1356,8 @@ if (! function_exists('tn_enqueue_script')) {
 if (! function_exists('cms_enqueue_trusted_script')) {
     /**
      * Activate an approved trusted external script declared in the calling
-     * plugin's plugin.json, for the current request only (CORE-EXTENSION-TRUST
-     * S1). Pass `$this` (or any object of the owning plugin). Returns false when
+     * plugin's plugin.json, for the current request only.
+     * Pass `$this` (or any object of the owning plugin). Returns false when
      * the caller is not the owner or the declaration is unknown, invalid or not
      * approved. Never throws.
      */
@@ -1366,7 +1370,7 @@ if (! function_exists('cms_enqueue_trusted_script')) {
 if (! function_exists('cms_trusted_component')) {
     /**
      * Render a registered trusted interactive component (`{owner}/{key}`) for
-     * the current request (CORE-EXTENSION-TRUST S2). Returns an opaque slot
+     * the current request. Returns an opaque slot
      * placeholder that survives cms_html() and is resolved by the
      * `cms.trusted_slots` middleware, or an empty unavailable wrapper when the
      * route has no resolver or any check fails. $props are untrusted; $mode may
@@ -1454,7 +1458,7 @@ if (! function_exists('is_frontend_authenticated')) {
 
 if (! function_exists('cms_plugin_view')) {
     /**
-     * Render a plugin view theme-first (CORE-LOTTERY-P05-SEAMS-1): the active
+     * Render a plugin view theme-first: the active
      * theme's `views/plugins/{plugin}/…` override, else the plugin's own view.
      * Throws PluginViewException for invalid input, an inactive plugin, or a
      * view that exists in neither place.
@@ -1477,7 +1481,7 @@ if (! function_exists('cms_plugin_view_override_path')) {
 
 if (! function_exists('cms_search_url')) {
     /**
-     * The canonical public search URL for a locale (CORE-PLATFORM-SEAMS-R2): the
+     * The canonical public search URL for a locale: the
      * default locale's "/search", or the locale's dictionary-generated search route.
      */
     function cms_search_url(?string $locale = null): string

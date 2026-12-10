@@ -13,7 +13,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-R1 Gate G: a neutral fixture with the shape of the Knowledge
+ * A neutral fixture with the shape of the Knowledge
  * Library (authors, works, books, characters; `status = published`; soft
  * deletes; one slug per record shared by every locale; characters keyed per
  * work) expressed through {@see \TheNguyen\CMS\Sitemap\KeysetSitemapProvider}.

@@ -7,11 +7,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Account Profile Field Engine — P1-A (CORE-ACCOUNT-PROFILE-1).
+ * Account Profile Field Engine.
  *
- * Per-user typed values. See ADR §5.3.
+ * Per-user typed values.
  *
- * CLARIFICATION-002 (locale): `locale` is NOT NULL with default '' — the empty
+ * Locale: `locale` is NOT NULL with default '' — the empty
  * string is the locale-neutral sentinel. A nullable locale would let SQL's
  * distinct-NULL semantics admit duplicate (user, field, neutral) rows on both
  * MySQL and SQLite; the sentinel makes UNIQUE(user_id, field_id, locale)

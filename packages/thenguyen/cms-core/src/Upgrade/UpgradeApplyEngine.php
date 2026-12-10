@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Core apply engine — replace-not-merge + stale Core removal (CORE-UPGRADE-1,
- * §24–§36), executed as a journaled per-FILE transaction (CORE-UPGRADE-WIN-R1).
+ * Core apply engine — replace-not-merge + stale Core removal,
+ * executed as a journaled per-FILE transaction.
  *
  * The ONE apply authority for callers that promote a verified staging tree in
  * a single step. It consumes the ownership model + the verified staging tree +

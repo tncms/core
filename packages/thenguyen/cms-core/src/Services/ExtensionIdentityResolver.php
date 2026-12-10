@@ -9,7 +9,7 @@ use TheNguyen\CMS\Support\Plugin;
 use Throwable;
 
 /**
- * Server-derived extension identity (CORE-EXTENSION-TRUST S1, ADR D-10).
+ * Server-derived extension identity.
  *
  * Answers "which ACTIVE plugin owns this code?" from the filesystem, never from a
  * value the caller declares. A class is owned by plugin `slug` only when:

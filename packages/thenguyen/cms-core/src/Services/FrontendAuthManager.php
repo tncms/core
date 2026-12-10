@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use TheNguyen\CMS\Models\Role;
+use TheNguyen\CMS\Security\Registration\RegistrationRoleService;
+use TheNguyen\CMS\Security\SecurityInvariantViolation;
+use TheNguyen\CMS\Security\SerializedTransaction;
 use TheNguyen\CMS\Support\Hooks\HookContext;
 
 /**
@@ -80,14 +83,46 @@ class FrontendAuthManager
 
         do_action('cms.auth.registering', $data, HookContext::make(['request' => $request]));
 
-        $user = new User;
-        $user->name = (string) $data['name'];
-        $user->email = (string) $data['email'];
-        $user->password = Hash::make((string) $data['password']);
-        $user->frontend_session_version = 1;
-        $user->save();
+        $passwordHash = Hash::make((string) $data['password']);
 
-        $this->assignDefaultRole($user);
+        // The account and its role are written
+        // in the privileged-identity serialized transaction. The registration role
+        // is re-validated inside it, so a concurrent role, flag or metadata change
+        // is entirely before or after this registration. No eligible role: the
+        // registration is refused and nothing is written.
+        try {
+            $user = SerializedTransaction::run(SerializedTransaction::PRIVILEGED_IDENTITY, function () use ($data, $passwordHash): User {
+                $roleId = app(RegistrationRoleService::class)->resolveForRegistration();
+
+                $user = new User;
+                $user->name = (string) $data['name'];
+                $user->email = (string) $data['email'];
+                $user->password = $passwordHash;
+                $user->frontend_session_version = 1;
+
+                try {
+                    $user->save();
+                } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                    // The database unique index on the canonical e-mail is the final
+                    // arbiter when two registrations race.
+                    throw \Illuminate\Validation\ValidationException::withMessages(['email' => __('This e-mail address is already in use.')]);
+                }
+
+                $user->roles()->syncWithoutDetaching([$roleId]);
+
+                return $user;
+            });
+        } catch (SecurityInvariantViolation $e) {
+            $denial = $e->takePendingDenial();
+
+            if ($denial !== null) {
+                app('cms.security_audit')->recordDenial($denial['action'], $denial['actor'], 'role', $denial['target_id'], $denial['reason']);
+            }
+
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => __('Registration is currently unavailable. Please try again later.')]);
+        } catch (\TheNguyen\CMS\Security\SerializationUnavailableException) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => __('Registration is currently unavailable. Please try again later.')]);
+        }
 
         if ($this->emailVerificationRequired()) {
             $user->sendEmailVerificationNotification();
@@ -98,39 +133,37 @@ class FrontendAuthManager
         return $user;
     }
 
-    /** Resolve the configured default frontend role id (filterable). */
-    public function defaultRoleId(): int
+    /**
+     * The eligible role a registration would receive
+     * now (configured role, else an eligible `subscriber`), or null when public
+     * registration is unavailable. Informational; {@see register()} decides inside
+     * its transaction.
+     */
+    public function defaultRoleId(): ?int
     {
-        $configured = apply_filters('cms.auth.default_role_id', $this->config('default_role_id'));
-
-        if ($configured !== null && Role::whereKey($configured)->exists()) {
-            return (int) $configured;
-        }
-
-        return $this->safeFrontendRole()->getKey();
-    }
-
-    /** Assign the resolved default role without ever granting admin access. */
-    public function assignDefaultRole(User $user): void
-    {
-        $user->roles()->syncWithoutDetaching([$this->defaultRoleId()]);
+        return app(RegistrationRoleService::class)->effectiveRoleId();
     }
 
     /**
-     * The safe fallback frontend role: the configured slug (default
-     * "subscriber"), created on demand with NO permissions if missing.
+     * Assign the eligible registration role (re-validated in the serialized
+     * transaction). Refused when no eligible role exists; never grants admin access.
      */
-    public function safeFrontendRole(): Role
+    public function assignDefaultRole(User $user): void
     {
-        $slug = (string) ($this->config('default_role_slug') ?: 'subscriber');
+        SerializedTransaction::run(SerializedTransaction::PRIVILEGED_IDENTITY, function () use ($user): void {
+            $user->roles()->syncWithoutDetaching([app(RegistrationRoleService::class)->resolveForRegistration()]);
+        });
+    }
 
-        /** @var Role $role */
-        $role = Role::firstOrCreate(
-            ['slug' => $slug],
-            ['name' => ucfirst($slug), 'description' => 'Default frontend role (no admin access).'],
-        );
+    /**
+     * The `subscriber` fallback role when it exists and is registration-eligible.
+     * Never created on demand (no silent role creation).
+     */
+    public function safeFrontendRole(): ?Role
+    {
+        $role = Role::query()->where('slug', RegistrationRoleService::FALLBACK_SLUG)->first();
 
-        return $role;
+        return $role !== null && app(RegistrationRoleService::class)->isEligible((int) $role->getKey()) ? $role : null;
     }
 
     // ---------------------------------------------------------------------
@@ -148,7 +181,9 @@ class FrontendAuthManager
         do_action('cms.auth.login.attempt', ['email' => $credentials['email'] ?? null], HookContext::make(['request' => $request]));
 
         /** @var User|null $user */
-        $user = User::where('email', $credentials['email'] ?? null)->first();
+        $query = User::query();
+        \TheNguyen\CMS\Security\Identity\IdentityLookup::whereEmail($query, (string) ($credentials['email'] ?? ''));
+        $user = $query->first();
 
         if ($user === null || ! Hash::check((string) ($credentials['password'] ?? ''), (string) $user->password)) {
             do_action('cms.auth.login.failed', ['email' => $credentials['email'] ?? null], HookContext::make(['request' => $request]));
@@ -177,8 +212,7 @@ class FrontendAuthManager
 
         // Invalidate other/stolen sessions before issuing the new one.
         if ($deviceChanged || $this->config('single_session_per_user')) {
-            $this->bumpSessionVersion($user);
-            $this->rotateRememberToken($user);
+            $this->revokeOtherSessions($user);
         }
 
         $user->forceFill([
@@ -229,12 +263,26 @@ class FrontendAuthManager
     {
         $user->password = Hash::make($newPassword);
 
-        if ($this->config('force_logout_on_password_change')) {
-            $this->bumpSessionVersion($user);
-            $this->rotateRememberToken($user);
-        }
+        // The change and its audit row commit together. No
+        // secret is recorded: only the account and whether its owner or a reset token acted.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user): void {
+            if ($this->config('force_logout_on_password_change')) {
+                $this->revokeOtherSessions($user);
+            }
 
-        $user->save();
+            $user->save();
+
+            $actor = $this->guard()->user();
+            app('cms.security_audit')->recordMutation(
+                'identity.password.change',
+                \TheNguyen\CMS\Security\SecurityActor::from($actor),
+                'user',
+                (int) $user->getKey(),
+                null,
+                null,
+                $actor !== null && $actor->getKey() === $user->getKey() ? 'self_service' : 'password_reset',
+            );
+        });
 
         // Keep the CURRENT session valid by re-seeding it with the new version.
         if ($request !== null && $this->guard()->check() && $this->guard()->id() === $user->getKey()) {
@@ -254,8 +302,7 @@ class FrontendAuthManager
      */
     public function rotateSessionsExceptCurrent(User $user, ?Request $request = null): void
     {
-        $this->bumpSessionVersion($user);
-        $this->rotateRememberToken($user); // persists the user, incl. the bumped version
+        $this->revokeOtherSessions($user);
 
         if ($request !== null && $this->guard()->check() && $this->guard()->id() === $user->getKey()) {
             $this->seedSession(
@@ -275,6 +322,24 @@ class FrontendAuthManager
     public function userAgentHash(Request $request): string
     {
         return hash('sha256', (string) $request->userAgent());
+    }
+
+    /**
+     * End every other login of $user on every
+     * guard and panel. The frontend session version alone is enforced only on frontend
+     * routes, so the security revision is raised in the same UPDATE (the model saved hook
+     * re-stamps the acting session after commit) and the remember token is cycled.
+     */
+    private function revokeOtherSessions(User $user): void
+    {
+        $this->bumpSessionVersion($user);
+
+        if (\TheNguyen\CMS\Security\SecurityRevision::columnPresent()) {
+            $column = \TheNguyen\CMS\Security\SecurityRevision::COLUMN;
+            $user->setAttribute($column, \Illuminate\Support\Facades\DB::raw($column.' + 1'));
+        }
+
+        $this->rotateRememberToken($user); // persists the user, incl. both bumped versions
     }
 
     /** Increment the per-user session version (invalidates other sessions). */
@@ -418,7 +483,7 @@ class FrontendAuthManager
         $defaultRoleConfigured = false;
 
         try {
-            $defaultRoleConfigured = Role::query()->exists();
+            $defaultRoleConfigured = $this->defaultRoleId() !== null;
         } catch (\Throwable) {
             $defaultRoleConfigured = false;
         }

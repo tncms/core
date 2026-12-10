@@ -10,9 +10,9 @@ use Illuminate\Support\Str;
 use TheNguyen\CMS\Services\TrustedComponentRegistry;
 
 /**
- * Disposable fixture plugins for CORE-EXTENSION-TRUST S2 tests.
+ * Disposable fixture plugins for trusted component tests.
  *
- * Like the S1 fixtures, every plugin is a real directory under a per-process
+ * Like the other extension trust fixtures, every plugin is a real directory under a per-process
  * temp plugins root OUTSIDE the repository, with real class files, so owner and
  * call-site identity come from genuine realpaths (no identity test seam):
  *
@@ -323,7 +323,7 @@ PHP);
     protected function activateComponentPlugins(string ...$slugs): void
     {
         foreach ($slugs as $slug) {
-            $this->assertTrue(app('cms.extension')->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue(app('cms.extension')->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         app('cms.extension')->flushRegistry();

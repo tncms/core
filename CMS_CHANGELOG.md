@@ -16,6 +16,153 @@ this project adheres to [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.0-beta.7.1.42.1] — security release — 2026-12-09
+
+Fixes several access-control vulnerabilities, and includes fixes for content slugs, language archives
+and the language switcher, the XML sitemap and archives, and admin media thumbnails.
+
+### Upgrade notes
+
+- **Back up the whole site directory and the database before upgrading**, and keep both until the
+  upgrade has completed. If the upgrade is interrupted while migrations run, `/upgrade` is not
+  available to anyone; recovery then needs the upgrade bridge from a shell (`--recover=<upgrade id>`)
+  or a restore of the host backup (files first, then replace the database). After a recovery the site
+  runs the previous, still vulnerable version: upgrade again. See `UPGRADE.md` in the upgrade package.
+- **Stop queue workers, the scheduler and cron jobs** and wait for running admin tasks before starting
+  the upgrade. Run no other maintenance and no plugin or theme install, update or removal meanwhile.
+- **Sites on 1.0.0-beta.7.1.42 and 1.0.0-beta.7.1.41 upgrade directly.** Upgrading from older
+  releases was not tested for this release.
+- **MariaDB sites on 1.0.0-beta.7.1.41:** install and activate the "TN CMS Upgrade Compatibility"
+  plugin **1.0.2** under Admin > Plugins before upgrading; without it the 1.0.0-beta.7.1.41 backup step
+  refuses MariaDB and nothing changes. Sites on 1.0.0-beta.7.1.42, and MySQL sites, do not need it.
+- **The upgrade from 1.0.0-beta.7.1.42 or .41 switches maintenance mode off when it finishes**, even if
+  you switched it on before: that step runs in the upgrade engine already installed on the site. If
+  the site must stay closed, switch maintenance mode on again under Admin > Settings > Maintenance right
+  after the upgrade. From this release on, the upgrade keeps the maintenance state it found; an upgrade
+  started by 1.0.0-beta.7.1.42 or .41 and recovered with this release's bridge leaves maintenance on,
+  with a note, until you switch it off.
+- **Operator approval of the Super Admins.** The upgrade asks you to confirm the accounts that keep
+  Super Admin access: review the listed accounts, write the displayed `TNSEC1-…` fingerprint on one line
+  to `storage/app/security/identity-approval`, and run the upgrade again. Accounts that are not
+  confirmed lose Super Admin access. `CMS_SUPER_ADMIN_EMAILS` no longer grants any access.
+- **SQLite installations are refused by the upgrade** and stay on their current version.
+- **Nine migrations run** (security events and locks, a security revision on users, the identity
+  cutover, role and permission delegation and registration flags, and an extension-state lock). Review
+  custom roles afterwards.
+- Shared hosting is supported only where the steps above are possible on the host. Plugins and themes
+  from other authors were not part of this release's testing.
+
+### Security
+
+- Fixes several access-control vulnerabilities in role assignment and delegation, privileged-account
+  identity, default registration roles, demo import, session invalidation after privilege changes, and
+  the plugin and theme lifecycle. Details are in the security advisory for this release.
+
+### Changed
+
+- **Installing, updating, activating, deactivating and removing plugins and themes** now requires a
+  Super Admin who confirmed their password recently, or a trusted `php artisan` command. Every such
+  operation is serialized per extension and recorded in the security audit log.
+- **Extension API:** the plugin and theme lifecycle methods take an explicit acting user; a call without
+  one is refused. `ExtensionInstaller::installPluginFromZip()` / `installThemeFromZip()` take the actor
+  as the third argument. `ExtensionManager::deactivatePlugin()` now runs the full deactivation lifecycle
+  (hooks, lock, audit) like `activatePlugin()`. Protected settings (`extensions.*`, `scripts.*`,
+  `theme.active`, `auth.*`, `mail.*`, `security.*`) can no longer be written through the generic settings
+  API. Extension permissions without delegation and registration declarations cannot be delegated or
+  offered at registration until declared.
+
+### Fixed
+
+- **A slug held by deleted content no longer causes a server error.** Creating or renaming a page or
+  post with a slug still held by trashed content gets the next free suffix (`-2`, `-3`, ...) instead of
+  failing. Existing slugs and URLs are not changed.
+- **Term archives paginate only posts available in the request locale.** Category, tag and
+  other taxonomy term archives counted and paged posts that had no translation in the current
+  locale, so themes dropped them after pagination: empty first pages in one language, empty last
+  pages in another, and a wrong `lastPage()`. The archive query now requires a translation in the
+  locale with a non-empty slug, before pagination (the same rule as search, sections and widgets).
+  Publication, discoverability and extension-ownership policy, order, page size, out-of-range
+  behaviour and SEO are unchanged; one `EXISTS` on the unique `(content_id, locale)` index.
+- **XML sitemap:** category hubs whose posts sit on subcategories are listed, and a listed category
+  archive shows those posts.
+- **Admin media thumbnails** use the stored public URL and show a placeholder for unsupported URLs.
+
+### Added
+
+- **`available` in `language_switcher()` entries.** Each entry now carries the switch
+  target's own availability from Core's switch-target service. `false` means the `url` is the
+  legacy fallback (localized homepage or same route), not a translation. Additive key; the other
+  keys and the fallback URLs are unchanged. See `THEME_DEVELOPMENT.md` §8.
+
+---
+
+## [1.0.0-beta.7.1.42] — performance and security hardening, plugin lifecycle contracts, MariaDB-safe upgrades — 2026-11-25
+
+Performance and security hardening, plugin lifecycle contracts, a MariaDB-safe upgrade engine and
+package-trust infrastructure. Includes the plugin `requires` enforcement and uninstall lifecycle and the MariaDB upgrade-backup fix,
+transplanted from the private release line.
+
+### Upgrade notes
+
+- **`requires` in `plugin.json` is now enforced.** Plugins without `requires`, and plugins that only declare the documented `"tncms": "^1.0"` or a `">=1.0.0-beta.7.1.x"` floor met by this Core, behave as before. An **already active** plugin whose **plugin** dependencies are not met (a required plugin no longer installed, active or of a matching version), or that is in a dependency cycle, is **no longer booted**; it stays configured active, is reported unloadable, and a warning names the reason in the log. An already active plugin whose other requirements are unmet (`tncms`, `php`, `themes`, an unknown key or a constraint outside the grammar) keeps booting with a logged warning but cannot be re-activated until they are met. Check `extension()->dependencySkippedPlugins()`, `extension()->bootPlan()->warnings` or the log after upgrading.
+- **MariaDB sites upgrading from 1.0.0-beta.7.1.41: install the `tncms-upgrade-compat` package first.** The upgrade wizard of 1.0.0-beta.7.1.41 (and of .36–.40, whose backup engine is identical) cannot create its mandatory pre-upgrade backup on MariaDB (`Unknown column 'EXPRESSION'`) and stops safely before changing anything. Install and activate the separate official compatibility ZIP through **Plugins**, then run the normal `/upgrade` wizard; deactivate and delete the package afterwards. Only 1.0.0-beta.7.1.41 is certified for this path; the CLI upgrade bridge remains the fallback. MySQL sites upgrade normally. See UPGRADE.md.
+- **Public uploads guard after the upgrade.** The first request served by this release installs `public/uploads/.htaccess` when it is missing (a customised file is kept), so no media upload or shell command is needed. Nginx still needs the documented server rule.
+- **Package trust stays in `legacy` mode.** `CMS_PACKAGE_TRUST_MODE` (default `legacy`) keeps the previous manual-install behaviour. Production package-trust enforcement is not active in this release: no production trust root is shipped, and `enforced` fails closed for every install.
+- No migrations, schema changes, routes, permissions or dependency changes. New stored setting: `media.uploads_guard_core_version` (written once per Core version). New config: `cms.package_trust` (`CMS_PACKAGE_TRUST_MODE`, `CMS_PACKAGE_TRUST_TEST_BOOTSTRAP`).
+
+### Added
+
+- **MariaDB upgrade compatibility package (`tncms-upgrade-compat` 1.0.0).** A separate release asset, built from `upgrade-compat/` (`php upgrade-compat/build.php --out=<dir>`, deterministic, with a `.sha256` sidecar). On Core 1.0.0-beta.7.1.41 and earlier only, it supplies this release's `DatabaseBackup` to the installed upgrade engine, and only when the installed file has the known-defective bytes and the bundled file matches its pinned SHA-256; otherwise it does nothing. It runs no migration, task, network call or Core file change and adds no permission. It is not part of the Core packages and is never activated automatically.
+- **Sensitive-response cache headers.** Frontend login, registration, password reset, account and admin responses send `Cache-Control: no-store` plus CDN `no-store` headers, so a CDN or browser cache never keeps them.
+- **Package trust verifier and manual-install gate (infrastructure only).** `TheNguyen\CMS\PackageTrust` verifies signed extension packages; the manual ZIP installers consult it through `cms.package_trust.mode`. Default `legacy` keeps the previous behaviour. Production enforcement is deferred until the production trust root exists.
+
+- **Public `uploads` filesystem disk.** Core registers
+  `filesystems.disks.uploads` (local, root `CmsPath::uploads()` = `public/uploads`
+  by default, URL `<APP_URL>/uploads`, public visibility) unless the host defines
+  one. Plugins can publish public files with `Storage::disk('uploads')` under their
+  slug without `storage:link`. The `public` disk, media paths and URLs are unchanged.
+- **Public uploads execution guard.**
+  `public/uploads/.htaccess` is now tracked and shipped, and Core installs it when
+  missing (installer, upgrade finalisation, uploads directory creation, media writes,
+  new `php artisan cms:uploads:guard [--force]`); a customised copy is kept. Apache
+  2.4 / LiteSpeed: 403 for script-like and dot files, handler removal, `nosniff`.
+  Nginx: new documented `location ^~ /uploads/` rule (CMS_GUIDE, VPS section 6b).
+- **Plugin dependency enforcement.** `requires.tncms`, `requires.php`, `requires.plugins {slug: constraint}` and `requires.themes {slug: constraint}` are evaluated by one service, `cms.plugin_dependencies` (`PluginDependencyResolver`), with the ecosystem constraint grammar (`^`, `~`, `*`, `X.*`, `>= <= > < = !=`, `||`) and Semantic Versioning precedence (`TheNguyen\CMS\Support\Version\VersionConstraint`). Activation refuses unmet requirements and dependency cycles before any hook, migration or state change; deactivation refuses while an active, booted plugin requires the target; dependencies boot before dependants (unrelated plugins keep their order); ZIP installs report unmet requirements as warnings. Malformed declarations fail closed.
+- **Plugin uninstall lifecycle.** `PluginLifecycleManager::uninstall($slug, $purgeData)`, `php artisan plugin:uninstall {slug} [--purge-data]`, and the admin **Delete** action (with an optional *Also delete the plugin data*) share one flow: dependency protection, `cms.plugin.before_uninstall`, the plugin's own uninstaller (manifest `"uninstall"`, contract `TheNguyen\CMS\Contracts\PluginUninstaller`), removal of the files and published assets, `cms.plugin.after_uninstall`. Data is kept unless purging is requested; Core never deletes plugin-owned data itself. A failing uninstaller aborts a purge (files kept for a retry) and is a warning otherwise. Plugins with an invalid manifest, unloadable code or unmet requirements remain removable without purging.
+
+### Changed
+
+- **Settings request memo.** `SettingsManager` keeps settings it has loaded in memory for the rest of the request; writes invalidate the memo. Pages no longer repeat identical settings queries.
+- **Frontend taxonomy URLs.** Building term URLs no longer queries the taxonomy once per term.
+- **Core `web` middleware is registered through the HTTP Kernel.** A plugin that adds middleware with Laravel's Kernel group API (`appendMiddlewareToGroup` / `prependMiddlewareToGroup`) no longer removes Core's no-store and trusted-script cache headers. Plugins should use the Kernel API, not the Router API, for the `web` group (PLUGIN_DEVELOPMENT.md §5).
+- The public uploads guard is also ensured on the first boot of each Core version (setting `media.uploads_guard_core_version`), which covers upgrades applied by an older upgrade engine.
+
+- Core media file operations (`MediaManager`, frontend media library cleanup,
+  `cms:media:purge-deleted-files`) use `CmsPath::uploads()` like the `uploads` disk.
+  Default paths, stored `uploads/...` paths and `/uploads/...` URLs are unchanged.
+- `extension_installer()->deletePlugin()` now runs the uninstall lifecycle (keeping data) and refuses while an active plugin requires the target.
+- `plugin:deactivate` exits with an error and names the active dependants when deactivation is refused.
+- `cms.plugin.before_uninstall` / `cms.plugin.after_uninstall` now fire and are catalogued in `hook_definitions()`, with the arguments `plugin` and `purge_data`. The upgrade hooks are still not fired.
+
+### Fixed
+
+- **Upgrade backups on MariaDB.** The database snapshot used by the upgrade backup, the pre-apply snapshot and rollback verification no longer selects `information_schema.STATISTICS.EXPRESSION`, which MariaDB lacks; index signatures use `NULL` there. MySQL behaviour is byte-identical.
+
+- Earlier changelog entries and architecture docs said `public/uploads/.htaccess`
+  and `web.config` were shipped; they were not in the repository or the packages.
+  The `.htaccess` guard now is; no `web.config` is shipped.
+
+- **Plugin activation contract.** `ExtensionManager::activatePlugin()`
+  (`extension()->activatePlugin()`, the `Extension` facade) now delegates to
+  `PluginLifecycleManager::activate()`, the single activation lifecycle used by the
+  admin Installed Plugins action and `plugin:activate`: migrations, seeders and
+  verification run before the plugin is marked active, and a failure leaves it
+  inactive (returns `false`). Before, it only added the slug to the registry, so a
+  plugin could be active without its tables. The registry write is now the
+  internal `markPluginActive()` primitive used only by the lifecycle.
+
+---
+
 ## [1.0.0-beta.7.1.41] — taxonomy content constraint for extensions, trusted-proxy switch and maintenance fixes — 2026-11-14
 
 ### Upgrade notes

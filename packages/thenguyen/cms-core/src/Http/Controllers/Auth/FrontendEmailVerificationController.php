@@ -67,7 +67,7 @@ class FrontendEmailVerificationController
             $user->sendEmailVerificationNotification();
         }
 
-        // CORE-P14-1: back to this locale's notice, never the (untrusted) Referer.
+        // Back to this locale's notice, never the (untrusted) Referer.
         return redirect()->to(cms_localized_route('cms.auth.verification.notice'))->with('status', __('Verification link sent.'));
     }
 }

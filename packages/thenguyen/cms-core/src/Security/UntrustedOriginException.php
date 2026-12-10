@@ -7,8 +7,8 @@ namespace TheNguyen\CMS\Security;
 use RuntimeException;
 
 /**
- * APP_URL is not a usable trusted origin for security-sensitive links
- * (CORE-AUTH-TRUSTED-ORIGIN-SECURITY-R1). The message names the reason only,
+ * APP_URL is not a usable trusted origin for security-sensitive links.
+ * The message names the reason only,
  * never the configured value (it could hold credentials).
  */
 final class UntrustedOriginException extends RuntimeException

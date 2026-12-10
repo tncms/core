@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use TheNguyen\CMS\Services\InstallerBootstrapKey;
 
 /**
- * Pre-install key bootstrap (CORE-INSTALLER-2, supersedes CORE-DIST-1-H2).
+ * Pre-install key bootstrap.
  *
  * A fresh shared-hosting extract has no .env and an empty APP_KEY, so cookie /
  * session encryption throws MissingAppKeyException on the very first request —

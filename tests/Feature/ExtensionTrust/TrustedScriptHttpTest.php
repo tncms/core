@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 
 /**
- * CORE-EXTENSION-TRUST S1 — end-to-end through the HTTP kernel and the default
+ * End-to-end through the HTTP kernel and the default
  * theme layout. Matrix: T6 (no CSP header), T18 / N9 (route scoping), D-5
  * (cache headers with response optimization on/off), N11, N12.
  */
@@ -92,7 +92,7 @@ final class TrustedScriptHttpTest extends TestCase
         $this->approve('ts-http', 'turnstile');
         $this->assertStringContainsString(self::TURNSTILE, (string) $this->get('/contact')->getContent());
 
-        app('cms.extension')->deactivatePlugin('ts-http');
+        app('cms.extension')->deactivatePlugin('ts-http', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertStringNotContainsString(self::TURNSTILE, (string) $this->get('/contact')->getContent());
     }
 

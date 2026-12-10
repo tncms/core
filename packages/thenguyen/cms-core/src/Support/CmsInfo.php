@@ -6,12 +6,12 @@ namespace TheNguyen\CMS\Support;
 
 final class CmsInfo
 {
-    public const VERSION = '1.0.0-beta.7.1.41';
+    public const VERSION = '1.0.0-beta.7.1.42.1';
 
     /**
      * True inside a long-running worker (Laravel Octane on Swoole/RoadRunner/
      * FrankenPHP, or FrankenPHP worker mode). Not a supported runtime
-     * (CORE-PLATFORM-SEAMS-R2); used only to warn.
+     * — used only to warn.
      */
     public static function isLongRunningWorker(): bool
     {

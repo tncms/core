@@ -7,7 +7,7 @@ namespace App\Filament\Admin\Support;
 use Filament\Notifications\Notification;
 
 /**
- * CORE-H-Z1-REMEDIATION-R1 H-N7 (WCAG 4.1.2 / 1.1.1): Filament 5.6.6 renders a notification's close
+ * WCAG 4.1.2 / 1.1.1: Filament 5.6.6 renders a notification's close
  * button as an icon-only <button> with no accessible name (Notification::toHtml()).
  *
  * Filament builds every notification through the container (Notification::make() resolves

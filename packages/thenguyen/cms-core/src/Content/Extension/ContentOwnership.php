@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TheNguyen\CMS\Content\Extension;
 
-/** A persisted ownership row (CORE-CONTENT-EXT-R1). Immutable. */
+/** A persisted ownership row. Immutable. */
 final class ContentOwnership
 {
     public function __construct(

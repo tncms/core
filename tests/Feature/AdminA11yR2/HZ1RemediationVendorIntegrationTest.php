@@ -10,19 +10,19 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-H-Z1-REMEDIATION-R1: Core-owned integrations that mitigate Filament 5.6.6 defects without
+ * Core-owned integrations that mitigate Filament 5.6.6 defects without
  * editing vendor/. What a server-rendered response can prove is guarded here: the scripts are emitted
  * only for signed-in admins, stay passive and scoped, and the vendor behaviour they rely on is pinned.
  * Focus movement, key handling, error association and rendered contrast are proven in Chrome and
- * Firefox (docs/core-h-z1-remediation-r1/08-vendor-findings.md and 09-escape-modal-select.md).
+ * Firefox.
  *
- *  - H-N2 (WCAG 2.4.3): the action opener is disabled by wire:loading while mountAction is in flight,
+ *  - WCAG 2.4.3: the action opener is disabled by wire:loading while mountAction is in flight,
  *    so the dialog's focus trap records <body> as its return target; Core returns focus to the opener.
- *  - H-N4 (WCAG 1.3.1 / 4.1.2): a server validation error is not associated with its control; Core
+ *  - WCAG 1.3.1 / 4.1.2: a server validation error is not associated with its control; Core
  *    adds aria-invalid and aria-describedby for native controls after each Livewire morph.
- *  - H-N5 (WCAG 1.4.3): danger buttons lighten to the 500 shade on hover (white text 3.81:1); Core
+ *  - WCAG 1.4.3: danger buttons lighten to the 500 shade on hover (white text 3.81:1); Core
  *    uses the 700 shade for that one hover state.
- *  - H-N9 (WCAG 2.1.2 / 2.4.3): Escape on an open select inside a dialog also closes the dialog,
+ *  - WCAG 2.1.2 / 2.4.3: Escape on an open select inside a dialog also closes the dialog,
  *    because Filament's stopPropagation guard reads a property that does not exist; Core stops that
  *    one Escape after the select has closed itself.
  */
@@ -30,7 +30,7 @@ final class HZ1RemediationVendorIntegrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Filament v5.6.6 files whose behaviour the H-N2 script depends on (sha256). */
+    /** Filament v5.6.6 files whose behaviour the action-focus script depends on (sha256). */
     private const MODAL_PINS = [
         'vendor/filament/support/resources/js/components/modal.js' => '94e7d13e7741f6927244fd000644a741219a50b9fd975d50a7b41e5bcab9da30',
         'vendor/filament/support/dist/index.js' => '282369e6856a39f5dae4ed4d383244ef7360f1fee67641338f064ae89443dbfa',
@@ -46,7 +46,7 @@ final class HZ1RemediationVendorIntegrationTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

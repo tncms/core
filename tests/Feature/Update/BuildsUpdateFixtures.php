@@ -9,9 +9,9 @@ use TheNguyen\CMS\Update\UpdateClient;
 use TheNguyen\CMS\Update\UpdateManifest;
 
 /**
- * Shared fixtures for the CORE-UPGRADE-2 remote update suite.
+ * Shared fixtures for the remote update suite.
  *
- * Builds a REAL Core-upgrade .zip via the CORE-UPGRADE-1 fixture builder (so the
+ * Builds a REAL Core-upgrade .zip via the fixture builder (so the
  * archive genuinely passes UpgradePackage verification), then wraps it in a
  * versioned tncms.update/v1 feed document plus an in-memory {@see UpdateClient}
  * whose transports serve the feed body and copy the local .zip. No network.

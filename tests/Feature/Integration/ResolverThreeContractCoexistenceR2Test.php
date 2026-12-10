@@ -66,11 +66,12 @@ final class ResolverThreeContractCoexistenceR2Test extends TestCase
     private function admin(): User
     {
         // R1: strict publication checks never fail open; configured super-admin.
-        config(['cms.super_admin_emails' => ['r2-admin@example.test']]);
-
-        return User::query()->create([
+        $admin = User::query()->create([
             'name' => 'Admin', 'email' => 'r2-admin@example.test', 'password' => bcrypt('secret-password'),
         ]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
+
+        return $admin;
     }
 
     private function makePublishedPage(): Content
@@ -229,7 +230,7 @@ final class ResolverThreeContractCoexistenceR2Test extends TestCase
                 ['key' => self::KEY, 'label' => 'Privacy Policy Page', 'type' => 'page'],
             ]],
         ]]]));
-        app('cms.theme')->activate(self::THEME);
+        app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertSame(self::THEME, app('cms.theme')->active()?->slug);
     }
 }

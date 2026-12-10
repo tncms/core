@@ -13,7 +13,7 @@ use Throwable;
 
 /**
  * The single authorisation point of every sanctioned content write
- * (`cms.content.gate`, CORE-STRUCTURED-CONTENT-AUTHORITY-R1).
+ * (`cms.content.gate`).
  *
  * ContentManager builds a {@see ContentWriteIntent} from the LOCKED row inside
  * the write transaction and calls {@see authorize()} before writing anything.
@@ -193,7 +193,7 @@ final class ContentWriteGate
     }
 
     /**
-     * Ownership changes (CORE-UNIFIED-OWNERSHIP-R1): creating owned content,
+     * Ownership changes: creating owned content,
      * adopting existing content and operator transfer. Each needs a trusted
      * actor, a content type Core governs with permissions, and never the
      * front page. Adoption additionally needs the explicitly granted
@@ -236,7 +236,7 @@ final class ContentWriteGate
 
     /**
      * Row-independent adoption checks run before the content row is locked
-     * (CORE-UNIFIED-OWNERSHIP-R1 L3): signed-in actor and explicit grant.
+     * — signed-in actor and explicit grant.
      * The full check runs again inside the locked transaction.
      */
     public function preauthorizeAdoption(ContentWriteContext $context, int $contentId): void

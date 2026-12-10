@@ -16,7 +16,7 @@ use TheNguyen\CMS\Content\Extension\ContentOwnershipMarker;
 use TheNguyen\CMS\Content\Extension\OwnerState;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate B (H-1): a search hit keeps its content
+ * A search hit keeps its content
  * identity and the public ownership marker, resolved in one batched lookup
  * per page, so a theme can treat owner-managed results without URL guessing,
  * title matching or per-result queries.
@@ -80,7 +80,7 @@ final class SearchPresentationContractTest extends TestCase
         $missing = $this->sxCorePost('Seamword Missing');
         $this->sxMarkOwned($missing, 'sx-gone', ContentFallbackPolicy::CoreRender);
 
-        app('cms.extension')->deactivatePlugin('sx-owner');
+        app('cms.extension')->deactivatePlugin('sx-owner', actor: \Tests\Support\TrustedLifecycle::actor());
         app('cms.extension')->flushRegistry();
 
         $views = $this->byTitle($this->page('Seamword'));

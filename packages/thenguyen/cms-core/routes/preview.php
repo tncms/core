@@ -22,7 +22,7 @@ use TheNguyen\CMS\Http\Middleware\ResolveTrustedSlots;
 
 $prefix = trim((string) config('cms.preview.route_prefix', 'cms/preview'), '/');
 
-// cms.trusted_slots (S2): preview renders the same content path; components run read-only.
+// cms.trusted_slots: preview renders the same content path; components run read-only.
 Route::middleware(['web', 'signed', ResolveTrustedSlots::class])
     ->get($prefix.'/{type}/{key}', PreviewController::class)
     ->where('type', '[A-Za-z0-9._-]+')

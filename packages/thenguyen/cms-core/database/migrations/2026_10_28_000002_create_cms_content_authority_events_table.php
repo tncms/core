@@ -7,8 +7,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Append-only audit trail for the structured-content ownership marker
- * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1). Every claim / detach writes one row in
+ * Append-only audit trail for the structured-content ownership marker.
+ * Every claim / detach writes one row in
  * the same transaction as the marker change. Never updated or deleted by Core.
  */
 return new class extends Migration

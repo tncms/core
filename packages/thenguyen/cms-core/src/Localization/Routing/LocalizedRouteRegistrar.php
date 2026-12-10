@@ -8,17 +8,17 @@ use Illuminate\Support\Facades\Log;
 use TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry;
 
 /**
- * The single Route Dictionary finalization point (CORE-PLATFORM-SEAMS-R1),
+ * The single Route Dictionary finalization point,
  * bound as `cms.localized_routes`.
  *
  * Code that generates routes FROM the composed Dictionary but boots before the
  * active plugins (the host search routes, any early provider) must not read
  * the Dictionary at its own boot: the first read composes it and locks the
- * source registry, so plugin sources registered afterwards are rejected
- * (Lottery P05 gap). Such code defers its registration here instead; Core
+ * source registry, so plugin sources registered afterwards are rejected.
+ * Such code defers its registration here instead; Core
  * finalizes once, after every active plugin's providers have registered their
  * sources (ExtensionManager pass 1) and before any plugin route loads, so the
- * deferred routes keep their pre-R1 position ahead of plugin routes:
+ * deferred routes keep their original position ahead of plugin routes:
  *
  *   plugin providers + sources → finalize() (dictionary locked, deferred
  *     localized routes registered) → plugin routes (pass 2) → catch-all
@@ -55,7 +55,7 @@ final class LocalizedRouteRegistrar
     }
 
     /**
-     * CORE-PLATFORM-SEAMS-R2 lifecycle: REGISTRATION (open) → VALIDATION + COMPOSITION
+     * Lifecycle: REGISTRATION (open) → VALIDATION + COMPOSITION
      * + FINALIZATION (finalize) → ROUTE CONSUMPTION. A dictionary read while
      * registration is open fails closed ({@see assertReadable()}).
      */

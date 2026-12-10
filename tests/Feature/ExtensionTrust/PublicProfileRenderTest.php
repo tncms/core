@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\UserProfileFieldGroup;
 use TheNguyen\CMS\Services\CmsOptimizationPolicy;
 
 /**
- * CORE-EXTENSION-TRUST S3 — the public profile provider on real frontend
+ * The public profile provider on real frontend
  * responses: rendered HTML, response headers and signed preview.
  *
  * The renderer here is a shortcode that stores only a subject reference and a

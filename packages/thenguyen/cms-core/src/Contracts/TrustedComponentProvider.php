@@ -8,8 +8,8 @@ use TheNguyen\CMS\Support\TrustedComponents\TrustedComponentPolicy;
 use TheNguyen\CMS\Support\TrustedComponents\TrustedRenderContext;
 
 /**
- * A server-rendered interactive component owned by an active plugin
- * (CORE-EXTENSION-TRUST S2). Typical use: a form with a CSRF field that must
+ * A server-rendered interactive component owned by an active plugin.
+ * Typical use: a form with a CSRF field that must
  * appear inside content which `cms_html()` sanitizes.
  *
  * Register it from the plugin's own code during boot:

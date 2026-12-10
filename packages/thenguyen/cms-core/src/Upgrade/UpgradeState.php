@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Durable upgrade state machine (CORE-UPGRADE-1, §4/§7).
+ * Durable upgrade state machine.
  *
  * The SINGLE authority for the legal lifecycle of a Core upgrade attempt. The
  * status itself is persisted by {@see UpgradeStateStore} in a JSON file that

@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization\Exceptions;
 use RuntimeException;
 
 /**
- * CORE-L10N.1B — thrown when a localized-resource resolver with a duplicate key is registered.
+ * Thrown when a localized-resource resolver with a duplicate key is registered.
  * Resolver collisions are fatal (fail fast at boot/test) rather than a silent override.
  */
 final class LocalizedResourceResolverException extends RuntimeException

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use TheNguyen\CMS\Localization\RouteDescriptor;
 
 /**
- * CORE-L10N.1B — a Core-owned localization strategy: it decides HOW localization is applied
+ * A Core-owned localization strategy: it decides HOW localization is applied
  * (URL prefix, session, and — in future — domain/subdomain), and produces the final localized
  * URL + switch-action metadata for a route descriptor.
  *

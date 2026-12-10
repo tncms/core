@@ -6,7 +6,7 @@ namespace TheNguyen\CMS\Support\UserLifecycle;
 
 /**
  * Immutable outcome of a supported user deletion routed through the
- * {@see \TheNguyen\CMS\Services\UserDeletionManager} (CORE-USER-LIFECYCLE-1,
+ * {@see \TheNguyen\CMS\Services\UserDeletionManager} (
  * v1.0.0-beta.7.1.31).
  *
  * Exactly one of three shapes:

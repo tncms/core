@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder;
 
 /**
- * CORE-P12-1 — the upgrade migration grants `media.delete_own` exactly where `media.upload_own`
+ * The upgrade migration grants `media.delete_own` exactly where `media.upload_own`
  * is granted, is idempotent, never grants admin.access, and down() keeps operator data.
  */
 final class MediaDeleteOwnPermissionMigrationTest extends TestCase

@@ -12,8 +12,8 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1 migration contract, isolated
- * (CORE-SEO-RELEASE-HARDENING-R1). Running the migration's DDL inside the
+ * Per-item robots migration contract, isolated.
+ * Running the migration's DDL inside the
  * RefreshDatabase transaction made MySQL commit implicitly, so this test's
  * fixtures leaked into later tests (the next test booted, and registered its
  * locale routes, from the committed rows). After this test the database is

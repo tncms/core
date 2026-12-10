@@ -8,13 +8,13 @@ use TheNguyen\CMS\Upgrade\UpgradeManager;
 use Throwable;
 
 /**
- * Verified handoff boundary (CORE-UPGRADE-2, §handoff).
+ * Verified handoff boundary.
  *
- * The ONLY bridge from the remote update layer into the CORE-UPGRADE-1 upgrade
+ * The ONLY bridge from the remote update layer into the upgrade
  * engine. It accepts nothing but a {@see VerifiedUpdatePackage} (whose existence
  * is proof of full verification) and enters it into the engine through the exact
  * seam the manual wizard uses — {@see UpgradeManager::receivePackage()} then
- * {@see UpgradeManager::verifyPackage()}. CORE-UPGRADE-2 stops here: it never
+ * {@see UpgradeManager::verifyPackage()}. The remote update layer stops here: it never
  * runs preflight, backup, apply or any mutation. The engine remains the single
  * authority that applies an upgrade.
  */

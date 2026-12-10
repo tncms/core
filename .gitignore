@@ -60,8 +60,9 @@ public/themes/
 # Generated Page Builder bundles (reproducible via `npm run build`)
 /public/vendor/page-builder/
 
-# Local uploads
-public/uploads/
+# Local uploads (user media). The Core execution guard is tracked and shipped.
+/public/uploads/*
+!/public/uploads/.htaccess
 
 # tokensave runtime DB state (RTK/tokensave MCP local index — never distributed)
 .tokensave/tokensave.db

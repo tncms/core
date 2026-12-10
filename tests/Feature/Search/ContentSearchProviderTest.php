@@ -12,7 +12,7 @@ use TheNguyen\CMS\Models\Content;
 use Tests\TestCase;
 
 /**
- * CORE-SEARCH-1 (GAP 1) — the Core Post/Page provider.
+ * The Core Post/Page provider.
  *
  * Proves the CMS can search its own published content with NO optional plugin
  * installed, that retrieval honours the canonical published/locale authority

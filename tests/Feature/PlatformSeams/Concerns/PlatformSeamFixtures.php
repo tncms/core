@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Disposable fixtures for CORE-PLATFORM-SEAMS-R1.
+ * Disposable fixtures for the platform seam tests.
  *
  * Plugins are real directories under a per-process temp plugins root OUTSIDE
  * the repository, booted through Core's real ExtensionManager, so identity
@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  *   - resources/views/public/{page,card}.blade.php   (own views)
  *   - a provider that, when `routes` is set, registers a PluginRouteDictionarySource
  *     from plugin code in register() and routes generated from the composed
- *     Dictionary in routes/web.php (the Lottery P05 shape).
+ *     Dictionary in routes/web.php (the lottery plugin shape).
  */
 trait PlatformSeamFixtures
 {
@@ -112,7 +112,7 @@ final class {$studly}ServiceProvider extends ServiceProvider
 
 PHP);
 
-        // Routes generated from the composed Dictionary (Lottery P05 shape): one
+        // Routes generated from the composed Dictionary (lottery plugin shape): one
         // route per public locale, default unprefixed, others under /{locale}.
         File::put($dir.'/routes/web.php', <<<PHP
 <?php
@@ -144,7 +144,7 @@ PHP);
 
     /**
      * A fixture plugin whose provider runs arbitrary register()/boot() bodies
-     * (CORE-PLATFORM-SEAMS-R2 lifecycle tests). Bodies may use $app and append to
+     * (lifecycle tests). Bodies may use $app and append to
      * the provider's static `$log`; routes/web.php logs 'routes' and adds one route.
      */
     protected function writeLifecyclePlugin(string $slug, string $registerBody, string $bootBody = ''): void
@@ -210,7 +210,7 @@ PHP);
         $ext->flushRegistry();
 
         foreach ($slugs as $slug) {
-            $this->assertTrue($ext->activatePlugin($slug), "activate {$slug}");
+            $this->assertTrue($ext->activatePlugin($slug, actor: \Tests\Support\TrustedLifecycle::actor()), "activate {$slug}");
         }
 
         $ext->flushRegistry();
@@ -244,7 +244,7 @@ PHP);
         }
 
         if ($activate) {
-            app('cms.settings')->set('theme.active', $slug);
+            \Tests\Support\ProtectedSettingsFixture::set('theme.active', $slug);
             settings()->clearCache();
             app('cms.theme')->flushRegistry();
             app('cms.theme')->registerViews();

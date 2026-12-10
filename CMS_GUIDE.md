@@ -441,6 +441,45 @@ sudo systemctl restart php8.3-fpm
 sudo systemctl reload nginx
 ```
 
+### 6b. Public uploads execution guard (required on Nginx)
+
+`public/uploads` holds public data only: media library files and files plugins
+publish through `Storage::disk('uploads')`. Nothing in it may run as code. Core
+ships `public/uploads/.htaccess` for Apache/LiteSpeed, but **Nginx ignores
+`.htaccess`**, so add this block to the `server { }` of the site, **before** the
+`location ~ \.php$` block:
+
+```nginx
+    # TN CMS public uploads: static data only.
+    # "^~" makes this prefix win over every regex location (including
+    # "location ~ \.php$"), so no file under /uploads/ ever reaches PHP-FPM.
+    location ^~ /uploads/ {
+        location ~* \.(?:php\d*|phtml|pht|phps|phar|inc|cgi|fcgi|pl|py|rb|sh|bash|jsp|jspx|asp|aspx|ashx|asmx|shtml|shtm|stm)(?:\.|$) {
+            return 403;
+        }
+        location ~ /\. {
+            return 403;
+        }
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+```
+
+Why `^~`: Nginx checks regex locations after prefix locations, so with a plain
+`location /uploads/` the `location ~ \.php$` block would still win for
+`/uploads/x.php`. `^~` stops the regex search. Images, PDFs and other files keep
+being served directly. If your site lives under a sub-path or `cms.paths.uploads`
+points elsewhere, adjust the prefix to the public URL of the uploads directory.
+If your `server { }` already sets `add_header` lines, drop the `add_header` line
+from this block: Nginx does not inherit server-level headers into a location
+that sets its own. In Mode B (document root = project root) add the same block
+for `/public/uploads/` too, with `try_files $uri =404;`; for `/uploads/` use
+`try_files /public$uri =404;`.
+
+Check after reloading: put a file `probe.php` containing
+`<?php echo "EXECUTED";` in `public/uploads/`, request `/uploads/probe.php`
+(expect 403, never `EXECUTED`), then delete it.
+
 ### 7. HTTPS
 
 ```bash
@@ -533,6 +572,35 @@ The bundled `public/.htaccess` does the rest.
 Pick the matching `LSPHP` external app in the OpenLiteSpeed admin
 (usually `lsphp83` for PHP 8.3). Make sure the configured PHP version
 has the required extensions enabled.
+
+### Public uploads execution guard
+
+OpenLiteSpeed only reads the **rewrite** rules of `.htaccess` files, and only
+with "Auto Load from .htaccess" enabled (above). The first block of
+`public/uploads/.htaccess` (rewrite rules that answer 403 for script-like names)
+is the part OpenLiteSpeed can apply; the `RemoveHandler`/`SetHandler` lines are
+Apache features. Run the `probe.php` check from the Nginx section after setup.
+If it executes, add a context for `/uploads/` in the virtual host that denies
+script extensions, the same way as the Nginx block. TN CMS has not
+runtime-tested OpenLiteSpeed for this guard.
+
+## Public uploads and server-side code (all servers)
+
+| Server | What protects `public/uploads` |
+| --- | --- |
+| Apache 2.4 | shipped `public/uploads/.htaccess` (needs `AllowOverride FileInfo` or `All`, the same as Laravel's `public/.htaccess`). With `AllowOverride None` it is ignored: add the same rules to the vhost. |
+| LiteSpeed / OpenLiteSpeed | rewrite part of the shipped `.htaccess` (see above); verify with the probe. |
+| Nginx | the `location ^~ /uploads/` block (VPS section 6b). Required. |
+| IIS | not a documented TN CMS platform; no `web.config` is shipped. |
+| `php artisan serve` / `php -S` | development only. The PHP built-in server executes any `.php` under `public/`, uploads included, and ignores `.htaccess`. Never expose it. |
+
+Core installs the guard when it installs, when it creates the uploads directory,
+on each media write, after an upgrade it runs itself, and on the first request
+served by a new Core version (which covers upgrades run by an older upgrade
+engine). A customised copy is always kept. To (re)install it at
+any time: `php artisan cms:uploads:guard` (keeps a customised copy; `--force`
+replaces it with the Core version). The guard file belongs to Core; put local
+changes in the server/vhost configuration instead.
 
 ---
 
@@ -1237,7 +1305,8 @@ the image **URL string** (e.g. `/uploads/2026/05/nguoi-dep.jpg`).
   `/uploads/...`) and are served straight from `public/uploads`. If images
   404 in the browser, make sure your document root points at the project's
   `public/` directory (Mode A) — see the installation modes above. No
-  `storage:link` symlink is required for media.
+  `storage:link` symlink is required for media. Plugins publish public files
+  through the same tree with `Storage::disk('uploads')` (see `PLUGIN_DEVELOPMENT.md`).
 
 ---
 
@@ -1510,7 +1579,7 @@ live in `plugins/{slug}/` with a `plugin.json`. Manage plugins from the admin
 ```php
 extension()->plugins();                    // valid discovered plugins
 extension()->invalidPlugins();             // [{slug, reason}] for bad manifests
-extension()->activatePlugin('hello-world'); // validates + adds to the registry
+extension()->activatePlugin('hello-world'); // full lifecycle: migrate, seed, verify, then active (false = still inactive)
 extension()->isPluginActive('hello-world');
 extension()->activePlugins();              // valid + active plugins
 extension()->deactivatePlugin('hello-world');
@@ -2845,7 +2914,7 @@ token, and regenerates the session — old stolen sessions die.
 
 **Extending.** Plugins add account sections through their own routes, the
 account layout and hooks. Register a navigation entry with the Account Extension
-Registry (CORE-P12-2/3), from the plugin's own code (usually its service
+Registry, from the plugin's own code (usually its service
 provider `boot()`):
 
 ```php

@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-A14-FINAL-CLOSURE-R1. A14 (WCAG 4.1.2, Level A, axe `nested-interactive`): Filament's
+ * WCAG 4.1.2, Level A, axe `nested-interactive`: Filament's
  * searchable / multiple select renders each selected value as a badge whose "Remove <label>"
  * <button> sits INSIDE the trigger <button class="fi-select-input-btn">. Interactive content
  * inside a button is invalid HTML and its name leaks into the trigger's accessible name.
@@ -45,7 +45,7 @@ final class A14SelectNestedInteractiveTest extends TestCase
         parent::setUp();
         $this->seed(CmsLanguageSeeder::class);
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 
@@ -141,12 +141,12 @@ final class A14SelectNestedInteractiveTest extends TestCase
     }
 
     /**
-     * CORE-H-Z1-REMEDIATION-R1, H-C1 (WCAG 4.1.2): Filament renders the field <label> without an id
+     * WCAG 4.1.2: Filament renders the field <label> without an id
      * and outside the select's wire:ignore region, so a Livewire re-render (e.g. a server-side
      * validation error) strips the id the directive gave it and the trigger's aria-labelledby
      * dangled. The Livewire seam the fix uses is pinned here; the full lifecycle (initial render,
-     * validation round trips, re-interaction, listener counts) is proven in a real browser
-     * (docs/core-h-z1-remediation-r1/04-h-c1-a14-lifecycle.md).
+     * validation round trips, re-interaction, listener counts) is proven in a real browser.
+     *
      */
     public function test_h_c1_the_livewire_morph_seam_the_relink_relies_on_is_pinned(): void
     {

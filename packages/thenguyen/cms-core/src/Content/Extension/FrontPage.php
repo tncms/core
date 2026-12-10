@@ -10,9 +10,9 @@ use Throwable;
 
 /**
  * The site's front page: the configured static front page or the
- * conventional home page (CORE-CONTENT-EXT-R1 D-8). It can never become
+ * conventional home page. It can never become
  * plugin-owned — not by creation, adoption or operator transfer — so `/` can
- * never bypass Core (CORE-UNIFIED-OWNERSHIP-R1).
+ * never bypass Core.
  */
 final class FrontPage
 {
@@ -47,7 +47,7 @@ final class FrontPage
      * The Core page FrontendController::home() renders at `/`, or null when
      * `/` renders no single page or the outcome cannot be proven without
      * rendering (no theme, a section-layout homepage). Mirrors home() step by
-     * step; the sitemap lists that page only as the home entry (CORE-SITEMAP-S02).
+     * step; the sitemap lists that page only as the home entry.
      * Locale-independent: home() picks the same page for every locale.
      */
     public static function renderedAtRootId(): ?int
@@ -93,7 +93,7 @@ final class FrontPage
     /**
      * The public locales in which the Settings-configured static homepage is translated, or null
      * when `/` does not render that page (latest posts, section layout, conventional home, no
-     * theme, unpublished or owned page). Owner policy A (CORE-RELEASE-BLOCKERS-R1-CLOSURE): in an
+     * theme, unpublished or owned page). In an
      * enabled locale outside this list, `/` is a localized 404, and is absent from hreflang and the
      * sitemap. Memoized per request (the hreflang resolver asks once per locale).
      *

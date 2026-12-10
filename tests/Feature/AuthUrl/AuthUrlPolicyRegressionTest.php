@@ -12,9 +12,9 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-P14-1 — Authentication URL Policy regression: intended-destination
+ * Authentication URL Policy regression: intended-destination
  * capture and validation, auth-page locale under any middleware order, and the
- * guarantees the P14-1a trusted origin and P12-4 middleware already give.
+ * guarantees the trusted origin and session/locale middleware already give.
  */
 final class AuthUrlPolicyRegressionTest extends TestCase
 {
@@ -75,7 +75,7 @@ final class AuthUrlPolicyRegressionTest extends TestCase
 
     public function test_unverified_user_notice_keeps_the_route_locale(): void
     {
-        app('cms.settings')->set('auth.email_verification_required', true);
+        \Tests\Support\ProtectedSettingsFixture::set('auth.email_verification_required', true);
         $this->actingAs(User::factory()->unverified()->create(), 'web');
 
         $this->get('/en/p14-plugin/verified')->assertRedirect('http://localhost/en/email/verify');

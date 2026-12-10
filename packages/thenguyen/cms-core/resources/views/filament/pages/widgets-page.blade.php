@@ -21,10 +21,10 @@
                 --tnw-border-strong: #d1d5db;
                 --tnw-text: #111827;
                 --tnw-muted: #6b7280;
-                /* CORE-H-Z1-REMEDIATION-R1 H-C2 (WCAG 1.4.3): --tnw-faint is used for text (group labels,
+                /* WCAG 1.4.3: --tnw-faint is used for text (group labels,
                    area slugs, empty states, hints); #9ca3af was 2.42-2.53:1. gray-500 is >= 4.63:1 on #fff / #f9fafb. */
                 --tnw-faint: #6b7280;
-                /* H-Z1-M4 (WCAG 1.4.3): badge text on the #f3f4f6 pill; --tnw-muted is 4.39:1 there, this is 6.87:1. */
+                /* WCAG 1.4.3: badge text on the #f3f4f6 pill; --tnw-muted is 4.39:1 there, this is 6.87:1. */
                 --tnw-badge-text: #4b5563;
                 --tnw-icon-bg: #f3f4f6;
                 --tnw-hover: #f9fafb;
@@ -42,7 +42,7 @@
                 --tnw-border-strong: rgba(255, 255, 255, 0.16);
                 --tnw-text: #ffffff;
                 --tnw-muted: #9ca3af;
-                /* H-C2: #6b7280 was 3.32-3.66:1 on the dark panel; gray-400 is >= 6.3:1. */
+                /* #6b7280 was 3.32-3.66:1 on the dark panel; gray-400 is >= 6.3:1. */
                 --tnw-faint: #9ca3af;
                 --tnw-badge-text: #9ca3af;
                 --tnw-icon-bg: rgba(255, 255, 255, 0.08);
@@ -213,7 +213,7 @@
                 background: var(--tnw-panel-bg);
                 transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
             }
-            {{-- H-Z1-M4 (WCAG 1.4.3): dimming the whole row pulled its text below 4.5:1. The "Disabled" badge text and the
+            {{-- WCAG 1.4.3: dimming the whole row pulled its text below 4.5:1. The "Disabled" badge text and the
                  dashed border carry the state; only the decorative (aria-hidden) type icon is dimmed. --}}
             .tn-widget-instance.is-inactive { border-style: dashed; }
             .tn-widget-instance.is-inactive .tn-widget-instance-icon { opacity: 0.6; }
@@ -427,7 +427,7 @@
                                                     <span class="tn-widget-palette-description">{{ $widget['description'] }}</span>
                                                 </span>
                                             </div>
-                                            {{-- CORE-H-Z1-REMEDIATION-R1 H-C4: an explicit method-only wire:target (declared before
+                                            {{-- An explicit method-only wire:target (declared before
                                                  wire:click, so Filament uses it for its loading indicator). Copying the click expression
                                                  made Livewire evaluate `targetAreaId` outside $wire scope: ReferenceError on every load. --}}
                                             <x-filament::button
@@ -492,12 +492,12 @@
                         <x-filament::icon icon="heroicon-m-chevron-down" class="tn-widget-chevron" x-bind:style="open ? 'transform: rotate(180deg)' : ''" />
                     </button>
                     <div id="tn-io-body" x-show="open" x-collapse x-cloak class="tn-widget-panel-body">
-                        {{-- Export. H-C4: Blade directives are not compiled inside component-tag attributes, so the former
+                        {{-- Export. Blade directives are not compiled inside component-tag attributes, so the former
                              `@js(...)` reached Alpine verbatim (SyntaxError on every load, nothing copied).
-                             CORE-H-Z1-REMEDIATION-R2 (R2-5): the JSON is fetched on activation ($wire.clipboardExport(),
+                             The JSON is fetched on activation ($wire.clipboardExport(),
                              renderless) instead of being embedded in every render. One request per activation: a click
                              while one is in flight is ignored. The button is never disabled: Filament's button defaults to
-                             wire:loading.attr="disabled" for every request of the page, which drops focus (the O-N11 root
+                             wire:loading.attr="disabled" for every request of the page, which drops focus (the root
                              cause); an attribute given here wins over that default, so while the export loads the button
                              only gets aria-busy and Filament's spinner. Its label shows the state and the polite status
                              region announces the outcome. The clipboard write is started inside the click (a ClipboardItem
@@ -625,7 +625,7 @@
                         >
                             @forelse ($area->widgets as $widget)
                                 @php($meta = collect($this->groupedWidgets)->flatten(1)->firstWhere('type', $widget->widget_type))
-                                {{-- L-2 (H-Z1 pre-rerun): focus destinations for the call-focus reader. Edit switches its own
+                                {{-- Focus destinations for the call-focus reader. Edit switches its own
                                      call (openEditor <-> closeEditor), so it names itself; after Delete the row is gone, so
                                      the next widget's Edit, else the previous one's, else the area header. --}}
                                 @php($areaWidgets = $area->widgets->values())
@@ -662,7 +662,7 @@
                                             <span @class(['tn-widget-badge', 'is-active' => $widget->is_active])>
                                                 {{ $widget->is_active ? tn_trans('Active') : tn_trans('Disabled') }}
                                             </span>
-                                            {{-- ER-3 (WCAG 2.1.1 / 2.5.7, CORE-H-Z1-REMEDIATION-R3): the non-drag way to reorder and to
+                                            {{-- WCAG 2.1.1 / 2.5.7: the non-drag way to reorder and to
                                                  change the area. After a move, call-focus keeps focus on the same widget's control (same
                                                  wire:click), or on its other move control when this one became disabled. --}}
                                             <x-filament::icon-button
@@ -767,7 +767,7 @@
                                     @endif
                                 </div>
                             @empty
-                                <div class="tn-widget-empty">{{-- ER-10 (WCAG 1.3.3): names the controls, not their position, which changes below 1024px. --}}{{ tn_trans('No widgets in this area. To add one, choose this area in “Add new widgets to”, then press Add on a widget under Available Widgets, or drag a widget here.') }}</div>
+                                <div class="tn-widget-empty">{{-- WCAG 1.3.3: names the controls, not their position, which changes below 1024px. --}}{{ tn_trans('No widgets in this area. To add one, choose this area in “Add new widgets to”, then press Add on a widget under Available Widgets, or drag a widget here.') }}</div>
                             @endforelse
                         </div>
                     </section>

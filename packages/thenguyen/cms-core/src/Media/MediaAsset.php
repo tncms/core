@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Media;
 use TheNguyen\CMS\Models\Media;
 
 /**
- * Safe, immutable description of one Core media asset for plugin consumers (CORE-P12-1).
+ * Safe, immutable description of one Core media asset for plugin consumers.
  *
  * Never carries the disk, folder, filesystem path, original client filename or uploader id.
  * `url` is the root-relative delivery URL Core already serves; build an absolute one with

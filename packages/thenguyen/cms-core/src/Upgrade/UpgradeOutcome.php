@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Upgrade;
 
 /**
- * Verified end states of a Core upgrade transaction (CORE-UPGRADE-WIN-R1).
+ * Verified end states of a Core upgrade transaction.
  *
  * An outcome is only ever reported after it was VERIFIED against the plan and
  * the observed filesystem/database — never because copy/rename calls returned

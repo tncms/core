@@ -89,7 +89,7 @@ class CmsSettingsSeeder extends Seeder
                 continue;
             }
 
-            $settings->set($key, $value, $type, [
+            $this->seed($settings, $key, $value, $type, [
                 'is_public' => true,
                 'autoload' => true,
                 'description' => $description,
@@ -183,12 +183,29 @@ class CmsSettingsSeeder extends Seeder
                 continue;
             }
 
-            $settings->set($key, $value, $type, [
+            $this->seed($settings, $key, $value, $type, [
                 'is_public' => false,
                 'autoload' => true,
                 'description' => $description,
             ]);
         }
+    }
+
+    /**
+     * Install defaults for protected keys (theme.active,
+     * auth.*) are written through the seeder's narrow grant, only when absent.
+     *
+     * @param  array{is_public?: bool, autoload?: bool, description?: string|null}  $options
+     */
+    private function seed(SettingsManager $settings, string $key, mixed $value, string $type, array $options): void
+    {
+        if (\TheNguyen\CMS\Security\Settings\ProtectedSettings::isProtected($key)) {
+            $settings->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), $key, $value, $type, $options);
+
+            return;
+        }
+
+        $settings->set($key, $value, $type, $options);
     }
 
     /**

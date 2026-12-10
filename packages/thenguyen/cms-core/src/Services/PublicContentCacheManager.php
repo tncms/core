@@ -37,7 +37,7 @@ class PublicContentCacheManager
 
     /**
      * Stable machine ID of the single Core-managed cache domain this manager
-     * owns (CORE-OPTIMIZE-2 §11). Used by diagnostics, operations, logs and any
+     * owns. Used by diagnostics, operations, logs and any
      * future API/MCP surface. Never a translated label or a PHP class name.
      */
     public const DOMAIN_ID = 'public_content';
@@ -51,7 +51,7 @@ class PublicContentCacheManager
 
     /**
      * Whether the public cache is on. Requires BOTH a positive TTL (config) and
-     * the canonical CMS Cache policy to be enabled (CORE-OPTIMIZE-1). When the
+     * the canonical CMS Cache policy to be enabled. When the
      * policy is OFF, resolution transparently falls through to source of truth
      * (BYPASS) — no cached value is read and none is written — while the
      * configured Laravel cache store is left completely untouched.
@@ -129,8 +129,8 @@ class PublicContentCacheManager
     }
 
     /**
-     * Invalidate after the OUTERMOST database transaction commits
-     * (CORE-STRUCTURED-CONTENT-AUTHORITY-R1). Outside a transaction it flushes at
+     * Invalidate after the OUTERMOST database transaction commits.
+     * Outside a transaction it flushes at
      * once. A rolled-back write never flushes, and a reader that refills the cache
      * from the old committed data while the write is still uncommitted only fills
      * the OLD version, which the commit then orphans. Several requests made
@@ -231,7 +231,7 @@ class PublicContentCacheManager
      * Whether the request BELONGS to the cacheable-anonymous class — a guest GET
      * that is not a preview/draft — independent of whether the server-side cache
      * is currently enabled. This is the request-classification seam reused by
-     * response-header optimization (CORE-OPTIMIZE-3): browser cache headers depend
+     * response-header optimization: browser cache headers depend
      * only on WHO is asking, not on the server cache toggle. {@see shouldCache()}
      * layers the server-cache gate on top of this.
      */
@@ -268,7 +268,7 @@ class PublicContentCacheManager
      * The effective runtime state — the single source of truth callers should
      * consult. True only when BOTH the operator policy is ON and a positive TTL
      * is configured. Identical to {@see enabled()}; named for diagnostic
-     * readability (CORE-OPTIMIZE-2 §8/§50).
+     * readability.
      */
     public function effectiveEnabled(): bool
     {
@@ -296,7 +296,7 @@ class PublicContentCacheManager
 
     /**
      * The current public-cache invalidation epoch. Alias of {@see version()};
-     * the version IS the epoch (CORE-OPTIMIZE-2 §46). Never throws.
+     * the version IS the epoch. Never throws.
      */
     public function epoch(): int
     {
@@ -304,7 +304,7 @@ class PublicContentCacheManager
     }
 
     /**
-     * Honest health vocabulary (CORE-OPTIMIZE-2 §12/§13) proven from evidence,
+     * Honest health vocabulary proven from evidence,
      * never assumed from the absence of an exception:
      *
      *   - 'unavailable' — the cache store cannot even be read (backend down);
@@ -344,7 +344,7 @@ class PublicContentCacheManager
     }
 
     /**
-     * Path-free, count-free, secret-free health snapshot (CORE-OPTIMIZE-2 §8).
+     * Path-free, count-free, secret-free health snapshot.
      * Consumed by the public /cms-health endpoint, so it deliberately carries NO
      * driver name, key, path or value — the admin-only diagnostics layer adds
      * the safe driver name. The legacy `enabled`/`ttl`/`version` keys are kept

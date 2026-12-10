@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-RELEASE-BLOCKERS-R1 (TD-PUB-TZ): the publishing timezone contract (doc 07).
+ * The publishing timezone contract.
  *
  *  - published_at is stored as a wall-clock time in config('app.timezone') and compared in that timezone;
  *  - app.timezone is the only timezone that decides visibility: Settings → General → Timezone

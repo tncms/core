@@ -14,7 +14,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Term;
 
 /**
- * CORE-SEO-RELEASE-HARDENING-R1, Track H3: one authority across canonical,
+ * One authority across canonical,
  * robots, hreflang and the sitemap for Core resources (post, page, category,
  * tag, home, paginated archive). Every URL the sitemap lists renders 200 with
  * exactly one canonical equal to that URL, an indexable robots tag and the

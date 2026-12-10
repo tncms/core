@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TheNguyen\CMS\Support;
 
+use TheNguyen\CMS\PackageTrust\ManualInstallDecision;
+
 /**
  * Immutable result of an extension (theme/plugin) ZIP installation.
  *
@@ -27,7 +29,14 @@ final class InstallResult
         public readonly ?string $installedPath = null,
         public readonly array $errors = [],
         public readonly array $warnings = [],
+        public readonly ?ManualInstallDecision $trust = null,
     ) {
+    }
+
+    /** A copy carrying the package-trust decision that governed this attempt. */
+    public function withTrust(?ManualInstallDecision $trust): self
+    {
+        return new self($this->success, $this->message, $this->type, $this->slug, $this->installedPath, $this->errors, $this->warnings, $trust);
     }
 
     /**
@@ -76,6 +85,6 @@ final class InstallResult
             'installed_path' => $this->installedPath,
             'errors' => $this->errors,
             'warnings' => $this->warnings,
-        ];
+        ] + ($this->trust === null ? [] : ['trust' => $this->trust->toArray()]);
     }
 }

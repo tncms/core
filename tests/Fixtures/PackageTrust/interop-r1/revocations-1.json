@@ -1,0 +1,27 @@
+{
+    "signed": {
+        "schema": "tncms.trust.revocations/v1",
+        "issuer": "tncms",
+        "environment": "test",
+        "sequence": 1,
+        "issued_at": "2026-11-18T02:04:44Z",
+        "expires_at": "2026-12-18T02:04:44Z",
+        "entries": [
+            {
+                "kind": "package",
+                "type": "plugin",
+                "slug": "tn-yanked",
+                "version": "1.0.0",
+                "sha256": "b6e0b658d2c9acf8b5d6ef23da73d37308222f9200adbc9dfc82f1c839850199",
+                "revoked_at": "2026-11-18T02:04:44Z",
+                "reason": "TEST yank"
+            }
+        ]
+    },
+    "signatures": [
+        {
+            "kid": "ed25519:93e0a6b7042fc182d15ef8ceb8f1976f8e16f391fa24e753dfe86686f4f38fd0",
+            "sig": "VAttNrqZiSmdqyLjB7qdbcdwn0tdN6yrfmwsr3PLbiSWZS3N3glyGgSyKMwzH9cVTmNyuqofBw1lVJKjx0HvDQ=="
+        }
+    ]
+}

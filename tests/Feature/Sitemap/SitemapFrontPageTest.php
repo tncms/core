@@ -12,7 +12,7 @@ use TheNguyen\CMS\Content\Extension\FrontPage;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-SITEMAP-S02: the page that renders at `/` is listed once, as the home
+ * The page that renders at `/` is listed once, as the home
  * entry, and never again under its own slug. Exclusion follows the exact
  * FrontendController::home() decision; when that decision is not provable
  * (no theme, section layout) nothing is excluded.
@@ -53,7 +53,7 @@ final class SitemapFrontPageTest extends TestCase
             File::put($dir.'/views/pages/home.blade.php', 'HOME');
         }
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'SM FP', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     /** @return list<string> every page loc across both locales */
@@ -93,8 +93,8 @@ final class SitemapFrontPageTest extends TestCase
         $this->assertSame(['http://localhost'], $this->chunkLocs('core-home-vi-1'));
         $this->assertSame(['http://localhost/en'], $this->chunkLocs('core-home-en-1'));
 
-        // The page itself is untouched; its slug URL now 301s to `/` (owner contract B,
-        // CORE-SITEMAP-SEO-ADOPTION; S02 had deliberately left it at 200).
+        // The page itself is untouched; its slug URL now 301s to `/`
+        // (previously it was deliberately left at 200).
         $this->get('/trang-chu')->assertStatus(301)->assertHeader('Location', '/');
         $this->assertNotNull(Content::query()->find($home->id));
         $this->assertNotNull($about);

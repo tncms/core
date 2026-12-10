@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R1 H-N2 (WCAG 2.4.3 Focus Order): return focus to the control that opened a
+    WCAG 2.4.3 Focus Order: return focus to the control that opened a
     Filament action dialog when that dialog closes (Escape, Cancel, the close button, or a confirm that
     keeps the page).
 
@@ -144,7 +144,7 @@
         }
     }
 
-    // CORE-H-Z1-REMEDIATION-R2, H-N2 residual (WCAG 2.4.3): a table bulk action (e.g. "Change status"
+    // WCAG 2.4.3: a table bulk action (e.g. "Change status"
     // with deselectRecordsAfterCompletion, "Delete selected") or a row action that deletes its row
     // removes its own opener once confirmed, so there is nothing to return to and focus stayed on
     // <body>. No equivalent action control survives (the bulk toolbar only exists while rows are
@@ -260,7 +260,7 @@
             scheduleRestore();
         };
         Livewire.hook('morphed', afterRender);
-        // CORE-H-Z1-REMEDIATION-R2: Filament re-renders schema parts (e.g. an action dialog's form after a
+        // Filament re-renders schema parts (e.g. an action dialog's form after a
         // validation error) through its own partial renderer (support/resources/js/partials.js), which
         // calls Alpine.morph directly, so Livewire's `morphed` hook does not fire for them. Livewire's public
         // message interceptor does; the handler runs on the next task, after Filament's microtask morph.

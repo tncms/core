@@ -21,7 +21,7 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-40-MEDIA-LIBRARY-VIEW-AUTH-H1 — admin media discovery (picker library grid,
+ * Admin media discovery (picker library grid,
  * selected-item metadata, rich-editor Insert Media snapshot, search) requires
  * media.view on every request; admin.access, media.upload and the frontend own-media
  * permissions never substitute for it. Real host pages, real Filament actions.
@@ -170,13 +170,19 @@ final class AdminMediaLibraryViewAuthorizationTest extends TestCase
     public function test_6_upload_only_actor_can_upload_through_the_inline_picker(): void
     {
         $this->actor(['media.upload']);
+        // MediaManager files uploads under date('Y/m'); bracketing the call keeps the exact-path check valid across a month boundary.
+        $monthBefore = date('Y/m');
         $lw = $this->mountPicker(Livewire::test(CreatePost::class))
             ->assertFormFieldVisible('uploaded_url')
             ->fillForm(['uploaded_url' => [UploadedFile::fake()->image('upload-only.jpg', 40, 30)]]);
         $lw->callMountedAction();
+        $monthAfter = date('Y/m');
 
         $this->assertSame(3, Media::query()->count());
-        $this->assertSame('/uploads/2026/11/upload-only.jpg', $lw->get('data.featured_image'));
+        $this->assertContains($lw->get('data.featured_image'), array_values(array_unique([
+            '/uploads/'.$monthBefore.'/upload-only.jpg',
+            '/uploads/'.$monthAfter.'/upload-only.jpg',
+        ])));
     }
 
     public function test_7_actor_with_neither_permission_cannot_browse_or_upload(): void

@@ -1,7 +1,7 @@
 <?php
 
-// Password broker status messages (Laravel `passwords.*`), Vietnamese
-// (CORE-40-ACCOUNT-SHELL-LOCALE-R1). Shown by the frontend reset flow.
+// Password broker status messages (Laravel `passwords.*`), Vietnamese.
+// Shown by the frontend reset flow.
 
 return [
     'reset' => 'Mật khẩu của bạn đã được đặt lại.',

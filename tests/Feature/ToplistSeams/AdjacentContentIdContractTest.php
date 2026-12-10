@@ -12,7 +12,7 @@ use TheNguyen\CMS\Contracts\AdjacentPostResolver;
 use TheNguyen\CMS\View\AdjacentPostViewModel;
 
 /**
- * CORE-38-TOPLIST-SEAMS-R1 Gate F (H-6): the adjacent navigation item carries
+ * The adjacent navigation item carries
  * the content id it already resolved (like PostCardViewModel), so a theme can
  * identify an owner-managed neighbour from public data. Ordering, visibility
  * and query count are unchanged.
@@ -40,7 +40,8 @@ final class AdjacentContentIdContractTest extends TestCase
         DB::enableQueryLog();
         $previous = $resolver->previous($middle, 'vi');
         $next = $resolver->next($middle, 'vi');
-        $queries = count(DB::getQueryLog());
+        $log = array_column(DB::getQueryLog(), 'query');
+        $queries = count(array_filter($log, fn (string $sql): bool => ! str_contains($sql, '"cms_settings"')));
         DB::disableQueryLog();
 
         $this->assertSame('Adjacent Older', $previous?->title);
@@ -49,8 +50,10 @@ final class AdjacentContentIdContractTest extends TestCase
         $this->assertSame((int) $newer->id, $next?->id);
         $this->assertSame(['owner' => 'sx-owner', 'state' => 'active'], $next->ownership?->toArray());
         $this->assertSame((int) $newer->id, $next->toArray()['id']);
-        // Measured on the .38 baseline resolver for the same fixtures: 12 (the id is the resolved row's key).
-        $this->assertSame(12, $queries, 'id adds no query');
+        // Measured on the .38 baseline resolver for the same fixtures: 12, of which 4 were repeated
+        // cms_settings reads that the settings request memo memoizes; the resolver's own 8 are pinned.
+        $this->assertSame(8, $queries, 'id adds no query');
+        $this->assertLessThanOrEqual(12, count($log));
     }
 
     public function test_hidden_neighbours_are_still_skipped(): void

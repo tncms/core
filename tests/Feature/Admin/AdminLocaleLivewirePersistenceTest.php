@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1, Track C: the Admin UI locale must hold on
+ * The Admin UI locale must hold on
  * Livewire update requests (POST /livewire-xxx/update), not only on the full page
  * load. Driven over real HTTP (route middleware + Livewire PersistentMiddleware),
  * because Livewire::test() bypasses middleware entirely.

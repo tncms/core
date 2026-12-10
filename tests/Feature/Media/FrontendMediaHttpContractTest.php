@@ -10,7 +10,7 @@ use Tests\Feature\Media\Concerns\InteractsWithFrontendMedia;
 use Tests\TestCase;
 
 /**
- * CORE-40-FRONTEND-MEDIA-R1 Gate T5 (in-process) — GET/POST /account/media HTTP contract.
+ * In-process GET/POST /account/media HTTP contract.
  */
 final class FrontendMediaHttpContractTest extends TestCase
 {
@@ -37,7 +37,7 @@ final class FrontendMediaHttpContractTest extends TestCase
         $this->assertSame('account/media', $index?->uri());
         $this->assertSame('account/media', $store?->uri());
         foreach ([$index, $store] as $route) {
-            // CORE-40-ACCOUNT-SHELL-LOCALE-R1: Core's locale runtime runs before cms.auth.
+            // Core's locale runtime runs before cms.auth.
             $this->assertSame(['web', 'cms.locale', 'cms.auth', 'cms.frontend_session'], array_slice($route->gatherMiddleware(), 0, 4));
         }
         $this->assertContains('throttle:cms-frontend-media-upload', $store->gatherMiddleware());

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\ContentAuthority;
 
 /**
- * The bounded outcome codes of a {@see ContentActionDecision}
- * (CORE-CONTENT-ACTION-AUTHORIZATION-R1). Exactly one is `Allowed`.
+ * The bounded outcome codes of a {@see ContentActionDecision}.
+ * Exactly one is `Allowed`.
  */
 enum ContentActionReason: string
 {

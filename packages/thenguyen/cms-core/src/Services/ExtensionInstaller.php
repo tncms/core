@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Services;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use TheNguyen\CMS\Exceptions\ExtensionInstallBusyException;
+use TheNguyen\CMS\PackageTrust\ManualInstallDecision;
+use TheNguyen\CMS\PackageTrust\ManualInstallTrustGate;
+use TheNguyen\CMS\PackageTrust\PackageTrustMode;
+use TheNguyen\CMS\Security\AuditPersistenceException;
+use TheNguyen\CMS\Security\LifecycleActor;
+use TheNguyen\CMS\Security\LifecycleJournal;
+use TheNguyen\CMS\Support\AssetPublishResult;
 use TheNguyen\CMS\Support\InstallResult;
 use ZipArchive;
 
@@ -54,11 +62,21 @@ class ExtensionInstaller
 
     private const MAX_TOTAL_BYTES = 104_857_600; // 100 MB uncompressed
 
+    /** Journal: a delete reached the irreversible removal step. */
+    private bool $deletionStarted = false;
+
+    /** Journal: a deleted plugin's public assets could not be purged. */
+    private bool $assetPurgeFailed = false;
+
+    /** Journal: the promoted files of an install were committed. */
+    private bool $installCommitted = false;
+
     public function __construct(
         private readonly ExtensionManager $extensions,
         private readonly ThemeManager $themes,
         private readonly PluginAssetPublisher $assetPublisher = new PluginAssetPublisher(),
         private readonly ExtensionInstallFilesystem $fs = new ExtensionInstallFilesystem(),
+        private readonly ManualInstallTrustGate $trustGate = new ManualInstallTrustGate(),
     ) {
     }
 
@@ -71,30 +89,197 @@ class ExtensionInstaller
         return extension_loaded('zip') && class_exists(ZipArchive::class);
     }
 
-    public function installPluginFromZip(string $zipPath, bool $overwrite = false): InstallResult
+    /**
+     * @param  string|null  $attestation  optional C-3 attestation sidecar JSON supplied with the upload
+     * @param  string|null  $confirmedSha256  Super Admin override for an UNSIGNED / UNKNOWN_SIGNER package:
+     *                                        the sha256 of the exact bytes accepted for THIS attempt only
+     */
+    public function installPluginFromZip(string $zipPath, bool $overwrite = false, ?LifecycleActor $actor = null, ?string $attestation = null, ?string $confirmedSha256 = null): InstallResult
     {
-        return $this->install('plugin', 'plugin.json', $zipPath, $overwrite);
+        // Install and update (overwrite) are Super Administrator only.
+        LifecycleActor::authorize($actor, $overwrite ? 'plugin.update' : 'plugin.install', basename($zipPath));
+
+        $operation = $overwrite ? 'plugin.update' : 'plugin.install';
+
+        return $this->journaledZip($actor, $operation, 'plugin', $zipPath, fn (): InstallResult => $this->install('plugin', 'plugin.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256));
     }
 
-    public function installThemeFromZip(string $zipPath, bool $overwrite = false): InstallResult
+    /** @see installPluginFromZip() */
+    public function installThemeFromZip(string $zipPath, bool $overwrite = false, ?LifecycleActor $actor = null, ?string $attestation = null, ?string $confirmedSha256 = null): InstallResult
     {
-        return $this->install('theme', 'theme.json', $zipPath, $overwrite);
+        // Install and update (overwrite) are Super Administrator only.
+        LifecycleActor::authorize($actor, $overwrite ? 'theme.update' : 'theme.install', basename($zipPath));
+
+        $operation = $overwrite ? 'theme.update' : 'theme.install';
+
+        return $this->journaledZip($actor, $operation, 'theme', $zipPath, fn (): InstallResult => $this->install('theme', 'theme.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256));
+    }
+
+    /** The package-trust enforcement state that governs manual installs (for the admin UI). */
+    public function trustMode(): PackageTrustMode
+    {
+        return $this->trustGate->mode();
     }
 
     /**
-     * Permanently delete an installed (inactive) plugin's directory.
+     * Permanently delete an installed (inactive) plugin through the plugin
+     * uninstall lifecycle, keeping its data:
+     * dependency protection, `cms.plugin.before_uninstall`, the plugin's own
+     * uninstaller (purge_data = false), removal, `cms.plugin.after_uninstall`.
+     * Use PluginLifecycleManager::uninstall() to purge data.
+     *
+     * Authorized as `plugin.delete` (Super Administrator or trusted command); the uninstall
+     * lifecycle re-authorizes, journals and removes under the plugin's operation lock.
      */
-    public function deletePlugin(string $slug): InstallResult
+    public function deletePlugin(string $slug, ?LifecycleActor $actor = null): InstallResult
     {
+        LifecycleActor::authorize($actor, 'plugin.delete', $slug);
+
+        return app('cms.plugin_lifecycle')->uninstall($slug, false, $actor)->toInstallResult();
+    }
+
+    /**
+     * Why an installed plugin's directory may not be removed right now, or null
+     * when it may (slug, existence, path containment, inactive). Never throws.
+     */
+    public function pluginDeletionRefusal(string $slug): ?string
+    {
+        try {
+            $refusal = $this->deletionRefusal('plugin', $slug);
+
+            return is_string($refusal) ? $refusal : null;
+        } catch (\Throwable $e) {
+            return 'Deletion failed: ' . $this->safeMessage($e->getMessage());
+        }
+    }
+
+    /**
+     * Remove an inactive plugin's directory and its published assets — the raw
+     * removal step of the uninstall lifecycle.
+     *
+     * @internal Called by PluginLifecycleManager::uninstall() only, which holds the
+     *           plugin's operation lock and journals the delete; it runs no
+     *           lifecycle and no dependency protection. Use deletePlugin() or
+     *           the lifecycle instead.
+     */
+    public function deletePluginDirectory(string $slug, ?LifecycleActor $actor = null): InstallResult
+    {
+        // A public removal step must not bypass the Super Administrator rule for executable code; the lifecycle
+        // passes its already-authorized actor, any other caller without a Super Administrator / trusted actor is refused.
+        LifecycleActor::authorize($actor, 'plugin.delete', $slug);
+
         return $this->delete('plugin', $slug);
     }
 
     /**
      * Permanently delete an installed (non-active) theme's directory.
      */
-    public function deleteTheme(string $slug): InstallResult
+    public function deleteTheme(string $slug, ?LifecycleActor $actor = null): InstallResult
     {
-        return $this->delete('theme', $slug);
+        LifecycleActor::authorize($actor, 'theme.delete', $slug);
+
+        return $this->deleteExclusively($actor, 'theme', $slug);
+    }
+
+    /**
+     * Run an authorized install, update or delete under the
+     * lifecycle journal. `started` is committed first (no audit, no change); the
+     * terminal row follows the result:
+     *  - success: succeeded (`partial` when a post-commit step left residue);
+     *  - `rollback_incomplete` or a delete that failed after removal began:
+     *    failed / recovery_required (residue kept for the operator);
+     *  - any other failure: failed / no_change (the pipelines change nothing then).
+     * A result whose outcome could not be audited is never returned as a success.
+     *
+     * @param  'plugin'|'theme'  $type
+     * @param  \Closure(): InstallResult  $run
+     */
+    private function journaled(LifecycleActor $actor, string $operation, string $type, string $target, \Closure $run): InstallResult
+    {
+        $journal = app(LifecycleJournal::class);
+
+        try {
+            $operationId = $journal->begin($actor, $operation, $target);
+        } catch (AuditPersistenceException) {
+            return InstallResult::failure($type, 'The security audit is unavailable; nothing was changed.', [LifecycleJournal::AUDIT_INCOMPLETE]);
+        }
+
+        $this->deletionStarted = false;
+        $this->assetPurgeFailed = false;
+        $this->installCommitted = false;
+
+        try {
+            $result = $run();
+        } catch (\Throwable $e) {
+            $journal->finish($actor, $operation, $target, $operationId, false, $this->deletionStarted || $this->installCommitted ? LifecycleJournal::RECOVERY_REQUIRED : LifecycleJournal::NO_CHANGE, ['error' => class_basename($e)]);
+
+            throw $e;
+        }
+
+        $reason = match (true) {
+            $result->success => $this->assetPurgeFailed ? LifecycleJournal::PARTIAL : null,
+            in_array('rollback_incomplete', $result->errors, true), $this->deletionStarted => LifecycleJournal::RECOVERY_REQUIRED,
+            // The new files were promoted and committed; a later step failed (D review R4).
+            $this->installCommitted => LifecycleJournal::PARTIAL,
+            default => LifecycleJournal::NO_CHANGE,
+        };
+        $details = ['slug' => $result->slug, 'warnings' => count($result->warnings)];
+
+        if (! $journal->finish($actor, $operation, $target, $operationId, $result->success, $reason, $details) && $result->success) {
+            return InstallResult::failure(
+                $type,
+                ucfirst($type).' operation completed, but the security audit could not record it; review the '.$type.' before relying on it.',
+                [LifecycleJournal::AUDIT_INCOMPLETE],
+                $result->slug,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * The journal target of a ZIP install is the archive
+     * name (the slug is known only after extraction), so the journal runs under a lock keyed by
+     * that target; the slug lock is still taken by the install transaction.
+     *
+     * @param  'plugin'|'theme'  $type
+     */
+    private function journaledZip(LifecycleActor $actor, string $operation, string $type, string $zipPath, \Closure $run): InstallResult
+    {
+        try {
+            return ExtensionInstallTransaction::exclusively($this->typeRoot($type).'#archive', [basename($zipPath)], fn (): InstallResult => $this->journaled($actor, $operation, $type, basename($zipPath), $run));
+        } catch (ExtensionInstallBusyException $e) {
+            app(LifecycleJournal::class)->recordBusy($actor, $operation, basename($zipPath));
+
+            return InstallResult::failure($type, $e->getMessage(), [], null);
+        }
+    }
+
+    /**
+     * The deletion (journal included) runs under the
+     * extension's operation lock, so an activation, switch or update cannot start between the
+     * active check and the removal.
+     *
+     * @param  'plugin'|'theme'  $type
+     */
+    private function deleteExclusively(LifecycleActor $actor, string $type, string $slug): InstallResult
+    {
+        try {
+            return ExtensionInstallTransaction::exclusively(
+                $this->typeRoot($type),
+                [$slug],
+                function () use ($actor, $type, $slug): InstallResult {
+                    // Re-authorized under the lock, before the journal starts.
+                    LifecycleActor::authorize($actor, $type.'.delete', $slug);
+
+                    return $this->journaled($actor, $type.'.delete', $type, $slug, fn (): InstallResult => $this->delete($type, $slug));
+                },
+            );
+        } catch (ExtensionInstallBusyException $e) {
+            app(LifecycleJournal::class)->recordBusy($actor, $type.'.delete', $slug);
+
+            return InstallResult::failure($type, $e->getMessage(), [], $slug);
+        }
     }
 
     /**
@@ -112,89 +297,109 @@ class ExtensionInstaller
     private function delete(string $type, string $slug): InstallResult
     {
         try {
-            // 1. Strict slug validation (blocks "..", "/", "\\", uppercase, etc.).
-            $slugError = $this->validateSlug($slug);
-            if ($slugError !== null) {
-                return InstallResult::failure($type, $slugError, [], $slug);
+            $refusal = $this->deletionRefusal($type, $slug);
+
+            if (is_string($refusal)) {
+                return InstallResult::failure($type, $refusal, [], $slug);
             }
 
-            // 2. Resolve the path internally — never from the caller.
-            $root = $this->typeRoot($type);
-            $destination = $root . DIRECTORY_SEPARATOR . $slug;
+            $realDest = $refusal[0];
 
-            if (! File::isDirectory($destination)) {
-                return InstallResult::failure($type, ucfirst($type) . " \"{$slug}\" is not installed.", [], $slug);
-            }
+            // 5. Remove the directory recursively. From here a failure can leave a
+            //    partly removed directory (no backup): recovery required.
+            $this->deletionStarted = true;
 
-            // 3. realpath containment guard: resolved dir must be strictly inside
-            //    the type root (never the root itself, never outside it).
-            $realRoot = realpath($root);
-            $realDest = realpath($destination);
-
-            if ($realRoot === false || $realDest === false
-                || $realDest === $realRoot
-                || ! str_starts_with($realDest, $realRoot . DIRECTORY_SEPARATOR)) {
-                return InstallResult::failure(
-                    $type,
-                    "Refused to delete: the resolved path is outside the {$type}s directory.",
-                    [],
-                    $slug,
-                );
-            }
-
-            // 4. Active-extension protection.
-            if ($type === 'plugin') {
-                if ($this->isPluginActiveSafe($slug)) {
-                    return InstallResult::failure($type, 'Deactivate the plugin before deleting it.', [], $slug);
-                }
-            } else {
-                if ($this->activeThemeSlugSafe() === $slug) {
-                    return InstallResult::failure($type, 'Activate another theme before deleting this one.', [], $slug);
-                }
-
-                // Never leave the CMS with zero valid themes.
-                if (count($this->themes->all()) <= 1) {
-                    return InstallResult::failure($type, 'Cannot delete the only installed theme.', [], $slug);
-                }
-
-                // Active-child parent protection (EG-6, §24): refuse to delete a
-                // theme that the currently active child theme depends on as a
-                // parent — removing it would break the live hierarchy.
-                if ($this->themes->activeDependentsOf($slug) !== []) {
-                    return InstallResult::failure(
-                        $type,
-                        'The active theme depends on this theme as its parent. Switch themes before deleting it.',
-                        [],
-                        $slug,
-                    );
-                }
-            }
-
-            // 5. Remove the directory recursively.
             if (! File::deleteDirectory($realDest)) {
                 return InstallResult::failure($type, "The {$type} directory could not be deleted.", [], $slug);
             }
 
             // 5a. Remove the plugin's OWNED published public assets (public/vendor/<slug>). Safe no-op
             //     when it published none; only the plugin's own slug namespace is ever touched.
-            if ($type === 'plugin') {
-                $this->assetPublisher->purge($slug);
+            $warnings = [];
+
+            if ($type === 'plugin' && $this->assetPublisher->purge($slug)->status === AssetPublishResult::FAILED) {
+                // Reported, not ignored. The plugin is deleted; its public assets remain.
+                $this->assetPurgeFailed = true;
+                $warnings[] = 'The published public assets of the plugin could not be removed.';
             }
 
             $this->refreshDiscovery();
 
-            return InstallResult::ok($type, $slug, $realDest, ucfirst($type) . " \"{$slug}\" deleted.");
+            return InstallResult::ok($type, $slug, $realDest, ucfirst($type) . " \"{$slug}\" deleted.", $warnings);
         } catch (\Throwable $e) {
             return InstallResult::failure($type, 'Deletion failed: ' . $e->getMessage(), [], $slug);
         }
     }
 
     /**
+     * Steps 1–4 of the delete pipeline: the refusal message, or [realpath] when
+     * the directory may be removed.
+     *
+     * @param  'plugin'|'theme'  $type
+     * @return string|array{0: string}
+     */
+    private function deletionRefusal(string $type, string $slug): string|array
+    {
+        // 1. Strict slug validation (blocks "..", "/", "\\", uppercase, etc.).
+        $slugError = $this->validateSlug($slug);
+        if ($slugError !== null) {
+            return $slugError;
+        }
+
+        // 2. Resolve the path internally — never from the caller.
+        $root = $this->typeRoot($type);
+        $destination = $root . DIRECTORY_SEPARATOR . $slug;
+
+        if (! File::isDirectory($destination)) {
+            return ucfirst($type) . " \"{$slug}\" is not installed.";
+        }
+
+        // 3. realpath containment guard: resolved dir must be strictly inside
+        //    the type root (never the root itself, never outside it).
+        $realRoot = realpath($root);
+        $realDest = realpath($destination);
+
+        if ($realRoot === false || $realDest === false
+            || $realDest === $realRoot
+            || ! str_starts_with($realDest, $realRoot . DIRECTORY_SEPARATOR)) {
+            return "Refused to delete: the resolved path is outside the {$type}s directory.";
+        }
+
+        // 4. Active-extension protection.
+        if ($type === 'plugin') {
+            if ($this->isPluginActiveSafe($slug)) {
+                return 'Deactivate the plugin before deleting it.';
+            }
+        } else {
+            // The stored (committed) or the effective active theme.
+            if ($this->isThemeActiveSafe($slug)) {
+                return 'Activate another theme before deleting this one.';
+            }
+
+            // Never leave the CMS with zero valid themes.
+            if (count($this->themes->all()) <= 1) {
+                return 'Cannot delete the only installed theme.';
+            }
+
+            // Active-child parent protection (EG-6, §24): refuse to delete a
+            // theme that the currently active child theme depends on as a
+            // parent — removing it would break the live hierarchy.
+            if ($this->themes->activeDependentsOf($slug) !== []) {
+                return 'The active theme depends on this theme as its parent. Switch themes before deleting it.';
+            }
+        }
+
+        return [$realDest];
+    }
+
+    /**
      * Shared install pipeline for both extension types.
      *
      * @param  'plugin'|'theme'  $type
+     * @param  \Closure(string): void  $authorizeLocked  the final authorization,
+     *                                                 run once the slug lock is held and before any mutation
      */
-    private function install(string $type, string $manifestFile, string $zipPath, bool $overwrite): InstallResult
+    private function install(string $type, string $manifestFile, string $zipPath, bool $overwrite, \Closure $authorizeLocked, ?string $attestation = null, ?string $confirmedSha256 = null): InstallResult
     {
         if (! $this->isReady()) {
             return InstallResult::failure($type, 'The PHP "zip" extension is not available on this server.');
@@ -206,11 +411,30 @@ class ExtensionInstaller
         }
 
         $tempDir = $this->makeTempDir();
+        // Installer-owned private copy: the ONLY bytes that are verified and extracted (never the upload path).
+        $stagedZip = $tempDir . '.package.zip';
 
         try {
+            // 0. Package trust gate, before any extraction: stage the
+            //    upload privately, let the trust verifier + the manual-install policy decide on THOSE bytes, then re-check
+            //    the digest so the bytes extracted are exactly the bytes verified (TOCTOU).
+            if (! @copy($zipPath, $stagedZip)) {
+                return InstallResult::failure($type, 'The uploaded file could not be staged for installation.');
+            }
+            @chmod($stagedZip, 0400); // read-only for the rest of this attempt (defence in depth)
+
+            $decision = $this->trustGate->evaluate($type, $stagedZip, $attestation, $confirmedSha256);
+            if (! $decision->allowed()) {
+                return $this->trustFailure($type, $decision);
+            }
+
+            if ($decision->sha256() !== null && ! hash_equals($decision->sha256(), (string) hash_file('sha256', $stagedZip))) {
+                return $this->trustFailure($type, $decision->denied('package_changed_after_verification'));
+            }
+
             // 1. Open + validate every entry name BEFORE writing anything to disk.
             $zip = new ZipArchive();
-            if ($zip->open($zipPath) !== true) {
+            if ($zip->open($stagedZip) !== true) {
                 return InstallResult::failure($type, 'The uploaded file could not be opened as a ZIP archive.');
             }
 
@@ -268,6 +492,12 @@ class ExtensionInstaller
                 return InstallResult::failure($type, $slugError, [], $slug);
             }
 
+            // 5a. A trusted package's extracted manifest must be exactly the identity C-3 verified.
+            $verified = $decision->result?->classification->isTrusted() ? $decision->result->identity : null;
+            if ($verified !== null && ($verified->type !== $type || $verified->slug !== $slug || $verified->version !== (string) $data['version'])) {
+                return $this->trustFailure($type, $decision->denied('manifest_identity_mismatch'));
+            }
+
             // 6. Type-specific structural checks + collect non-fatal warnings.
             $warnings = [];
             $structureError = $type === 'theme'
@@ -297,6 +527,14 @@ class ExtensionInstaller
                 return InstallResult::failure($type, $e->getMessage(), [], $slug);
             }
 
+            try {
+                $authorizeLocked($slug);
+            } catch (\Throwable $e) {
+                $txn->rollback();
+
+                throw $e;
+            }
+
             if (File::isDirectory($destination)) {
                 $refusal = ! $overwrite
                     ? ucfirst($type) . " \"{$slug}\" is already installed. Enable “Overwrite existing files” to replace it."
@@ -304,7 +542,7 @@ class ExtensionInstaller
 
                 // The active theme renders through its parent chain, and an overwrite does not republish the
                 // parent's public assets: its new views would go live against stale assets. Refused exactly like
-                // deleting that parent (CORE-POST40-MAINTENANCE-P0-R1 P0-10).
+                // deleting that parent.
                 if ($refusal === null && $type === 'theme' && $this->themes->activeDependentsOf($slug) !== []) {
                     $refusal = 'The active theme depends on this theme as its parent. Switch themes before overwriting it.';
                 }
@@ -316,7 +554,7 @@ class ExtensionInstaller
                 }
             }
 
-            // 8. Staged swap (CORE-PLUGIN-UPGRADE-ATOMIC-ROLLBACK-R1): stage the candidate privately, back
+            // 8. Staged swap: stage the candidate privately, back
             //    up the previous directory + owned asset namespace, promote, then commit. Any failure
             //    before the commit restores the previous unit; nothing is deleted before then.
             try {
@@ -331,6 +569,7 @@ class ExtensionInstaller
                 }
 
                 $warnings = array_merge($warnings, $txn->commit());
+                $this->installCommitted = true;
             } catch (\Throwable $e) {
                 report($e);
 
@@ -355,26 +594,70 @@ class ExtensionInstaller
 
             $this->refreshDiscovery();
 
+            if ($decision->overridden) {
+                $this->recordOverride($type, $slug, (string) $data['version'], $decision);
+            }
+
             return InstallResult::ok(
                 $type,
                 $slug,
                 $destination,
                 ucfirst($type) . " \"{$slug}\" installed successfully. It is inactive — activate it when ready.",
                 $warnings,
-            );
+            )->withTrust($decision);
+        } catch (\TheNguyen\CMS\Security\SecurityInvariantViolation $e) {
+            // A refusal stays a refusal (same contract as the up-front check).
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
             return InstallResult::failure($type, 'Installation failed: ' . $this->safeMessage($e->getMessage()));
         } finally {
-            // Always clean up the temp directory, success or failure.
+            // Always clean up the temp directory and the staged package, success or failure.
             File::deleteDirectory($tempDir);
+            @chmod($stagedZip, 0600); // Windows cannot unlink a read-only file
+            @unlink($stagedZip);
         }
     }
 
     // ---------------------------------------------------------------------
     // ZIP file + entry validation
     // ---------------------------------------------------------------------
+
+    private function trustFailure(string $type, ManualInstallDecision $decision): InstallResult
+    {
+        return InstallResult::failure(
+            $type,
+            $decision->message(),
+            ['package_trust_' . $decision->outcome->value, $decision->reason],
+            $decision->result?->identity?->slug ?? $decision->declared?->slug,
+        )->withTrust($decision);
+    }
+
+    /**
+     * An explicit, per-attempt Super Admin override of an UNSIGNED / UNKNOWN_SIGNER package, recorded with
+     * the existing application log (no secrets, no paths). This is NOT a durable audit trail — durable
+     * override audit requires D-0a. The override never enrols the signer and persists no trust.
+     */
+    private function recordOverride(string $type, string $slug, string $version, ManualInstallDecision $decision): void
+    {
+        try {
+            Log::warning('TN CMS package trust override: unsigned/unknown-signer package installed.', [
+                'actor_id' => auth()->id(),
+                'type' => $type,
+                'slug' => $slug,
+                'version' => $version,
+                'sha256' => $decision->sha256(),
+                'classification' => $decision->result?->classification->value,
+                'reason' => $decision->result?->reason,
+                'mode' => $decision->mode->value,
+                'outcome' => 'installed',
+                'at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+            ]);
+        } catch (\Throwable) {
+            // Logging must never undo a completed install.
+        }
+    }
 
     private function validateZipFile(string $zipPath): ?string
     {
@@ -593,6 +876,18 @@ class ExtensionInstaller
             $warnings[] = 'The plugin declares service providers but ships no src/ directory.';
         }
 
+        // Unmet `requires` are reported, not
+        // refused: installing never activates, and activation enforces them.
+        try {
+            $report = app('cms.plugin_dependencies')->checkManifest((string) $data['slug'], $data['requires'] ?? null);
+
+            foreach ($report->messages() as $message) {
+                $warnings[] = 'Requirement not met (the plugin cannot be activated until it is): ' . $message . '.';
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return null;
     }
 
@@ -627,7 +922,7 @@ class ExtensionInstaller
     {
         try {
             return $type === 'theme'
-                ? $this->activeThemeSlugSafe() === $slug
+                ? $this->isThemeActiveSafe($slug)
                 : $this->isPluginActiveSafe($slug);
         } catch (\Throwable) {
             // If active-state can't be resolved, treat as active (safer: blocks
@@ -639,9 +934,20 @@ class ExtensionInstaller
     private function isPluginActiveSafe(string $slug): bool
     {
         try {
-            return $this->extensions->isPluginActive($slug);
+            // The committed state, read under the extension's operation lock.
+            return $this->extensions->isPluginActiveCommitted($slug);
         } catch (\Throwable) {
             return true; // err on the safe side — refuse the destructive action
+        }
+    }
+
+    /** The stored (committed) or the effective active theme. Unknown = active. */
+    private function isThemeActiveSafe(string $slug): bool
+    {
+        try {
+            return $this->themes->committedActiveSlug() === $slug || $this->activeThemeSlugSafe() === $slug;
+        } catch (\Throwable) {
+            return true;
         }
     }
 

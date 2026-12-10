@@ -18,10 +18,10 @@ use TheNguyen\CMS\ContentAuthority\ManagedContentEditUrl;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — the Filament admin adapters (real
+ * The Filament admin adapters (real
  * Livewire components): expected revision on edit forms, conflict reporting,
  * omitted-field semantics, per-record bulk outcome, managed-content redirect
- * and the record-aware form schema context (T-A4, T-B1, T-C1, T-C2).
+ * and the record-aware form schema context.
  */
 final class ContentAdminAuthorityTest extends TestCase
 {
@@ -98,7 +98,7 @@ final class ContentAdminAuthorityTest extends TestCase
         $handle->invoke($page, $post->fresh(), ['title' => 'Body', 'status' => 'draft']);
         $this->assertSame('<p>Keep me</p>', $post->translations()->where('locale', 'en')->value('content'));
 
-        // The field is present but cleared: the body is cleared (CORE-EDITOR-1B).
+        // The field is present but cleared: the body is cleared.
         $handle->invoke($page, $post->fresh(), ['title' => 'Body', 'status' => 'draft', 'content' => null]);
         $this->assertSame('', (string) $post->translations()->where('locale', 'en')->value('content'));
     }

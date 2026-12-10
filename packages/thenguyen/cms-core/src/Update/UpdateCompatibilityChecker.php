@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * Metadata-level compatibility gate (CORE-UPGRADE-2, §compatibility).
+ * Metadata-level compatibility gate.
  *
  * Screens a discovered {@see UpdateManifest} against the running environment
  * BEFORE any download, using only the values the operator can trust after they

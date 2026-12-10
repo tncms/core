@@ -10,7 +10,7 @@ use TheNguyen\CMS\Taxonomy\Directory\TermSearchCriteria;
 use TheNguyen\CMS\Taxonomy\Directory\TermSummary;
 
 /**
- * CORE-P16-1 — Filament option maps (term id → plain-text label) backed by the Core taxonomy
+ * Filament option maps (term id → plain-text label) backed by the Core taxonomy
  * directory. Used by {@see TermSelect} and by selects that only sometimes pick a term (menu items).
  *
  * Every map is bounded: a first page / search page is at most TaxonomyDirectory::DEFAULT_LIMIT

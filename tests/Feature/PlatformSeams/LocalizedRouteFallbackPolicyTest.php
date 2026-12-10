@@ -15,7 +15,7 @@ use TheNguyen\CMS\Localization\Dictionary\Exceptions\RouteKeyException;
 use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 Gate B — missing-locale policy for plugin route
+ * Missing-locale policy for plugin route
  * segments: explicit segment → default locale uses the route key (existing
  * Core contract, validated) → opted-in fallback to the default-locale segment
  * (materialized, validated, collision-checked) → otherwise refused.
@@ -25,7 +25,7 @@ final class LocalizedRouteFallbackPolicyTest extends TestCase
     use PlatformSeamFixtures;
     use RefreshDatabase;
 
-    /** Lottery P05 frozen table — must stay accepted on a vi+en site. */
+    /** Frozen lottery table — must stay accepted on a vi+en site. */
     private const LOTTERY_SHAPE = [
         'xo-so-truc-tiep' => ['en' => 'live-results'],
         'ket-qua-xo-so' => ['en' => 'lottery-results'],
@@ -215,7 +215,7 @@ final class LocalizedRouteFallbackPolicyTest extends TestCase
         app()->instance('routes.cached', true);
 
         try {
-            app('cms.extension')->deactivatePlugin('seam-lotto');
+            app('cms.extension')->deactivatePlugin('seam-lotto', actor: \Tests\Support\TrustedLifecycle::actor());
             $this->assertFileDoesNotExist($cache);
         } finally {
             @unlink($cache);

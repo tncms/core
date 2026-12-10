@@ -10,7 +10,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Language;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — language changes made through the real write path
+ * Language changes made through the real write path
  * (LanguageManager, used by the admin Create/Edit/Delete language pages) invalidate the
  * manager's memoised default/active state within the same process, so the account and
  * auth surface and cms_localized_route() follow them immediately.

@@ -9,7 +9,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-R1 Gate F: locale-correct URLs from Core's locale authority,
+ * Locale-correct URLs from Core's locale authority,
  * valid hreflang, no links to missing translations, no cross-locale
  * duplicates, and no phantom sets when a new locale is activated before
  * plugins translate it.

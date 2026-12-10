@@ -11,7 +11,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-SITEMAP-SEO-ADOPTION (owner contract B): the public slug URL of the Page
+ * The public slug URL of the Page
  * that currently renders at `/` answers 301 to the locale's canonical home URL
  * (LanguageManager::localizedUrl($locale, '/')). Only that page, only its public
  * slug routes; reassignment restores normal behaviour.
@@ -50,7 +50,7 @@ final class HomepageSlugRedirectTest extends TestCase
             File::put($dir.'/views/pages/home.blade.php', 'HOME');
         }
         File::put($dir.'/theme.json', (string) json_encode(['name' => 'SM HR', 'slug' => self::THEME, 'version' => '1.0.0', 'author' => 't']));
-        $this->assertTrue(app('cms.theme')->activate(self::THEME));
+        $this->assertTrue(app('cms.theme')->activate(self::THEME, actor: \Tests\Support\TrustedLifecycle::actor()));
     }
 
     private function conventionalHome(): Content

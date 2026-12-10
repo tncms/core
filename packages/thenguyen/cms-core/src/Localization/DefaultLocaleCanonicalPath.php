@@ -10,8 +10,8 @@ use TheNguyen\CMS\Localization\Dictionary\RouteSegmentDictionary;
 use TheNguyen\CMS\Services\LanguageManager;
 
 /**
- * Canonical default-locale paths for localized base spellings
- * (CORE-PLATFORM-SEAMS-R2).
+ * Canonical default-locale paths for localized base spellings.
+ *
  *
  * Core's contract: the default locale renders the canonical route key
  * unprefixed (PlatformRouteDictionary; content/term/commerce resolvers). A site

@@ -12,7 +12,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Http\RateLimiting\FrontendAuthRateLimits as Limits;
 
 /**
- * CORE-40-ACCOUNT-SHELL-LOCALE-R1 — frontend auth POST throttles: identity + IP
+ * Frontend auth POST throttles: identity + IP
  * keyed, no global bucket, framework 429, identical for known and unknown
  * accounts, shared by the unprefixed and localized twins, not applied to the
  * Filament admin login.

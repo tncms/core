@@ -8,7 +8,7 @@ use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\View\BreadcrumbItemViewModel;
 
 /**
- * Resolves the semantic breadcrumb trail for a post-detail page (CORE-BLOG-1).
+ * Resolves the semantic breadcrumb trail for a post-detail page.
  * Core owns the policy (localized Home, optional primary category, current post);
  * the theme renders the returned list and never parses URLs or queries taxonomy.
  */

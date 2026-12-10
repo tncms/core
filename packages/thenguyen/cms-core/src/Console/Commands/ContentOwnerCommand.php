@@ -9,7 +9,7 @@ use TheNguyen\CMS\Content\Extension\ContentFallbackPolicy;
 use TheNguyen\CMS\Content\Extension\ContentOwnershipException;
 
 /**
- * Operator control of content ownership (CORE-CONTENT-EXT-R1, D-7).
+ * Operator control of content ownership.
  *
  *   cms:content-owner show {content}
  *   cms:content-owner assign {content} {owner} --fallback=core_render|hide_404|temporary_503 [--from=current-owner] --actor=<operator> [--reason=...]
@@ -18,8 +18,8 @@ use TheNguyen\CMS\Content\Extension\ContentOwnershipException;
  * --from must name the owner the operator expects (omit it for Core content),
  * so a concurrent change is refused rather than overwritten. --actor (user id
  * or email) names the operator, who must hold `content.authority.recover`;
- * the change is audited with that operator and the reason
- * (CORE-UNIFIED-OWNERSHIP-R1).
+ * the change is audited with that operator and the reason.
+ *
  */
 class ContentOwnerCommand extends Command
 {

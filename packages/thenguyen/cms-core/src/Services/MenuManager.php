@@ -195,7 +195,7 @@ class MenuManager
         foreach ($byParent[$parentId] ?? [] as $item) {
             $meta = $item->resolvedMeta($locale);
 
-            // CORE-MENU-URL-1 — the public hydration boundary revalidates every
+            // The public hydration boundary revalidates every
             // resolved URL (custom, legacy shared-column, imported, or entity-derived)
             // through the canonical policy BEFORE it reaches any theme href sink. An
             // unsafe scheme is dropped to an empty, non-executable URL and marked

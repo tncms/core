@@ -13,8 +13,8 @@ use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
 
 /**
- * CORE-EXTENSION-TRUST S2 — invocation authority vs viewer authority (brief
- * §3.1, §3.4, matrix T13). Editing content never grants a component's viewer
+ * Invocation authority vs viewer authority.
+ * Editing content never grants a component's viewer
  * permission; the context is server-derived and the permission check is strict.
  */
 final class TrustedComponentAuthorizationTest extends TestCase

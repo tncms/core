@@ -283,12 +283,12 @@ final class PluginAssetPublishingTest extends TestCase
             'assets' => ['source' => 'public'],
         ], ['src/Provider.php' => '<?php', 'public/widget.js' => 'w']);
 
-        $result = app('cms.extension_installer')->installPluginFromZip($zip, false);
+        $result = app('cms.extension_installer')->installPluginFromZip($zip, false, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertTrue($result->success, $result->message);
         $this->assertFileExists($installRoot.'/mywidget/plugin.json');
         $this->assertFileExists($publicBase.'/mywidget/widget.js');
 
-        $del = app('cms.extension_installer')->deletePlugin('mywidget');
+        $del = app('cms.extension_installer')->deletePlugin('mywidget', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertTrue($del->success, $del->message);
         $this->assertDirectoryDoesNotExist($publicBase.'/mywidget', 'Uninstall must purge owned public assets.');
     }
@@ -302,7 +302,7 @@ final class PluginAssetPublishingTest extends TestCase
             'name' => 'Plain', 'slug' => 'plainplugin', 'version' => '1.0.0', 'author' => 'ACME',
         ], ['src/Provider.php' => '<?php']);
 
-        $result = app('cms.extension_installer')->installPluginFromZip($zip, false);
+        $result = app('cms.extension_installer')->installPluginFromZip($zip, false, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertTrue($result->success, $result->message);
         $this->assertFileExists($installRoot.'/plainplugin/plugin.json');
         $this->assertDirectoryDoesNotExist($publicBase.'/plainplugin');
@@ -319,7 +319,7 @@ final class PluginAssetPublishingTest extends TestCase
             'assets' => ['source' => 'public'],
         ], ['src/Provider.php' => '<?php']);
 
-        $result = app('cms.extension_installer')->installPluginFromZip($zip, false);
+        $result = app('cms.extension_installer')->installPluginFromZip($zip, false, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertFalse($result->success, 'Install must fail when declared assets are missing.');
         $this->assertDirectoryDoesNotExist($installRoot.'/brokenassets', 'Failed install must roll back the plugin dir.');
         $this->assertDirectoryDoesNotExist($publicBase.'/brokenassets');
@@ -343,6 +343,11 @@ final class PluginAssetPublishingTest extends TestCase
         @mkdir($installRoot, 0o755, true);
         @mkdir($publicBase, 0o755, true);
         config(['cms.paths.plugins' => $installRoot, 'cms.paths.plugin_assets' => $publicBase]);
+
+        // Lifecycle operations are journaled before they run
+        // and refuse when the audit table is unavailable, so the installer needs the
+        // Core audit schema (a migrated installation always has it).
+        $this->artisan('migrate', ['--path' => 'packages/thenguyen/cms-core/database/migrations/2026_12_01_000001_create_cms_security_events_table.php'])->assertSuccessful();
 
         return [$installRoot, $publicBase];
     }

@@ -174,7 +174,7 @@ class PostResource extends Resource
 
                         DateTimePicker::make('published_at')
                             ->label(tn_trans('Publish date'))
-                            // TZ-4: the picker shows and stores times in the application timezone.
+                            // The picker shows and stores times in the application timezone.
                             ->helperText(static fn (): string => tn_trans('Timezone: :timezone', ['timezone' => (string) config('app.timezone', 'UTC')])),
 
                         Toggle::make('is_featured')
@@ -206,9 +206,9 @@ class PostResource extends Resource
 
                 Section::make(tn_trans('Categories'))
                     ->schema([
-                        // CORE-P16-1: bounded directory search instead of loading every category.
+                        // Bounded directory search instead of loading every category.
                         TermSelect::make('category_ids')
-                            // A14: the visually hidden label names the select trigger.
+                            // The visually hidden label names the select trigger.
                             ->label(tn_trans('Categories'))
                             ->hiddenLabel()
                             ->multiple()
@@ -262,7 +262,7 @@ class PostResource extends Resource
                 TextColumn::make('title')
                     ->label(tn_trans('Title'))
                     ->state(fn (Content $record): string => $record->translatedTitle(editing_locale()))
-                    // ER-5 (WCAG 3.1.2): the title is in its translation's language, not the interface language.
+                    // WCAG 3.1.2: the title is in its translation's language, not the interface language.
                     ->extraAttributes(fn (Content $record): array => array_filter(['lang' => $record->translatedTitleLocale(editing_locale())]))
                     ->searchable(query: static function (Builder $query, string $search): Builder {
                         return $query->whereHas('translations', function (Builder $q) use ($search): void {
@@ -301,7 +301,7 @@ class PostResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
-                // Preview (CORE-L10N.1B P3.1). ONE locale-aware producer for
+                // Preview. ONE locale-aware producer for
                 // published + draft alike: cms.preview_url resolves the public
                 // localized URL for a published/translated record, else a signed
                 // preview URL, never '#'. From the list there is no editing

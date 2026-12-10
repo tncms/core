@@ -72,7 +72,7 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
                 ->select(['cms_contents.id', 'cms_contents.type', 'cms_contents.status', 'cms_contents.updated_at', 'cms_contents.published_at']);
 
             // The page rendered at `/` is the home entry; its own slug URL would
-            // be a duplicate of it (CORE-SITEMAP-S02).
+            // be a duplicate of it.
             if ($type === 'pages' && ($front = $this->frontPageId()) !== null) {
                 $query->where('cms_contents.id', '!=', $front);
             }
@@ -90,12 +90,9 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
                     ->where('sm_t.slug', '!=', ''))
                 // An archive is listed only when it has at least one post that is
                 // itself listed in this locale, decided live in SQL, never from
-                // stored counters (CORE-SITEMAP-S02).
-                ->whereExists($this->eligibleContent('post', $locale)
-                    ->selectRaw('1')
-                    ->join('cms_content_terms as sm_ct', 'sm_ct.content_id', '=', 'cms_contents.id')
-                    ->whereColumn('sm_ct.term_id', 'cms_terms.id')
-                    ->toBase());
+                // stored counters — on the term itself or on
+                // any live descendant (a silo hub).
+                ->whereRaw(...$this->termsWithListedPosts($query, $locale));
 
             // The archive's OWN robots policy decides its listing; a noindex post
             // still counts toward its archive's presence above (public content).
@@ -103,6 +100,37 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
         }
 
         return null;
+    }
+
+    /**
+     * `cms_terms.id IN (...)`: the terms that carry a post listed in $locale, plus every ancestor
+     * reached through live (not soft-deleted) terms of the same taxonomy. One uncorrelated recursive
+     * CTE per query (SQLite 3.8.3+, MySQL 8, MariaDB 10.2+), so the per-chunk query count is unchanged.
+     * UNION (not UNION ALL) drops repeats, so a malformed parent cycle ends instead of looping.
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private function termsWithListedPosts(Builder $outer, string $locale): array
+    {
+        $g = $outer->getQuery()->getGrammar();
+        // Anchor: one short-circuiting EXISTS per live term (as before the fix), not one per pivot row.
+        $posts = $this->eligibleContent('post', $locale)
+            ->selectRaw('1')
+            ->join('cms_content_terms as sm_ct', 'sm_ct.content_id', '=', 'cms_contents.id')
+            ->whereColumn('sm_ct.term_id', 'sm_a.id')
+            ->toBase();
+
+        $sql = 'with recursive sm_up (id) as ('
+            .'select '.$g->wrap('sm_a.id').' from '.$g->wrapTable('cms_terms as sm_a')
+            .' where '.$g->wrap('sm_a.deleted_at').' is null and exists ('.$posts->toSql().')'
+            .' union select '.$g->wrap('sm_p.id').' from sm_up'
+            .' inner join '.$g->wrapTable('cms_terms as sm_c').' on '.$g->wrap('sm_c.id').' = sm_up.id'
+            .' inner join '.$g->wrapTable('cms_terms as sm_p').' on '.$g->wrap('sm_p.id').' = '.$g->wrap('sm_c.parent_id')
+            .' and '.$g->wrap('sm_p.taxonomy_id').' = '.$g->wrap('sm_c.taxonomy_id')
+            .' where '.$g->wrap('sm_c.deleted_at').' is null and '.$g->wrap('sm_p.deleted_at').' is null'
+            .') select id from sm_up';
+
+        return [$g->wrap('cms_terms.id').' in ('.$sql.')', $posts->getBindings()];
     }
 
     /**
@@ -121,7 +149,7 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
                 ->where('sm_t.locale', $locale)
                 ->where('sm_t.slug', '!=', '')
                 // core_render of an inactive owner's content needs a body in THIS
-                // locale, exactly like the page (CORE-UNIFIED-OWNERSHIP-R1).
+                // locale, exactly like the page.
                 ->where(static fn ($w) => $w->whereNull('cms_contents.managed_by')
                     ->orWhereIn('cms_contents.managed_by', $active)
                     ->orWhere(static fn ($b) => $b->whereNotNull('sm_t.content')->where('sm_t.content', '!=', ''))));
@@ -130,8 +158,8 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
     }
 
     /**
-     * Leave out items whose per-item robots policy is noindex
-     * (CORE-SEO-POLICY-AND-ADMIN-LOCALE-R1). Applied only to the listed rows,
+     * Leave out items whose per-item robots policy is noindex.
+     * Applied only to the listed rows,
      * never to the archive-presence subquery.
      */
     private function withoutNoindexItems(Builder $query, string $table): Builder
@@ -144,10 +172,10 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
 
     /**
      * Whether the Page rendered at `/` is noindex: the home then follows that
-     * policy and has no entry (CORE-SEO-RELEASE-HARDENING-R1, H2). Saving the
+     * policy and has no entry. Saving the
      * page or the front-page selection invalidates Core's manifest. A front
      * Page without a translation in $locale makes that language's home noindex
-     * too, so it has no entry there (CORE-RELEASE-BLOCKERS-R1, TD-R3).
+     * too, so it has no entry there.
      */
     private function homeNoindex(string $locale): bool
     {
@@ -266,10 +294,10 @@ final class CoreSitemapProvider extends KeysetSitemapProvider
 
     /**
      * Owner noindex exclusions: one marker query, then one policy call per
-     * active owner (ADR D9). Owners with an SEO provider but no
+     * active owner. Owners with an SEO provider but no
      * ContentSitemapPolicy, and throwing policies, exclude their ids. A
-     * LocalizedContentSitemapPolicy is asked for the chunk locale
-     * (CORE-38-TOPLIST-SEAMS-R1).
+     * LocalizedContentSitemapPolicy is asked for the chunk locale.
+     *
      *
      * @param  list<int|string>  $ids
      * @return array<int, true>

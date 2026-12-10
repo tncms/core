@@ -16,7 +16,7 @@ use TheNguyen\CMS\Models\Menu;
 use TheNguyen\CMS\Models\MenuItem;
 
 /**
- * CORE-40-H-Z1-M3 — Filament draws a boolean IconColumn as an aria-hidden SVG with no text, so the
+ * Filament draws a boolean IconColumn as an aria-hidden SVG with no text, so the
  * yes / no state of a populated row reaches no assistive technology (WCAG 1.1.1, 1.3.1). Every Core
  * boolean icon cell must expose its state as a localized text alternative.
  */
@@ -35,7 +35,7 @@ final class BooleanIconStateTextTest extends TestCase
     private function signIn(string $locale): void
     {
         $admin = User::factory()->create(['admin_locale' => $locale]);
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
- * Canonical CMS Cache policy (CORE-OPTIMIZE-1).
+ * Canonical CMS Cache policy.
  *
  * Core modules, themes and future plugins consume the caching posture through
  * this authority instead of reading the raw setting key:

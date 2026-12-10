@@ -14,7 +14,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 
 /**
- * CORE-P12-4 — a plugin's frontend Livewire component on a Core-locale account
+ * A plugin's frontend Livewire component on a Core-locale account
  * route keeps the request's locale and account context on its updates.
  *
  * Livewire posts every update to its own endpoint (`web` middleware only) and

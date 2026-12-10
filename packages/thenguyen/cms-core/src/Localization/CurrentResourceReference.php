@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Localization;
 use InvalidArgumentException;
 
 /**
- * CORE-L10N.1B (Phase P3.3) — a typed, immutable, resource-agnostic reference to
+ * A typed, immutable, resource-agnostic reference to
  * the current frontend resource.
  *
  * It answers only WHAT the current resource is (its platform type, the backing

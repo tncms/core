@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * CORE-SITEMAP-ADMIN-R1 — data-only, additive, idempotent.
+ * Data-only, additive, idempotent.
  *
  * Seeds the three new sitemap policy settings with the values that preserve
  * the existing behaviour (enabled, nothing excluded), as autoloaded rows, so

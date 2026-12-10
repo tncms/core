@@ -12,7 +12,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP-R1 Gates D and J: one Core-owned provider registry with
+ * One Core-owned provider registry with
  * call-site plugin identity, lifecycle-aware consultation, strict URL
  * validation (origin, locale, route ownership, escaping) and per-provider
  * failure isolation.
@@ -95,12 +95,12 @@ final class SitemapPluginProviderTest extends TestCase
         $this->assertContains('sm-lib-books-vi-1', $this->indexNames());
 
         // Persisted deactivation (as another process would): the provider is still in memory.
-        settings()->set('extensions.active_plugins', ['sm-other'], 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', ['sm-other'], 'array');
 
         $this->get('/sitemaps/sm-lib-books-vi-1.xml')->assertNotFound();
         $this->assertNotContains('sm-lib-books-vi-1', $this->indexNames(), 'no stale index reference');
 
-        settings()->set('extensions.active_plugins', ['sm-lib', 'sm-other'], 'array');
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', ['sm-lib', 'sm-other'], 'array');
         $this->assertContains('sm-lib-books-vi-1', $this->indexNames());
     }
 

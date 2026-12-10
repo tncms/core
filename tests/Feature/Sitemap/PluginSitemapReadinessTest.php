@@ -13,7 +13,7 @@ use Tests\Feature\Sitemap\Concerns\SitemapFixtures;
 use Tests\TestCase;
 
 /**
- * CORE-SITEMAP plugin readiness: the disposable `sm-consumer` plugin
+ * Plugin sitemap readiness: the disposable `sm-consumer` plugin
  * (tests/Fixtures/SitemapConsumer) goes through the real lifecycle —
  * PluginLifecycleManager activation (its own migration), ExtensionManager boot
  * (provider + routes/web.php), deactivation — with Knowledge Library-, Lottery-
@@ -43,7 +43,7 @@ final class PluginSitemapReadinessTest extends TestCase
     /** Activate through the lifecycle manager, then boot in real route order. */
     private function activate(): void
     {
-        $result = app('cms.plugin_lifecycle')->activate(self::SLUG);
+        $result = app('cms.plugin_lifecycle')->activate(self::SLUG, actor: \Tests\Support\TrustedLifecycle::actor());
         $this->assertTrue($result->success, (string) $result->error);
         $this->boot();
     }
@@ -138,7 +138,7 @@ final class PluginSitemapReadinessTest extends TestCase
         $this->seedFixture();
         $this->assertNotSame([], $this->pluginParts());
 
-        $this->assertTrue(app('cms.plugin_lifecycle')->deactivate(self::SLUG));
+        $this->assertTrue(app('cms.plugin_lifecycle')->deactivate(self::SLUG, actor: \Tests\Support\TrustedLifecycle::actor()));
 
         $this->assertSame([], $this->pluginParts(), 'index no longer references the plugin');
         $this->get('/sitemaps/sm-consumer-kb_articles-vi-1.xml')->assertNotFound();

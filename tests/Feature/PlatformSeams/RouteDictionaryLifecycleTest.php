@@ -17,7 +17,7 @@ use TheNguyen\CMS\Localization\Dictionary\RouteKey;
 use TheNguyen\CMS\Localization\Routing\LocalizedRouteRegistrar;
 
 /**
- * CORE-PLATFORM-SEAMS-R2 Gate C — deterministic dictionary lifecycle:
+ * Deterministic dictionary lifecycle:
  * REGISTRATION → VALIDATION → COMPOSITION → FINALIZATION → ROUTE CONSUMPTION.
  *
  *   A reads the dictionary in register()     → A fails alone (lifecycle exception), serves no routes
@@ -78,7 +78,7 @@ final class RouteDictionaryLifecycleTest extends TestCase
     private function bootInOrder(array $order): array
     {
         $this->freshBootState();
-        app('cms.settings')->set('extensions.active_plugins', $order);
+        \Tests\Support\ProtectedSettingsFixture::set('extensions.active_plugins', $order);
         settings()->clearCache();
 
         foreach (['life-a', 'life-b', 'life-c', 'life-d'] as $slug) {

@@ -13,7 +13,7 @@ use TheNguyen\CMS\Services\CmsCachePolicy;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * CORE-OPTIMIZE-2 §9/§12/§13/§37 — read-only diagnostics aggregator.
+ * Read-only diagnostics aggregator.
  */
 class CmsCacheDiagnosticsTest extends TestCase
 {

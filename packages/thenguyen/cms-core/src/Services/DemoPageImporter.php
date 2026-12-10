@@ -7,7 +7,7 @@ namespace TheNguyen\CMS\Services;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * Demo pages importer (CORE-THEME-2): creates/updates the Pages a theme demo
+ * Demo pages importer: creates/updates the Pages a theme demo
  * preset declares in its `pages` file. Core owns every database write — the
  * theme only ships the declarative JSON.
  *
@@ -143,7 +143,7 @@ class DemoPageImporter
                     }
                 }
             } catch (\Throwable $e) {
-                $warnings[] = "page '{$key}' could not be imported: ".$e->getMessage();
+                $warnings[] = DemoImporter::failureWarning("page '{$key}' could not be imported", $e);
 
                 continue;
             }

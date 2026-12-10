@@ -1,5 +1,5 @@
 {{--
-    CORE-H-Z1-REMEDIATION-R3, ER-9 (WCAG 2.2.1 Timing Adjustable; data safety). The admin session ends after
+    WCAG 2.2.1 Timing Adjustable; data safety. The admin session ends after
     config('session.lifetime') minutes without a request (120 by default). Before R3 nothing warned the user, and
     a Save after the end was silent: Filament's Livewire error interceptor prevented Livewire's own "page expired"
     prompt and tried to show its error toast through another Livewire request, which failed with 419 as well.

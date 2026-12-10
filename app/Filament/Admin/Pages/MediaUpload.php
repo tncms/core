@@ -31,7 +31,7 @@ class MediaUpload extends Page
     protected string $view = 'filament.admin.pages.media-upload';
 
     /**
-     * Upload needs media.upload (CORE-40-FRONTEND-MEDIA-R1 S-M1). Filament applies this to the
+     * Upload needs media.upload. Filament applies this to the
      * page route, the navigation item and every Livewire request to the page; the save callback
      * re-checks it as well, so a grant revoked while the page is open stops the next upload.
      */

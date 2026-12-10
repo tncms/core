@@ -12,13 +12,23 @@ use TheNguyen\CMS\Services\PermissionManager;
  * Adds CMS role/permission awareness to a user model (v1.0.0-beta.3).
  *
  * Applied to App\Models\User. All permission logic is delegated to the
- * PermissionManager so the rules (super-admin bypass, config-email fallback,
- * fail-open before the RBAC system is initialised) live in exactly one place.
+ * PermissionManager so the rules (super-admin role bypass, fail-closed when the
+ * RBAC state is unavailable) live in exactly one place.
  *
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Role> $roles
  */
 trait HasCmsRoles
 {
+    /**
+     * A password or e-mail change raises the user's
+     * security revision; the acting user's own session is re-stamped.
+     */
+    public static function bootHasCmsRoles(): void
+    {
+        static::saving(static fn ($user) => \TheNguyen\CMS\Security\SecurityRevision::onSaving($user));
+        static::saved(static fn ($user) => \TheNguyen\CMS\Security\SecurityRevision::onSaved($user));
+    }
+
     /**
      * Roles assigned to this user.
      */

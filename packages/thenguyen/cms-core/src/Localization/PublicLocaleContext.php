@@ -10,7 +10,7 @@ use TheNguyen\CMS\Services\LanguageManager;
 use TheNguyen\CMS\Services\LocalePreferenceManager;
 
 /**
- * CORE-L10N.1B — the concrete {@see PublicLocaleContextContract}.
+ * The concrete {@see PublicLocaleContextContract}.
  *
  * The public locale is whatever the language authority currently holds for the request
  * ({@see LanguageManager::currentCode()}) — set by the active routing strategy (the prefix

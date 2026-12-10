@@ -13,7 +13,7 @@ use TheNguyen\CMS\Localization\RouteDescriptor;
 use TheNguyen\CMS\Services\LocalePreferenceManager;
 
 /**
- * CORE-L10N.1B — the Core-owned session compatibility strategy.
+ * The Core-owned session compatibility strategy.
  *
  * The public locale comes from Core's {@see LocalePreferenceManager} (the `cms.frontend_locale`
  * session / `users.frontend_locale`), NOT a plugin store. Localized URLs keep the SAME path —

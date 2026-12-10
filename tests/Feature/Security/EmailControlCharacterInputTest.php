@@ -19,7 +19,7 @@ use TheNguyen\CMS\Http\Middleware\InstallerSession;
 use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
 
 /**
- * CORE-40-INSTALLER-INPUT-CLOSURE-R1 (R-INP-1): a NUL byte inside the local part (`us\0er@example.test`)
+ * A NUL byte inside the local part (`us\0er@example.test`)
  * passes Laravel's `email` / `email:rfc` rule on laravel/framework v12.69.3 + egulias/email-validator 4.0.4,
  * is stored as-is, and later makes Symfony Mime throw while a message to it is built — HTTP 500 on
  * registration with verification enabled, after the user row was already written. Every Core identity /
@@ -88,15 +88,33 @@ final class EmailControlCharacterInputTest extends TestCase
 
     public function test_registration_with_verification_still_works_for_a_valid_address(): void
     {
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
+        Notification::fake();
+        config(['cms.auth.registration_enabled' => true, 'cms.auth.email_verification_required' => true]);
+
+        $this->post('/register', [
+            'name' => 'Plain', 'email' => 'plain.user@example.test',
+            'password' => 'password123', 'password_confirmation' => 'password123',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['email' => 'plain.user@example.test']);
+    }
+
+    public function test_registration_rejects_a_non_ascii_identity_address(): void
+    {
+        // Identity e-mails are ASCII-only
+        // (previously a Unicode address was accepted here).
         Notification::fake();
         config(['cms.auth.registration_enabled' => true, 'cms.auth.email_verification_required' => true]);
 
         $this->post('/register', [
             'name' => 'Plain', 'email' => 'üser@bücher.example',
             'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasErrors('email');
 
-        $this->assertDatabaseHas('users', ['email' => 'üser@bücher.example']);
+        $this->assertDatabaseMissing('users', ['email' => 'üser@bücher.example']);
     }
 
     #[DataProvider('unsafeAddresses')]
@@ -209,6 +227,8 @@ final class EmailControlCharacterInputTest extends TestCase
     private function actingAsAdmin(): User
     {
         $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.test', 'password' => bcrypt('secret-password')]);
+        // Authority is the super-admin role (unseeded RBAC denies).
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
 
         return $admin;

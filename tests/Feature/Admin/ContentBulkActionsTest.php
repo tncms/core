@@ -19,7 +19,7 @@ use TheNguyen\CMS\Models\Slug;
 use TheNguyen\CMS\Services\ContentManager;
 
 /**
- * CORE-CONTENT-ADMIN-UX-1 — Posts/Pages bulk status + delete actions and the
+ * Posts/Pages bulk status + delete actions and the
  * toggleable featured-image column.
  *
  * The suite drives the real Filament Livewire list components (not just the
@@ -43,7 +43,7 @@ final class ContentBulkActionsTest extends TestCase
         // that never fail open, so this admin is an explicitly configured
         // super-admin (other tests here seed restricted roles).
         $admin = User::factory()->create();
-        config(['cms.super_admin_emails' => [$admin->email]]);
+        \Tests\Support\SuperAdminFixture::grant($admin);
         $this->actingAs($admin);
     }
 

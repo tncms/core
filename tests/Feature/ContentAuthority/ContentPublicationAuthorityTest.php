@@ -14,7 +14,7 @@ use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Models\Content;
 
 /**
- * CORE-STRUCTURED-CONTENT-AUTHORITY-R1 — publication + ownership enforcement at
+ * Publication + ownership enforcement at
  * the ContentManager service boundary (T-B1…T-B5). Default role bundles from
  * CmsRolePermissionSeeder: author = posts.view/create/edit (no publish/delete),
  * editor = posts.* incl. publish (no *_others), admin = all but *_others/recover.
@@ -172,17 +172,25 @@ final class ContentPublicationAuthorityTest extends TestCase
 
     public function test_uninitialised_rbac_never_grants_publication_or_others_rights(): void
     {
-        // Languages only: no roles exist, RBAC is uninitialised (fail-open for base checks).
+        // Languages only: no roles exist, RBAC is uninitialised. The
+        // base checks fail closed too, so even creating a draft is refused (until
+        // .41 the base checks failed open and only publication was refused).
         $this->seed(CmsLanguageSeeder::class);
         $this->actingAs($user = User::factory()->create());
 
-        $draft = $this->contents()->create(['type' => 'post', 'locale' => 'en', 'title' => 'Fresh install draft'], $this->ctx());
-        $this->contents()->update($draft, ['locale' => 'en', 'title' => 'Still allowed'], $draft->revision, $this->ctx());
+        $this->assertDenied('unauthorized_create', fn () => $this->contents()->create(['type' => 'post', 'locale' => 'en', 'title' => 'Fresh install draft'], $this->ctx()));
+        $draft = Content::query()->create(['type' => 'post', 'status' => 'draft', 'author_id' => $user->id]);
 
-        $this->assertDenied('unauthorized_publish', fn () => $this->contents()->changeStatus($draft, 'published', $draft->refresh()->revision, $this->ctx()));
+        try {
+            $this->contents()->changeStatus($draft, 'published', $draft->refresh()->revision, $this->ctx());
+            $this->fail('publication allowed with uninitialised RBAC');
+        } catch (ContentWriteException) {
+            $this->assertSame('draft', $draft->refresh()->status);
+        }
 
         $foreign = Content::query()->create(['type' => 'post', 'status' => 'draft', 'author_id' => User::factory()->create()->id]);
-        $this->assertDenied('unauthorized_edit_others', fn () => $this->contents()->update($foreign, ['locale' => 'en', 'title' => 'x'], 0, $this->ctx()));
+        // Fail-closed: refused already at the base edit permission.
+        $this->assertDenied('unauthorized_edit', fn () => $this->contents()->update($foreign, ['locale' => 'en', 'title' => 'x'], 0, $this->ctx()));
     }
 
     public function test_unattributed_writes_are_refused_and_cli_is_not_authority(): void

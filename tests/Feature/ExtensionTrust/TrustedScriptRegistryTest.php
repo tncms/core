@@ -13,7 +13,7 @@ use TheNguyen\CMS\Models\TrustedScriptApprovalEvent;
 use TheNguyen\CMS\Services\TrustedScriptApprovalStore;
 
 /**
- * CORE-EXTENSION-TRUST S1 — Gates D/E/F registry behaviour.
+ * Registry behaviour.
  * Matrix: T5, T10, T11, T14, T18; N1, N2, N3, N7, N8, N10; request isolation.
  */
 final class TrustedScriptRegistryTest extends TestCase
@@ -186,7 +186,7 @@ final class TrustedScriptRegistryTest extends TestCase
         $this->assertTrue($caller->enqueue('turnstile'));
         $this->assertStringContainsString(self::TURNSTILE, $this->footerBucket());
 
-        app('cms.extension')->deactivatePlugin('ts-alpha');
+        app('cms.extension')->deactivatePlugin('ts-alpha', actor: \Tests\Support\TrustedLifecycle::actor());
         $this->freshRequest();
 
         $this->assertFalse($caller->enqueue('turnstile'));

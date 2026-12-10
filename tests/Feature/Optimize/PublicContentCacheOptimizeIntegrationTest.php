@@ -11,8 +11,8 @@ use TheNguyen\CMS\Services\CmsCachePolicy;
 use TheNguyen\CMS\Services\PublicContentCacheManager;
 
 /**
- * CORE-OPTIMIZE-1 — end-to-end integration with a real Core optimization-cache
- * consumer (§18, §28): the public content resolution cache. Proves ON caches,
+ * End-to-end integration with a real Core optimization-cache
+ * consumer: the public content resolution cache. Proves ON caches,
  * OFF bypasses without writing, and re-enable never resurrects a stale value.
  */
 class PublicContentCacheOptimizeIntegrationTest extends TestCase

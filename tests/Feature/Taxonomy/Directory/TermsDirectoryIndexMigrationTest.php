@@ -13,7 +13,7 @@ use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Taxonomy\Directory\TermSearchCriteria;
 
 /**
- * CORE-P16-1: additive (taxonomy_id, sort_order, id) index on cms_terms that lets the directory's
+ * Additive (taxonomy_id, sort_order, id) index on cms_terms that lets the directory's
  * ordered page scan stop after one page. Idempotent up(), down() drops only its own index, data
  * untouched, and the directory's page query is served by it.
  */

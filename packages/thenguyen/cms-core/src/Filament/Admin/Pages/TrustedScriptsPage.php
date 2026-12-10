@@ -19,7 +19,7 @@ use TheNguyen\CMS\Services\TrustedScriptApprovalStore;
 use TheNguyen\CMS\Support\TrustedScripts\TrustedScriptDeclaration;
 
 /**
- * Plugins → Trusted Scripts (CORE-EXTENSION-TRUST S1, ADR D-2).
+ * Plugins → Trusted Scripts.
  *
  * Lists every `trusted_scripts` declaration of the ACTIVE plugins with the exact
  * URL, the normalised CSP origins it needs, its purpose and fingerprint, and the
@@ -40,8 +40,8 @@ class TrustedScriptsPage extends Page implements HasTable
 
     /**
      * URLs, origins and slugs contain no spaces, so a table cell cannot shrink
-     * below their full length and pushes the action column off-screen
-     * (S1-R1 Gate C). Letting these cells break anywhere inside a long token
+     * below their full length and pushes the action column off-screen.
+     * Letting these cells break anywhere inside a long token
      * keeps the table within its container. Inline because the admin theme's
      * Tailwind build does not scan Core package views; scoped to these cells.
      */

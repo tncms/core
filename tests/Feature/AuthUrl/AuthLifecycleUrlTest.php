@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * CORE-P14-1 — the URL side of the login / registration / password-reset
+ * The URL side of the login / registration / password-reset
  * lifecycle: every redirect is Core-built and localized, never the Referer;
  * the reset form is not an account-existence oracle; localized twins share
  * the same throttle buckets; sessions are regenerated on sign-in.
@@ -138,7 +138,10 @@ final class AuthLifecycleUrlTest extends TestCase
 
     public function test_registration_lands_on_a_localized_page(): void
     {
-        app('cms.settings')->set('auth.registration_enabled', true);
+        // An installed site has the Core roles; a missing
+        // registration role is no longer created on demand.
+        $this->seed(\TheNguyen\CMS\Database\Seeders\CmsRolePermissionSeeder::class);
+        \Tests\Support\ProtectedSettingsFixture::set('auth.registration_enabled', true);
 
         $response = $this->post(self::SITE.'/en/register', [
             'name' => 'New Person', 'email' => 'new@example.test',
@@ -151,7 +154,7 @@ final class AuthLifecycleUrlTest extends TestCase
 
     public function test_disabled_registration_sends_to_the_localized_login(): void
     {
-        app('cms.settings')->set('auth.registration_enabled', false);
+        \Tests\Support\ProtectedSettingsFixture::set('auth.registration_enabled', false);
 
         $this->get(self::SITE.'/en/register')->assertRedirect(self::SITE.'/en/login');
     }

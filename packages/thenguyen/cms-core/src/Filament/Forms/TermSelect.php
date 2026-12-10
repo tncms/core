@@ -8,7 +8,7 @@ use Closure;
 use Filament\Forms\Components\Select;
 
 /**
- * CORE-P16-1 — searchable term picker backed by the Core taxonomy directory.
+ * Searchable term picker backed by the Core taxonomy directory.
  *
  * Never preloads the taxonomy: the dropdown opens on one bounded first page, typing runs a
  * bounded server-side directory search, and selected ids are labelled by exact-id lookup (so a

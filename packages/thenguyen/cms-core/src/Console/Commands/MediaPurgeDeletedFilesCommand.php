@@ -7,9 +7,10 @@ namespace TheNguyen\CMS\Console\Commands;
 use Illuminate\Console\Command;
 use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Services\MediaManager;
+use TheNguyen\CMS\Support\CmsPath;
 
 /**
- * Compensation for the media deletion lifecycle (CORE-P12-1): removes files that still exist
+ * Compensation for the media deletion lifecycle: removes files that still exist
  * for soft-deleted media rows, e.g. because the filesystem refused the removal after the row
  * deletion committed, or the row was trashed before Core removed files. It uses the same safety
  * rules as MediaManager::delete(): only regular files inside public/uploads, never a file that a
@@ -30,7 +31,7 @@ final class MediaPurgeDeletedFilesCommand extends Command
         Media::onlyTrashed()->orderBy('id')->chunkById(500, function ($rows) use ($media, $dryRun, &$removed, &$kept): void {
             foreach ($rows as $row) {
                 if ($media->purgeableFile($row) === null) {
-                    $kept += is_string($row->path) && $row->path !== '' && is_file(public_path($row->path)) ? 1 : 0;
+                    $kept += is_string($row->path) && $row->path !== '' && is_file(CmsPath::uploadsFile($row->path)) ? 1 : 0;
 
                     continue;
                 }

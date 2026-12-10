@@ -18,7 +18,7 @@ use TheNguyen\CMS\Services\HtmlSanitizer;
 use TheNguyen\CMS\Services\TaxonomyManager;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-01: a sanitizer parse/root failure must never be persisted as an empty body.
+ * A sanitizer parse/root failure must never be persisted as an empty body.
  * The write is refused through the existing error channels (ContentWriteDenied for content, ValidationException
  * for term descriptions) and the previously stored value survives; rendering stays fail-closed (empty) and logged.
  */

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\ContentAuthority;
 
 /**
- * Immutable answer of {@see ContentActionAuthority}
- * (CORE-CONTENT-ACTION-AUTHORIZATION-R1). Carries only the action and a bounded
+ * Immutable answer of {@see ContentActionAuthority}.
+ * Carries only the action and a bounded
  * reason code — never content, permission or user data.
  *
- * CORE-CONTENT-AUTHORIZATION-R2: an allowed decision also states its scope —
+ * An allowed decision also states its scope —
  * `privateDraft` (allowed only as a private draft, never as a public write) and
  * `owner` (the verified owning extension when it was asked as owner of managed
  * content). A refusal always carries `false` / `null`.

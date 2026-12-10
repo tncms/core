@@ -30,7 +30,7 @@ final class PluginRouteDictionarySource implements RouteDictionarySourceInterfac
     /**
      * @param  string  $pluginId  Stable plugin identity (e.g. the plugin slug).
      * @param  array<string, array<string, string>>  $payload  key => [locale => segment].
-     * @param  bool  $fallbackToDefaultSegment  CORE-PLATFORM-SEAMS-R2: opt in to serving an active
+     * @param  bool  $fallbackToDefaultSegment  Opt in to serving an active
      *                                          locale that has no explicit segment at the key's
      *                                          default-locale segment (validated + collision-checked).
      *                                          Off: such a source is refused (missing_locale).

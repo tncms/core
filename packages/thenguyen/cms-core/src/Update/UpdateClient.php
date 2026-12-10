@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace TheNguyen\CMS\Update;
 
 /**
- * HTTPS transport for the remote update layer (CORE-UPGRADE-2, §security).
+ * HTTPS transport for the remote update layer.
  *
  * The SINGLE place remote update HTTP lives. It enforces the security contract
  * for every request:

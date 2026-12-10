@@ -13,7 +13,7 @@ use Tests\TestCase;
 use TheNguyen\CMS\Http\Middleware\QueryInsights;
 
 /**
- * CORE-POST40-MAINTENANCE-P0-R1 / P0-02: an over-budget public request used to report() a full RuntimeException
+ * An over-budget public request used to report() a full RuntimeException
  * (stack trace, error channel) on every single request. Detection is kept, but it is now a bounded warning:
  * one structured log line per page type + path per window, never an exception report.
  */
