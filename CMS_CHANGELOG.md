@@ -16,6 +16,40 @@ this project adheres to [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.0-beta.7.1.42.2] — security release — 2026-12-11
+
+Fixes a session-invalidation vulnerability in 1.0.0-beta.7.1.42.1. Every site on 1.0.0-beta.7.1.42.1 should upgrade.
+
+### Upgrade notes
+
+- **Sites on 1.0.0-beta.7.1.42.1 upgrade directly.** No migrations run, the Super Admin approval is not
+  asked again, and the upgrade keeps the maintenance state it found. Back up the site directory and the
+  database first, as for every upgrade.
+- **Sites on 1.0.0-beta.7.1.42 and 1.0.0-beta.7.1.41 upgrade directly** with the same steps and
+  restrictions as for 1.0.0-beta.7.1.42.1 (see its notes below): back up, stop queue workers and cron,
+  approve the Super Admins (`TNSEC1-…` fingerprint), and on MariaDB sites running 1.0.0-beta.7.1.41 install
+  the "TN CMS Upgrade Compatibility" plugin **1.0.2** first. It is the same plugin as for
+  1.0.0-beta.7.1.42.1 and is also the right one for this release, although its description names
+  1.0.0-beta.7.1.42.1.
+  SQLite installations are still refused by the upgrade. Upgrading from older releases was not tested.
+- **Some users sign in once more after the upgrade:** users whose password, e-mail or privileged role
+  changed while they still had a session that started before 1.0.0-beta.7.1.42.1.
+
+### Security
+
+- Sessions are ended reliably after a password or e-mail change, a privileged-role change, or
+  `php artisan cms:security:revoke-sessions`, on every frontend, account, admin and Livewire request,
+  whichever plugins are active. Affected: 1.0.0-beta.7.1.42.1. Details are in the security advisory for
+  this release.
+
+### Changed
+
+- **Plugin guide:** clarifies how extensions add `web` middleware.
+- **Architecture guide:** `AdminPanelProvider` is a Core-owned file replaced by updates, not an extension
+  contract.
+
+---
+
 ## [1.0.0-beta.7.1.42.1] — security release — 2026-12-09
 
 Fixes several access-control vulnerabilities, and includes fixes for content slugs, language archives

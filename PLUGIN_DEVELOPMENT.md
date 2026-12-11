@@ -146,11 +146,20 @@ Route::get('/hello-world', fn () => view('hello-world::welcome'))
 
 ### Adding middleware to the `web` group
 
-Use the HTTP Kernel API (`app(\Illuminate\Contracts\Http\Kernel::class)->appendMiddlewareToGroup('web', ...)`
-or `prependMiddlewareToGroup`). Core registers its own mandatory `web` middleware (for example the
-sensitive-response no-store headers) through the Kernel too, so it survives your change. Do not use
-`Route::pushMiddlewareToGroup()` / `$router->prependMiddlewareToGroup()` for the `web` group: any later
-Kernel group change re-syncs the Kernel's groups onto the Router and silently drops Router-only entries.
+Supported contract: add **your own** middleware with the HTTP Kernel API
+(`app(\Illuminate\Contracts\Http\Kernel::class)->appendMiddlewareToGroup('web', ...)` or
+`prependMiddlewareToGroup`), from your service provider's `boot()`.
+
+- Core keeps its own mandatory `web` middleware (session security, sensitive-response no-store
+  headers and similar) in the group whatever extensions add, in either order. Your plugin does not
+  need to re-register, re-order or otherwise protect Core middleware.
+- Add only; never remove, replace or re-order the group (`setMiddlewareGroups()`,
+  `$router->middlewareGroup('web', [...])`). Replacing the group is unsupported.
+- Do not use `Route::pushMiddlewareToGroup()` / `$router->prependMiddlewareToGroup()` for the `web`
+  group: a later Kernel group change (by Core or another extension) re-syncs the Kernel's groups onto
+  the Router and drops Router-only entries, so your own middleware could disappear.
+- If your middleware only concerns your own routes, prefer attaching it to those routes
+  (`Route::middleware(...)`) instead of the global group.
 
 ---
 

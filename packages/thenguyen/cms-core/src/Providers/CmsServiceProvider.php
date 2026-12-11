@@ -1155,8 +1155,11 @@ class CmsServiceProvider extends ServiceProvider
 
         // Sessions established before a password,
         // e-mail or privileged role change of their user are invalidated. The admin
-        // panel registers the same middleware in its own stack.
-        $this->app['router']->pushMiddlewareToGroup('web', \TheNguyen\CMS\Http\Middleware\EnforceSecurityRevision::class);
+        // panel registers the same middleware in its own stack. Registered through the HTTP
+        // Kernel like the two above: a Router-only entry is dropped as soon as an extension
+        // uses the supported Kernel group API (appendMiddlewareToGroup / prependMiddlewareToGroup),
+        // which would leave the `web` group, and with it /livewire/update, without session revocation.
+        (new \TheNguyen\CMS\Http\MiddlewareGroupRegistrar($this->app))->append('web', \TheNguyen\CMS\Http\Middleware\EnforceSecurityRevision::class);
         // Canonical e-mail credential lookups.
         \Illuminate\Support\Facades\Auth::provider('tncms-eloquent', fn ($app, array $config) => new \TheNguyen\CMS\Security\Identity\CanonicalUserProvider($app['hash'], $config['model']));
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, static function (\Illuminate\Auth\Events\Login $event): void {

@@ -35,12 +35,15 @@ final class EnforceSecurityRevision
         $current = SecurityRevision::of($user);
 
         if (! is_array($stamp) || ($stamp['id'] ?? null) !== $id) {
-            SecurityRevision::stamp($session, $user);
+            // Every login stamps its session, so an unstamped one predates the revision
+            // (an older release) and cannot prove it postdates the user's last security
+            // change. Adopt it only while no change was ever recorded; otherwise end it.
+            if ($current === 0) {
+                SecurityRevision::stamp($session, $user);
 
-            return $next($request);
-        }
-
-        if ((int) ($stamp['rev'] ?? -1) === $current) {
+                return $next($request);
+            }
+        } elseif ((int) ($stamp['rev'] ?? -1) === $current) {
             return $next($request);
         }
 

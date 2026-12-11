@@ -1419,6 +1419,14 @@ Single panel: id `admin`, path `/admin`, `->default()->login()`, discovers
 resources/pages/widgets under `app/Filament/Admin/*`
 (`App\Providers\Filament\AdminPanelProvider`). **Do not add another panel.**
 
+`AdminPanelProvider` is a Core-owned file: release packages ship it and the updater replaces it.
+Replacing or editing it is not an extension contract — plugins and themes extend the admin through
+manifest-declared Filament resources/pages and the `cms.admin.*` hooks. A host that nevertheless
+customises the panel does so at its own risk and must keep the panel middleware stack intact (no-store
+headers, cookie encryption, session start, `AuthenticateSession`, `EnforceSecurityRevision`, CSRF,
+bindings, in that order) and re-apply the customisation after every update. Core does not promise
+security properties for a modified panel provider.
+
 App-level UI (lives in `app/`, glue to the CMS core services):
 
 - **Resources:** `PageResource`, `PostResource`, `CategoryResource`,
