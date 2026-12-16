@@ -129,9 +129,15 @@ final class HZ1R3RemediationTest extends TestCase
         $this->assertStringNotContainsString('sessionStorage', $js);
         $this->assertStringNotContainsString('setInterval', $js, 'one timer, no polling');
         $this->assertSame(1, substr_count($js, 'window.fetch('), 'one request site');
-        $this->assertSame(1, substr_count($js, "primary.addEventListener('click', check)"), 'the request is made only from the user-pressed primary button');
+        // The request is made only from the user-pressed primary button, or once after a failed request (419/401) of the
+        // user's own action while the remembered sign-in can restore the session (Core .43): never
+        // from a timer.
+        $this->assertSame(1, substr_count($js, 'check(false);'), 'the primary button');
+        $this->assertSame(1, substr_count($js, 'check(true);'), 'one recovery call site');
+        $this->assertMatchesRegularExpression("/code === 419 \|\| code === 401\) \{\s*error\.preventDefault\(\);\s*if \(mode !== 'ended' && recoverable\(\)\) \{\s*check\(true\);/", $js, 'recovery only after a failed request, only while recoverable');
         $this->assertStringNotContainsString('innerHTML', $js, 'server / translated text is written as text');
-        $this->assertStringContainsString('error.response.status === 419', $js, 'only the expired-session status is taken over');
+        $this->assertStringContainsString('code === 419 || code === 401', $js, 'only the expired-session statuses are taken over (never 403)');
+        $this->assertStringNotContainsString('403', $js);
         $this->assertStringContainsString('data.sameAccount === true', $js, 'a token is used only for the same account');
         // Opening the warning moves focus out of a field; the field's deferred update then succeeds. That renews the
         // session, but must not close the warning by itself: it stays open (with the new end time) until the user answers.

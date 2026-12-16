@@ -42,6 +42,9 @@ final class ExtensionInstallTransaction
     /** @var resource|null */
     private $lock = null;
 
+    /** @var array<string, resource> additional locks held until the transaction ends, by lock path */
+    private array $extraLocks = [];
+
     /** Whether this transaction entered the Core-upgrade gate (and must leave it once). */
     private bool $gate = false;
 
@@ -529,8 +532,41 @@ final class ExtensionInstallTransaction
         $this->gate = true;
     }
 
+    /**
+     * Also hold the operation lock `$name` (e.g. a PHP-namespace lock shared by twins) until this transaction
+     * commits or rolls back. Throws, holding nothing more, when another operation has it.
+     */
+    public function lockAlso(string $name): void
+    {
+        $this->assertOpen();
+        $path = self::lockPathFor($this->root, $name);
+
+        if (isset($this->extraLocks[$path])) {
+            return;
+        }
+
+        $handle = isset(self::$heldLocks[$path]) ? false : @fopen($path, 'c');
+        if ($handle === false || ! flock($handle, LOCK_EX | LOCK_NB)) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+
+            throw new ExtensionInstallBusyException('Another operation on a plugin with the same PHP namespace is in progress. Try again shortly.');
+        }
+
+        $this->extraLocks[$path] = $handle;
+        self::$heldLocks[$path] = true;
+    }
+
     private function releaseLock(): void
     {
+        foreach ($this->extraLocks as $path => $handle) {
+            unset(self::$heldLocks[$path]);
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+        $this->extraLocks = [];
+
         if ($this->lock !== null) {
             flock($this->lock, LOCK_UN);
             fclose($this->lock);

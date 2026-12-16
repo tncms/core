@@ -8,6 +8,7 @@ use TheNguyen\CMS\Support\CmsInfo;
 use TheNguyen\CMS\Support\Plugin;
 use TheNguyen\CMS\Support\PluginBootPlan;
 use TheNguyen\CMS\Support\PluginDependencyReport;
+use TheNguyen\CMS\Support\PluginIdentity;
 use TheNguyen\CMS\Support\PluginRequirementProblem;
 use TheNguyen\CMS\Support\Theme;
 use TheNguyen\CMS\Support\Version\InvalidVersionConstraint;
@@ -166,7 +167,27 @@ final class PluginDependencyResolver
         /** @var array<string, list<string>> $edges */
         $edges = [];
 
+        /** @var array<string, string> $phpNamespaces namespace key => the slug that boots with it */
+        $phpNamespaces = [];
+
         foreach ($bySlug as $slug => $plugin) {
+            // Two active plugins naming the same PHP classes: the first slug keeps them, the others never run.
+            if (PluginIdentity::usesPhpNamespace($plugin)) {
+                $key = PluginIdentity::phpNamespaceKey($slug);
+
+                if (isset($phpNamespaces[$key])) {
+                    $skipped[$slug] = new PluginDependencyReport($slug, [new PluginRequirementProblem(
+                        'identity_conflict',
+                        $phpNamespaces[$key],
+                        'it uses the same PHP namespace '.PluginIdentity::phpNamespace($slug).' as the active plugin "'.$phpNamespaces[$key].'"',
+                    )]);
+
+                    continue;
+                }
+
+                $phpNamespaces[$key] = $slug;
+            }
+
             $report = $this->evaluate($slug, $plugin->requiresMalformed, $plugin->requires, requireActive: true);
 
             if (! $report->ok()) {

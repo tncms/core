@@ -13,6 +13,7 @@ use TheNguyen\CMS\Support\ExtensionDiscovery;
 use TheNguyen\CMS\Support\Plugin;
 use TheNguyen\CMS\Support\PluginBootPlan;
 use TheNguyen\CMS\Support\PluginDependencyReport;
+use TheNguyen\CMS\Support\PluginIdentity;
 use TheNguyen\CMS\Support\Theme;
 
 /**
@@ -45,6 +46,9 @@ class ExtensionManager
      * @var array<string, true>
      */
     private array $autoloaded = [];
+
+    /** @var array<string, string> PHP namespace key => the slug whose loader serves it this request */
+    private array $autoloadedNamespaces = [];
 
     /**
      * Active plugins whose runtime could not be loaded by bootActivePlugins()
@@ -149,7 +153,9 @@ class ExtensionManager
 
     public function findPlugin(string $slug): ?Plugin
     {
-        if ($slug === '' || ExtensionDiscovery::isIgnored($slug)) {
+        // Only a well-formed slug names a plugin: a case or path variant of one (found on a case-insensitive
+        // filesystem, or outside the plugins root) must not reach the lifecycle under a second identity.
+        if ($slug === '' || ! PluginIdentity::isWellFormed($slug) || ExtensionDiscovery::isIgnored($slug)) {
             return null;
         }
 
@@ -203,6 +209,14 @@ class ExtensionManager
                     'slug' => is_string($data['slug'] ?? null) && $data['slug'] !== '' ? $data['slug'] : $dir,
                     'reason' => 'Missing required field(s): '.implode(', ', $missing),
                 ];
+
+                continue;
+            }
+
+            $identityError = PluginIdentity::discoveryError($dir, (string) $data['slug']);
+
+            if ($identityError !== null) {
+                $invalid[] = ['slug' => $dir, 'reason' => $identityError];
             }
         }
 
@@ -505,6 +519,13 @@ class ExtensionManager
         $plan = $this->bootPlan();
         $plugins = $plan->plugins;
 
+        // Configured active but not a valid discovered plugin (missing folder, or an identity invalidPlugins()
+        // reports): it does not boot. Say so instead of dropping it silently.
+        $discovered = array_map(static fn (Plugin $p): string => $p->slug, $this->plugins());
+        foreach (array_diff($this->activePluginSlugs(), $discovered) as $slug) {
+            Log::warning('TN CMS: active plugin '.json_encode(mb_substr($slug, 0, 80)).' was not booted: it is missing or its manifest or identity is invalid (see the invalid plugins list).');
+        }
+
         foreach ($plan->skipped as $slug => $report) {
             $this->unloadable[$slug] = true;
             Log::warning('TN CMS: plugin "'.$slug.'" was not booted: '.$report->message());
@@ -707,6 +728,17 @@ class ExtensionManager
      * class_exists(). Without this, class_exists() can falsely fail for a
      * just-activated plugin whose autoloader was never registered this request.
      */
+    /**
+     * The other plugin whose classes this process already loads under the same PHP namespace, or null.
+     * Loaded classes cannot be unloaded, so code of $plugin must not run in this process while it is set.
+     */
+    public function phpNamespaceLoadedByOther(Plugin $plugin): ?string
+    {
+        $owner = $this->autoloadedNamespaces[PluginIdentity::phpNamespaceKey($plugin->slug)] ?? null;
+
+        return $owner !== null && $owner !== $plugin->slug && PluginIdentity::usesPhpNamespace($plugin) ? $owner : null;
+    }
+
     public function ensurePluginAutoload(Plugin $plugin): void
     {
         if (isset($this->autoloaded[$plugin->slug])) {
@@ -714,6 +746,18 @@ class ExtensionManager
         }
 
         $this->autoloaded[$plugin->slug] = true;
+
+        // One loader per PHP namespace: a twin (same Plugins\{Studly}\ key) never adds a second loader that could
+        // answer for the other plugin's classes. The first to register (the booted one) keeps it.
+        if (PluginIdentity::usesPhpNamespace($plugin)) {
+            $key = PluginIdentity::phpNamespaceKey($plugin->slug);
+
+            if (isset($this->autoloadedNamespaces[$key]) && $this->autoloadedNamespaces[$key] !== $plugin->slug) {
+                return;
+            }
+
+            $this->autoloadedNamespaces[$key] = $plugin->slug;
+        }
 
         $prefix = 'Plugins\\'.Str::studly($plugin->slug).'\\';
         $baseDir = $plugin->srcPath().DIRECTORY_SEPARATOR;
@@ -879,6 +923,11 @@ class ExtensionManager
         $data = $this->readManifest($path);
 
         if ($data === null || $this->manifestErrors($data) !== []) {
+            return null;
+        }
+
+        // An identity outside the grammar, or a folder that is not the slug, is reported by invalidPlugins().
+        if (PluginIdentity::discoveryError(basename($path), (string) $data['slug']) !== null) {
             return null;
         }
 

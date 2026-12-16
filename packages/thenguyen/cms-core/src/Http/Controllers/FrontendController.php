@@ -205,7 +205,7 @@ class FrontendController
         return $this->renderArchive(
             (string) $this->routeParam('slug'),
             'category',
-            'Danh mục',
+            'Category: :name',
             $this->resolveLocale($this->routeParam('locale')),
         );
     }
@@ -221,7 +221,7 @@ class FrontendController
         return $this->renderArchive(
             (string) $this->routeParam('slug'),
             'tag',
-            'Thẻ',
+            'Tag: :name',
             $this->resolveLocale($this->routeParam('locale')),
         );
     }
@@ -431,7 +431,7 @@ class FrontendController
             }
 
             $type = $term->taxonomy?->type ?? 'category';
-            $label = $type === 'tag' ? 'Thẻ' : 'Danh mục';
+            $label = $type === 'tag' ? 'Tag: :name' : 'Category: :name';
 
             $this->tagPageType($type === 'tag' ? 'tag' : 'category');
 
@@ -798,7 +798,7 @@ class FrontendController
     /**
      * Render a category/tag archive listing its published posts.
      */
-    private function renderArchive(string $slug, string $taxonomySlug, string $labelPrefix, string $locale): Response
+    private function renderArchive(string $slug, string $taxonomySlug, string $titleKey, string $locale): Response
     {
         $term = $this->taxonomies->findTermBySlug($slug, $locale, $taxonomySlug);
 
@@ -806,13 +806,13 @@ class FrontendController
             abort(404);
         }
 
-        return $this->renderTermArchive($term, $taxonomySlug, $labelPrefix, $locale);
+        return $this->renderTermArchive($term, $taxonomySlug, $titleKey, $locale);
     }
 
     /**
      * Render a resolved term's archive listing its published posts.
      */
-    private function renderTermArchive(Term $term, string $taxonomySlug, string $labelPrefix, string $locale): Response
+    private function renderTermArchive(Term $term, string $taxonomySlug, string $titleKey, string $locale): Response
     {
         $this->resources->publishTerm($term, $taxonomySlug);
         $this->seo->forArchive($term, $taxonomySlug, $locale);
@@ -845,7 +845,9 @@ class FrontendController
         // A later page is its own canonical (only ?page= kept), never page 1.
         $this->seo->paginated($posts->currentPage(), $posts->lastPage());
 
-        $title = $labelPrefix.': '.$term->displayName($locale);
+        // The interface string is in the request locale ("Category: :name" → "Danh mục: …" in Vietnamese). The
+        // name is inserted once, outside the translator, whose :Name / :NAME variants would rescan a term name.
+        $title = str_replace(':name', $term->displayName($locale), tn_trans($titleKey, [], $locale));
 
         if (! View::exists('theme::archives.index')) {
             return $this->fallback($title, $locale);

@@ -76,7 +76,8 @@ final class IdentityCutoverGateTest extends TestCase
             $this->fail('cutover was not blocked');
         } catch (SecurityUpgradeBlocked $e) {
             $this->assertContains($reason, $e->reasons);
-            $this->assertStringContainsString(IdentityCutoverGate::FAILED_RESTORED, $e->getMessage());
+            $this->assertStringContainsString(IdentityCutoverGate::BLOCKED, $e->getMessage());
+            $this->assertStringNotContainsString(IdentityCutoverGate::FAILED_RESTORED, $e->getMessage());
         }
 
         $this->assertFalse(Schema::hasColumn('users', IdentityLookup::COLUMN), 'schema unchanged on refusal');

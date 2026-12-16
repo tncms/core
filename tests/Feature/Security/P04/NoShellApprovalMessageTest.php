@@ -23,7 +23,10 @@ final class NoShellApprovalMessageTest extends TestCase
         $message = SecurityUpgradeBlocked::because($worst, $fingerprint)->getMessage();
 
         $shown = mb_substr($message, 0, 300); // .41 UpgradeManager::safeMessage()
-        $this->assertStringStartsWith(IdentityCutoverGate::FAILED_RESTORED, $shown);
+        $this->assertStringStartsWith(IdentityCutoverGate::BLOCKED, $shown);
+        // The migration never claims a restore: only the updater reports one, after verifying it.
+        $this->assertStringNotContainsString(IdentityCutoverGate::FAILED_RESTORED, $message);
+        $this->assertStringNotContainsStringIgnoringCase("is restored", $message);
         $this->assertStringContainsString($fingerprint, $shown);
         $this->assertStringContainsString('storage/'.IdentityCutoverGate::APPROVAL_FILE, $message);
     }

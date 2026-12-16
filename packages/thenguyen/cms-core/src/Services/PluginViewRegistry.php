@@ -29,7 +29,12 @@ use TheNguyen\CMS\Support\PluginViewException;
  */
 class PluginViewRegistry
 {
-    private const SLUG = '/^[a-z0-9][a-z0-9-]{0,63}$/';
+    /**
+     * The installer's plugin slug grammar (lowercase letters, digits, hyphens, underscores; ExtensionInstaller)
+     * within the 64-character limit Core's other slug consumers use. The slug is the namespace as is: `a_b` and
+     * `a-b` are two namespaces and are never folded into one.
+     */
+    private const SLUG = '/^[a-z0-9][a-z0-9_-]{0,63}$/';
 
     /** Dot-notation view name: no slashes, traversal, wrappers, namespaces or control bytes. */
     private const VIEW = '/^[a-z0-9][a-z0-9_-]{0,63}(?:\.[a-z0-9][a-z0-9_-]{0,63}){0,15}$/';
@@ -54,6 +59,9 @@ class PluginViewRegistry
         $slug = $plugin->slug;
 
         if (preg_match(self::SLUG, $slug) !== 1) {
+            // The manifest slug is not grammar-checked at discovery: log a bounded, encoded copy only.
+            Log::warning('TN CMS plugin view namespace not registered: the slug is outside the plugin slug grammar', ['plugin' => json_encode(mb_substr($slug, 0, 80))]);
+
             return;
         }
 

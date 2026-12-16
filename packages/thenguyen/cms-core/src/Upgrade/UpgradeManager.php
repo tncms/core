@@ -330,7 +330,63 @@ class UpgradeManager
 
         $add('package-verified', UpgradeState::hasVerifiedBackup((string) $state['status']) || \in_array($state['status'] ?? '', [UpgradeState::VERIFIED, UpgradeState::PREFLIGHT_PASSED], true), true, (string) ($state['status'] ?? ''));
 
+        // The identity cutover decision, taken before backup and maintenance (the migration still revalidates it).
+        $identity = $this->identityReadiness($state);
+        $add('security-identity-approval', $identity['ok'], true, $identity['detail']);
+
+        // Information only: an unverified Super Administrator e-mail never blocks an upgrade.
+        $verification = IdentityCutoverReadiness::installedVerification();
+        if ($verification !== null && $verification['holders'] > 0) {
+            // The page exists only on a release that ships it; an old site upgraded through the bridge has none.
+            $where = \function_exists('app') && app()->bound('router') && app('router')->has('filament.admin.pages.verify-admin')
+                ? sprintf(' Each owner can verify their own address at /%s/verify-admin.', trim((string) config('cms.admin_path', 'admin'), '/'))
+                : '';
+            $add('admin-email-verification', $verification['unverified'] === 0, false, $verification['unverified'] === 0
+                ? 'every Super Administrator e-mail is verified'
+                : sprintf('%d of %d Super Administrator e-mail(s) unverified; optional, not required to upgrade.%s',
+                    $verification['unverified'], $verification['holders'], $where));
+        }
+
         return $checks;
+    }
+
+    /**
+     * The security identity cutover readiness for this attempt's stored package, which must still be
+     * the exact archive verified at upload.
+     *
+     * @param  array<string,mixed>  $state
+     * @return array{state: string, ok: bool, detail: string, fingerprint: ?string, blocking: list<string>, holders: int, unverified: int}
+     */
+    public function identityReadiness(array $state): array
+    {
+        $unknown = ['state' => IdentityCutoverReadiness::UNKNOWN, 'ok' => false, 'detail' => 'the stored upgrade package is missing or changed since it was verified',
+            'fingerprint' => null, 'blocking' => [], 'holders' => 0, 'unverified' => 0];
+
+        // A package without the cutover needs no identity evaluation (and no Laravel application: the engine also
+        // runs bare). Deciding this from an unpinned read is safe: the migration gate stays the authority.
+        $listed = (new UpgradePackage($this->packagePath((string) ($state['upgrade_id'] ?? ''))))->coreManifest()['files'] ?? null;
+        if (\is_array($listed) && ! IdentityCutoverReadiness::carriesCutover($listed)) {
+            return IdentityCutoverReadiness::evaluate('', $listed);
+        }
+
+        // One private copy, hashed against the pin, is the single source of the manifest AND of any code
+        // loaded from it: a package swapped between reads can never be the one that runs.
+        $dir = IdentityCutoverReadiness::privateDir($this->root);
+        $copy = $dir === null ? false : tempnam($dir, 'pkg');
+        if ($copy === false) {
+            return $unknown;
+        }
+        try {
+            if (! @copy($this->packagePath((string) ($state['upgrade_id'] ?? '')), $copy)
+                || ! hash_equals((string) ($state['package_sha256'] ?? ''), (string) hash_file('sha256', $copy))) {
+                return $unknown;
+            }
+            $files = (new UpgradePackage($copy))->coreManifest()['files'] ?? null;
+
+            return \is_array($files) ? IdentityCutoverReadiness::evaluate($copy, $files) : $unknown;
+        } finally {
+            @unlink($copy);
+        }
     }
 
     // ---- 3. backup + hard verification gate -----------------------------
@@ -592,6 +648,13 @@ class UpgradeManager
             if ($limit !== null && 3 * $dumpBytes + 64 * 1048576 > $limit) {
                 return $this->reject($id, 'memory_limit is too small to verify and restore the database snapshot if the upgrade fails');
             }
+            // Identity cutover re-checked right before maintenance: an approval that went stale since the
+            // system check (an identity changed) refuses here, with nothing changed, instead of a rollback.
+            $identity = $this->identityReadiness($state);
+            if (! $identity['ok']) {
+                return ['security_identity' => $identity['state'], 'fingerprint' => $identity['fingerprint']]
+                    + $this->reject($id, 'Security identity cutover not ready: '.$identity['detail']);
+            }
             $this->preserveRecordedManifest($id);
 
             // Maintenance ON (only after everything verified, §23). Its state before is recorded so every exit restores it.
@@ -661,8 +724,37 @@ class UpgradeManager
         } catch (UpgradeTransactionException $e) {
             return $this->recover($id, $e->getMessage(), null, $e->diagnostics);
         } catch (Throwable $e) {
-            return $this->recover($id, $this->safeMessage($e->getMessage()), null);
+            return $this->securityOutcome($id, $e, $this->recover($id, $this->safeMessage($e->getMessage()), null));
         }
+    }
+
+    /**
+     * When the identity cutover migration refused, record what the UPDATER established: the restored
+     * outcome only after a verified rollback, otherwise recovery required. The migration itself never
+     * claims a restore.
+     *
+     * @param  array<string,mixed>  $result
+     * @return array<string,mixed>
+     */
+    private function securityOutcome(string $id, Throwable $e, array $result): array
+    {
+        $blocked = null;
+        for ($x = $e; $x !== null; $x = $x->getPrevious()) {
+            // By name: on the bridge path this engine may run beside an older autoloader.
+            if (str_ends_with($x::class, '\\Security\\Identity\\SecurityUpgradeBlocked')) {
+                $blocked = $x;
+                break;
+            }
+        }
+        if ($blocked === null) {
+            return $result;
+        }
+        $verified = ($result['recovered'] ?? false) === true && ($result['outcome'] ?? null) === UpgradeOutcome::ROLLED_BACK_VERIFIED;
+        $marker = $verified ? 'SECURITY_UPGRADE_FAILED_VULNERABLE_VERSION_RESTORED' : 'SECURITY_UPGRADE_FAILED_RECOVERY_REQUIRED';
+        $fingerprint = property_exists($blocked, 'fingerprint') ? (string) $blocked->fingerprint : null;
+        $this->contained(fn () => $this->store->patch($id, ['security_outcome' => $marker, 'security_fingerprint' => $fingerprint]), null);
+
+        return $result + ['security_outcome' => $marker, 'fingerprint' => $fingerprint];
     }
 
     // ---- 5. rollback / recovery ----------------------------------------

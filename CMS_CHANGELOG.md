@@ -16,6 +16,75 @@ this project adheres to [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.0-beta.7.1.43] — 2026-12-16
+
+Improves plugin purge and reinstall, plugin identity checks, administrator "Remember me" and session
+recovery, and adds administrator e-mail verification and earlier upgrade security checks.
+
+### Upgrade notes
+
+- **Sites on 1.0.0-beta.7.1.42.2 and 1.0.0-beta.7.1.42.1 upgrade directly.** The Super Admin approval
+  is not asked again. Back up the site directory and the database first, and stop queue workers, the
+  scheduler and cron jobs, as for every upgrade.
+- **Sites on 1.0.0-beta.7.1.42 and 1.0.0-beta.7.1.41** follow the 1.0.0-beta.7.1.42.1 steps (approval of
+  the Super Admins, and on MariaDB sites running 1.0.0-beta.7.1.41 the "TN CMS Upgrade Compatibility"
+  plugin **1.0.2** first, which is also the right one for this release).
+- **SQLite installations:** the upgrade wizard still refuses a package that runs migrations, because it
+  can restore MySQL and MariaDB databases only.
+- **Sign-in after the upgrade:** "Remember me" sign-ins made before this release are not restored; those
+  users sign in once more. Sessions active before the upgrade normally stay signed in, but on some
+  servers (seen on Windows with the database session driver) administrators sign in again.
+- **Plugins:** see "Changed" for plugins that are no longer loaded.
+
+### Added
+
+- Administrator e-mail verification: an administrator can confirm their own e-mail address through a
+  signed link, from the page `/admin/verify-admin` (linked from the upgrade system check). It is optional, never grants privileges, never
+  replaces the Super Admin approval and never blocks an upgrade.
+- The upgrade wizard and the upgrade bridge check the Super Admin approval early, and check it again right
+  before maintenance mode starts; a stale approval is refused with nothing changed. Unverified
+  administrator e-mails are reported for information only.
+- Configurable administrator "Remember me" (CMS > Sign-in & registration), default 7 days. The
+  server enforces a fixed end for a remembered sign-in, and a session that ends while a page is open can
+  be renewed from a valid remembered sign-in in the same tab; a failed save is never replayed
+  automatically.
+
+### Changed
+
+- A plugin whose manifest slug is outside the slug rules (lowercase letters, numbers, hyphens and
+  underscores, starting with a letter or digit), or whose folder name differs from its slug, is no
+  longer loaded. It is listed as invalid and logged.
+- New plugins may use slugs of at most 64 characters. Installed plugins with longer slugs keep working
+  and can still be updated.
+- Two plugins that map to the same PHP namespace (for example `acme-crm` and `acme_crm`) cannot both be
+  installed with PHP code, and cannot both be active. If both were already active, only the first in
+  slug order loads; the other is reported. Plugins without PHP code may still share a namespace.
+- Plugins with an underscore in their slug get their own view namespace, and content ownership accepts
+  such plugins.
+- Plugin lifecycle commands accept only a valid plugin slug; a differently cased or path-like name is
+  refused instead of acting on another folder.
+- A plugin can be updated while a plugin with the same PHP namespace is installed but inactive.
+- "Remember me" sign-ins made before this release are refused once and the user signs in again.
+
+### Fixed
+
+- Purging a plugin's data and installing it again recreates its database tables. Only the plugin's own
+  migration records are forgotten, and records that cannot be matched exactly are kept and reported in
+  the audit log.
+- Category and tag archive titles (heading, breadcrumb and page title) are shown in the visitor's
+  language; they always started with the Vietnamese "Danh mục" / "Thẻ" before. Vietnamese pages are
+  unchanged. Other languages show the title in the site's default language until they are translated.
+- A rejected plugin or theme archive no longer leaves a private temporary copy behind on Windows.
+- The upgrade reports a restored earlier version only when the rollback was verified.
+
+### Notes
+
+- Redis sessions were verified with the phpredis client. Predis, Redis Cluster and Redis Sentinel were
+  not verified.
+- Marketplace trust delegation and reservation rules are unchanged.
+
+---
+
 ## [1.0.0-beta.7.1.42.2] — security release — 2026-12-11
 
 Fixes a session-invalidation vulnerability in 1.0.0-beta.7.1.42.1. Every site on 1.0.0-beta.7.1.42.1 should upgrade.

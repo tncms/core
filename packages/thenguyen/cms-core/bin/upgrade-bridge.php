@@ -191,6 +191,9 @@ if (isset($opts['package'])) {
 $finish = static function (array $res) use ($out): never {
     $outcome = (string) ($res['outcome'] ?? '');
     $out('outcome: '.$outcome, ($res['ok'] ?? false) === true, (string) ($res['reason'] ?? ''));
+    if (($res['security_outcome'] ?? null) !== null) { // only ever recorded by the engine from its own verified result
+        echo '  SECURITY: '.preg_replace('/[^\x20-\x7E]/', '?', (string) $res['security_outcome']).(isset($res['fingerprint']) ? ' (fingerprint '.preg_replace('/[^\x20-\x7E]/', '?', (string) $res['fingerprint']).')' : '')."\n";
+    }
     if (($res['maintenance_note'] ?? null) !== null) { // files and data can be verified while the site is still closed
         echo '  MAINTENANCE: '.preg_replace('/[^\x20-\x7E]/', '?', (string) $res['maintenance_note'])."\n";
     }
@@ -256,6 +259,12 @@ if (! $verify['ok']) {
 $pre = $mgr->preflight($id);
 $failed = array_map(static fn ($c) => $c['name'], array_filter($pre['checks'], static fn ($c) => $c['required'] && ! $c['ok']));
 $out('preflight', (bool) $pre['ok'], implode(', ', $failed));
+foreach ($pre['checks'] as $c) {
+    // Details of failed required checks and of information-only checks (e.g. e-mail verification).
+    if ((($c['required'] && ! $c['ok']) || ! $c['required']) && $c['detail'] !== '') {
+        printf("    %s: %s\n", $c['name'], preg_replace('/[^\x20-\x7E]/', '?', (string) $c['detail']));
+    }
+}
 if (! $pre['ok']) {
     $mgr->discard($id);
     $finish(['ok' => false, 'outcome' => TheNguyen\CMS\Upgrade\UpgradeOutcome::REJECTED, 'reason' => 'preflight failed']);

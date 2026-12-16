@@ -24,6 +24,13 @@
         no sign-in yet, gets a message and no token.
       - Focus. The dialog is modal (the page is inert), Escape closes it like "Close", and focus returns to the
         element that had it (or last had it, when its own loading state had disabled it, e.g. Save).
+      - Remembered sign-in (Core .43). The page knows until when this browser's remembered sign-in can restore an
+        ended session (rememberedUntil, from RememberedAuthentication; never the credential, which stays HttpOnly).
+        Before that moment nothing is shown at the idle end: the first request that then fails with 419 (or 401)
+        makes one cms-session request, which restores the sign-in under the remembered-authentication policy and
+        returns a new token; a non-modal notice says that the changes are still on the page and that the action
+        must be repeated. The failed request is never resent. A restored session ends at that moment; the warning
+        before it uses its own text. If cms-session cannot restore (401 / 409), the "ended" dialog appears as before.
     Signed-in admin pages only (PanelsRenderHook::BODY_END).
 --}}
 @php
@@ -32,6 +39,8 @@
         'statusUrl' => route('filament.admin.cms-session'),
         'loginUrl' => filament()->getLoginUrl(),
         'account' => (string) auth()->id(),
+        'rememberedUntil' => auth()->user() ? \TheNguyen\CMS\Security\RememberedAuthentication::recoverableUntil(request(), auth()->user()) : null,
+        'restored' => \TheNguyen\CMS\Security\RememberedAuthentication::isSessionGrant(session(\TheNguyen\CMS\Security\RememberedAuthentication::SESSION_KEY)),
         'text' => [
             'warnTitle' => tn_trans('Your session is about to end'),
             'warnBody' => tn_trans('For your security, you will be signed out at :time after :minutes minutes without activity. Changes on this page that are not saved by then cannot be saved without signing in again.'),
@@ -44,6 +53,8 @@
             'notYet' => tn_trans('You are not signed in yet. Sign in in the new tab, then select Continue.'),
             'otherAccount' => tn_trans('A different account is signed in. These changes cannot be saved with it. Sign out and sign in again with the original account, then select Continue.'),
             'failed' => tn_trans('The session could not be checked. Try again.'),
+            'rememberedWarnBody' => tn_trans('Your remembered sign-in ends at :time. Changes on this page that are not saved by then cannot be saved without signing in again.'),
+            'renewed' => tn_trans('Your session was renewed from your remembered sign-in. Your changes are still on this page but the last action was not completed. Repeat it, for example select Save again.'),
         ],
     ];
 @endphp
@@ -58,6 +69,12 @@
         <button type="button" id="tn-session-primary" class="tn-session-btn tn-session-btn-primary"></button>
     </div>
 </dialog>
+<!-- Top end, below the top bar: clear of the form actions (Save) the user must press again. -->
+<div id="tn-session-renewed" role="status" aria-live="polite" hidden
+     style="position:fixed;inset-block-start:4.5rem;inset-inline-end:1rem;max-width:min(28rem,calc(100% - 2rem));z-index:60;border-radius:.75rem;padding:.75rem 1rem;display:flex;gap:.75rem;align-items:flex-start;font-size:.875rem;line-height:1.5rem;">
+    <p id="tn-session-renewed-text" style="margin:0;"></p>
+    <button type="button" id="tn-session-renewed-close" class="tn-session-btn"></button>
+</div>
 <style>
     .tn-session-btn { border:1px solid var(--gray-500); border-radius:.5rem; padding:.375rem .75rem; font-size:.875rem; font-weight:500; line-height:1.25rem; background:transparent; color:inherit; cursor:pointer; }
     .tn-session-btn-primary { background:var(--primary-700); border-color:var(--primary-700); color:#fff; }
@@ -67,6 +84,9 @@
     .tn-session-btn:focus-visible, #tn-session-signin:focus-visible { outline:2px solid var(--primary-700); outline-offset:2px; }
     /* Colours live here, not in the style attribute, so that the .dark rule below can replace them (an inline style would win). */
     #tn-session-dialog { border:1px solid var(--gray-500); background:var(--color-white,#fff); color:var(--gray-950,#030712); }
+    #tn-session-renewed { border:1px solid var(--gray-500); background:var(--color-white,#fff); color:var(--gray-950,#030712); box-shadow:0 4px 12px rgba(3,7,18,.15); }
+    .dark #tn-session-renewed { background:var(--gray-900); color:#fff; border-color:var(--gray-400); }
+    #tn-session-renewed[hidden] { display:none !important; }
     #tn-session-dialog::backdrop { background:rgba(3,7,18,.5); }
     .dark #tn-session-dialog { background:var(--gray-900); color:#fff; border-color:var(--gray-400); }
     .dark .tn-session-btn { border-color:var(--gray-400); }
@@ -93,6 +113,28 @@
     var closeButton = document.getElementById('tn-session-close');
     var primary = document.getElementById('tn-session-primary');
     var lifetimeMs = config.lifetime * 1000;
+    var rememberedUntil = typeof config.rememberedUntil === 'number' ? config.rememberedUntil * 1000 : 0;
+    var restored = config.restored === true;
+    var endKind = 'idle';
+    var renewed = document.getElementById('tn-session-renewed');
+    var renewedText = document.getElementById('tn-session-renewed-text');
+    var renewedClose = document.getElementById('tn-session-renewed-close');
+    // When this page's session can no longer be used: the idle end, a restored session's deadline, or - while the
+    // remembered sign-in can restore an idle-ended session - the remembered deadline itself.
+    var endsAt = function () {
+        var ends = lastActivity + lifetimeMs;
+        if (restored && rememberedUntil) {
+            ends = Math.min(ends, rememberedUntil);
+        }
+        if (rememberedUntil && ends < rememberedUntil - 5000) {
+            ends = rememberedUntil;
+        }
+        endKind = rememberedUntil && ends >= rememberedUntil - 5000 ? 'remembered' : 'idle';
+        return ends;
+    };
+    var recoverable = function () {
+        return rememberedUntil > Date.now() + 2000;
+    };
     var warnMs = Math.min(300000, Math.floor(lifetimeMs / 2));
     var lastActivity = Date.now();
     var mode = null;
@@ -122,7 +164,7 @@
     var schedule = function () {
         window.clearTimeout(timer);
         var now = Date.now();
-        var ends = lastActivity + lifetimeMs;
+        var ends = endsAt();
         if (mode === 'ended') {
             return;
         }
@@ -161,14 +203,18 @@
         status.textContent = '';
         closeButton.textContent = config.text.close;
         if (mode === 'warn') {
-            var at = new Date(lastActivity + lifetimeMs);
+            var at = new Date(endsAt());
+            var time = at.toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
             title.textContent = config.text.warnTitle;
-            body.textContent = config.text.warnBody
-                .replace(':time', at.toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' }))
-                .replace(':minutes', String(Math.round(config.lifetime / 60)));
+            body.textContent = endKind === 'remembered'
+                ? config.text.rememberedWarnBody.replace(':time', time)
+                : config.text.warnBody.replace(':time', time).replace(':minutes', String(Math.round(config.lifetime / 60)));
             primary.textContent = config.text.stay;
+            // Staying signed in cannot move a remembered deadline.
+            primary.hidden = endKind === 'remembered';
             signIn.hidden = true;
         } else {
+            primary.hidden = false;
             title.textContent = config.text.endTitle;
             body.textContent = config.text.endBody;
             primary.textContent = config.text.continue;
@@ -239,7 +285,17 @@
         }
     };
 
-    var check = function () {
+    var showRenewed = function () {
+        renewedText.textContent = config.text.renewed;
+        renewedClose.textContent = config.text.close;
+        renewed.hidden = false;
+    };
+    renewedClose.addEventListener('click', function () {
+        renewed.hidden = true;
+    });
+
+    // silent: after a 419/401 while the remembered sign-in is valid - restore without the dialog; on failure, the dialog.
+    var check = function (silent) {
         if (busy) {
             return;
         }
@@ -264,9 +320,14 @@
                         lifetimeMs = data.lifetime * 1000;
                         warnMs = Math.min(300000, Math.floor(lifetimeMs / 2));
                     }
+                    rememberedUntil = typeof data.rememberedUntil === 'number' ? data.rememberedUntil * 1000 : 0;
+                    restored = data.restored === true;
                     mode = null;
                     touch(Date.now());
                     close();
+                    if (silent === true) {
+                        showRenewed();
+                    }
                     return;
                 }
                 if (mode !== 'ended') {
@@ -276,11 +337,16 @@
             })
             .catch(function () {
                 busy = false;
+                if (silent === true && mode !== 'ended') {
+                    open('ended');
+                }
                 status.textContent = config.text.failed;
             });
     };
 
-    primary.addEventListener('click', check);
+    primary.addEventListener('click', function () {
+        check(false);
+    });
     // Close keeps the state: a dismissed warning is not shown again until there is new activity (the end is
     // still announced), and a dismissed "ended" dialog comes back on the next 419 (e.g. pressing Save again).
     closeButton.addEventListener('click', function () {
@@ -318,8 +384,14 @@
                 touch(Date.now());
             });
             request.onError(function (error) {
-                if (error && error.response && error.response.status === 419) {
+                // 419: the session (and its CSRF token) ended. 401: it ended during this request. A forbidden answer is never taken over.
+                var code = error && error.response ? error.response.status : 0;
+                if (code === 419 || code === 401) {
                     error.preventDefault();
+                    if (mode !== 'ended' && recoverable()) {
+                        check(true);
+                        return;
+                    }
                     open('ended');
                 }
             });

@@ -6,6 +6,7 @@ namespace TheNguyen\CMS\Services;
 
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use TheNguyen\CMS\Support\Plugin;
 use TheNguyen\CMS\Support\PluginInstallationResult;
@@ -117,6 +118,69 @@ class PluginDatabaseManager
         } finally {
             ExtensionInstallTransaction::leaveMigrationRun();
         }
+    }
+
+    /**
+     * After the plugin's own uninstaller purged its data: forget the plugin's applied
+     * migrations so a reinstall creates its schema again. Only the exact names of the
+     * plugin's own migration files are removed from the migration repository; a name
+     * that Core or another plugin on disk also ships is kept, since the repository
+     * cannot tell whose record it is. No table or data row is touched. The caller
+     * holds the migration-run lock.
+     *
+     * @param  array<int, Plugin>  $others  the other plugins on disk
+     * @return array{forgotten: list<string>, kept: list<string>}
+     */
+    public function forgetPurgedMigrations(Plugin $plugin, array $others): array
+    {
+        $own = array_keys($this->migrator->getMigrationFiles($plugin->databaseMigrationPaths()));
+
+        if ($own === [] || ! $this->migrator->repositoryExists()) {
+            return ['forgotten' => [], 'kept' => []];
+        }
+
+        $real = realpath($plugin->path);
+        if ($real === false) {
+            return ['forgotten' => [], 'kept' => []];
+        }
+
+        $root = strtolower($real).DIRECTORY_SEPARATOR;
+        $elsewhere = array_filter(
+            [database_path('migrations'), ...$this->migrator->paths()],
+            static fn (string $path): bool => ! str_starts_with(strtolower((string) realpath($path)).DIRECTORY_SEPARATOR, $root),
+        );
+        foreach ($others as $other) {
+            if ($other->slug !== $plugin->slug) {
+                array_push($elsewhere, ...$other->databaseMigrationPaths());
+            }
+        }
+
+        // Compared without case: MySQL/MariaDB's default collation would let a delete match a case variant.
+        $shared = array_flip(array_map('strtolower', array_keys($this->migrator->getMigrationFiles($elsewhere))));
+        $repository = $this->migrator->getRepository();
+        $ran = $repository->getRan();
+        $ranCount = array_count_values(array_map('strtolower', $ran));
+        $mine = array_values(array_intersect($own, $ran));
+        $forget = array_values(array_filter($mine, static fn (string $name): bool => ! isset($shared[strtolower($name)]) && $ranCount[strtolower($name)] === 1));
+
+        $connection = DB::connection($this->migrator->getConnection());
+        // Resolved like Laravel's MigrationServiceProvider: `database.migrations` is a table name or ['table' => ...].
+        $configured = config('database.migrations');
+        $table = (string) ((is_array($configured) ? ($configured['table'] ?? null) : $configured) ?: 'migrations');
+        $forgotten = [];
+        $connection->transaction(static function () use ($forget, $repository, $connection, $table, &$forgotten): void {
+            $forgotten = [];
+            foreach ($forget as $name) {
+                // The database decides what `migration = ?` matches (accent- or pad-insensitive collations): only an exact, sole match is deleted.
+                // Locked (MySQL/MariaDB next-key locks), so no equal row can be inserted between this check and the delete.
+                if ($connection->table($table)->where('migration', $name)->lockForUpdate()->pluck('migration')->all() === [$name]) {
+                    $repository->delete((object) ['migration' => $name]);
+                    $forgotten[] = $name;
+                }
+            }
+        });
+
+        return ['forgotten' => $forgotten, 'kept' => array_values(array_diff($mine, $forgotten))];
     }
 
     /**

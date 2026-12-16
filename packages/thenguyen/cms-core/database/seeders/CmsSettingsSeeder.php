@@ -162,9 +162,12 @@ class CmsSettingsSeeder extends Seeder
             ['auth.email_verification_required',       '0',                    'boolean', 'Require email verification for protected routes'],
             ['auth.auto_login_after_registration',     '1',                    'boolean', 'Log users in immediately after registration'],
             ['auth.frontend_session_lifetime_minutes', '1440',                 'integer', 'Frontend session lifetime (minutes)'],
-            ['auth.frontend_remember_lifetime_minutes', '10080',                'integer', 'Frontend remember-me lifetime (minutes)'],
+            // The configured default, as RememberedAuthentication reads it when no value is stored: seeding an absent
+            // row never changes the effective frontend duration (a change there is logged only by its writer).
+            ['auth.frontend_remember_lifetime_minutes', (string) (is_numeric($frontendRemember = config('cms.auth.frontend_remember_lifetime_minutes', 10080)) ? (int) $frontendRemember : 10080), 'integer', 'Frontend remember-me lifetime (minutes)'],
             ['auth.admin_session_lifetime_minutes',    '720',                  'integer', 'Admin session lifetime (minutes)'],
-            ['auth.admin_remember_lifetime_minutes',   '43200',                'integer', 'Admin remember-me lifetime (minutes)'],
+            ['auth.admin_remember_enabled',            '1',                    'boolean', 'Offer "Remember me" at the admin sign-in'],
+            ['auth.admin_remember_lifetime_minutes',   '10080',                'integer', 'Admin remember-me lifetime (minutes)'],
             ['auth.rotate_session_on_device_change',   '1',                    'boolean', 'Invalidate old sessions on device change'],
             ['auth.force_logout_on_password_change',   '1',                    'boolean', 'Invalidate other sessions on password change'],
             ['auth.single_session_per_user',           '0',                    'boolean', 'Only one active session per user'],

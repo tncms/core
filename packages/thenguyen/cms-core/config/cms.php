@@ -246,8 +246,11 @@ return [
         // session, independent of the global session cookie lifetime.
         'frontend_session_lifetime_minutes' => 1440,   // 24h
         'frontend_remember_lifetime_minutes' => 10080, // 7d
+        // Not read: the admin idle limit is SESSION_LIFETIME (kept for compatibility).
         'admin_session_lifetime_minutes' => 720,       // 12h
-        'admin_remember_lifetime_minutes' => 43200,    // 30d
+        // Admin "Remember me": enforced by Core's RememberPolicyGuard; 1, 3, 7, 14 or 30 days in the admin UI.
+        'admin_remember_enabled' => true,
+        'admin_remember_lifetime_minutes' => 10080,    // 7d
 
         // Session/device invalidation policy.
         'rotate_session_on_device_change' => true,

@@ -32,7 +32,14 @@ final class IdentityCutoverGate
 {
     public const APPROVAL_FILE = 'app/security/identity-approval';
 
+    /** Refusal by the migration gate itself: nothing changed, nothing is claimed about a restore. */
+    public const BLOCKED = 'SECURITY_UPGRADE_BLOCKED_PATCH_NOT_APPLIED';
+
+    /** Updater outcome only: the cutover was refused AND the updater verified its rollback. */
     public const FAILED_RESTORED = 'SECURITY_UPGRADE_FAILED_VULNERABLE_VERSION_RESTORED';
+
+    /** Updater outcome only: the cutover was refused and the rollback could not be verified. */
+    public const FAILED_RECOVERY_REQUIRED = 'SECURITY_UPGRADE_FAILED_RECOVERY_REQUIRED';
 
     /**
      * @return array<string, mixed> the preflight report the decision was based on

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use TheNguyen\CMS\ContentAuthority\ContentAuthorityAudit;
+use TheNguyen\CMS\Support\PluginIdentity;
 
 /**
  * Folds a development-only CONTENT-EXT `cms_content_ownership` table into
@@ -28,7 +29,8 @@ final class LegacyOwnershipReconciler
 
     private const BATCH = 500;
 
-    private const SLUG = '/^[a-z0-9][a-z0-9-]{0,63}$/';
+    // The installer's slug grammar: underscore slugs are owners too, kept exact (never folded).
+    private const SLUG = PluginIdentity::REFERENCE;
 
     public function legacyTableExists(): bool
     {

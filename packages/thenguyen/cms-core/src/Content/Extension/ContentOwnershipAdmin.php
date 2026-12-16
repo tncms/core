@@ -11,6 +11,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Services\ExtensionIdentityResolver;
 use TheNguyen\CMS\Services\ExtensionManager;
+use TheNguyen\CMS\Support\PluginIdentity;
 
 /**
  * Operator-controlled ownership changes for EXISTING content, bound as
@@ -28,7 +29,8 @@ use TheNguyen\CMS\Services\ExtensionManager;
  */
 final class ContentOwnershipAdmin
 {
-    private const SLUG = '/^[a-z0-9][a-z0-9-]{0,63}$/';
+    // The installer's slug grammar: underscore slugs are owners too, kept exact (never folded).
+    private const SLUG = PluginIdentity::REFERENCE;
 
     private CallSitePlugin $callSite;
 

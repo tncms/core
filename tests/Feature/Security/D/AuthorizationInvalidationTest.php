@@ -44,9 +44,16 @@ final class AuthorizationInvalidationTest extends TestCase
         $this->flushSession();
         $user = $user->fresh();
 
+        // The grant a remembered sign-in received (Core .43): minted once, then replayed like a stored cookie.
+        $this->grants[$token] ??= \Tests\Support\RememberGrant::value($user, $token, 'frontend');
+
         return $this->withCookie(auth()->guard('web')->getRecallerName(), $user->id.'|'.$token.'|'.$user->getAuthPassword())
+            ->withCookie(\TheNguyen\CMS\Security\RememberedAuthentication::COOKIE, $this->grants[$token])
             ->get('/account');
     }
+
+    /** @var array<string, string> */
+    private array $grants = [];
 
     public function test_a_revision_bump_cycles_the_remember_token(): void
     {

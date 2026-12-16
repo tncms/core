@@ -12,6 +12,7 @@ use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Security\LifecycleJournal;
 use TheNguyen\CMS\Support\Plugin;
 use TheNguyen\CMS\Support\PluginActivationResult;
+use TheNguyen\CMS\Support\PluginIdentity;
 use TheNguyen\CMS\Support\PluginUninstallResult;
 
 /**
@@ -70,7 +71,7 @@ class PluginLifecycleManager
         LifecycleActor::authorize($actor, 'plugin.activate', $slug);
 
         try {
-            return $this->exclusively($slug, fn (): PluginActivationResult => $this->activateLocked($slug, $actor));
+            return $this->exclusively($slug, fn (): PluginActivationResult => $this->activateLocked($slug, $actor), runsCode: true);
         } catch (ExtensionInstallBusyException $e) {
             app(LifecycleJournal::class)->recordBusy($actor, 'plugin.activate', $slug);
 
@@ -131,6 +132,13 @@ class PluginLifecycleManager
         // Decided on the committed state, under the plugin's operation lock.
         if ($this->extensions->isPluginActiveCommitted($slug)) {
             return PluginActivationResult::alreadyActive($slug);
+        }
+
+        // A shared PHP namespace refuses before any of this plugin's code is loaded.
+        $conflict = $this->phpNamespaceConflict($plugin);
+
+        if ($conflict !== null) {
+            return PluginActivationResult::invalid($slug, $conflict);
         }
 
         // Unmet requirements refuse before any hook, migration or state change.
@@ -287,7 +295,8 @@ class PluginLifecycleManager
         LifecycleActor::authorize($actor, 'plugin.delete', $slug);
 
         try {
-            return $this->exclusively($slug, fn (): PluginUninstallResult => $this->uninstallLocked($slug, $purgeData, $actor));
+            // A purge runs the plugin's uninstaller, so it also takes the namespace lock shared by twins.
+            return $this->exclusively($slug, fn (): PluginUninstallResult => $this->uninstallLocked($slug, $purgeData, $actor), runsCode: $purgeData);
         } catch (ExtensionInstallBusyException $e) {
             app(LifecycleJournal::class)->recordBusy($actor, 'plugin.delete', $slug);
 
@@ -309,16 +318,17 @@ class PluginLifecycleManager
         }
 
         $stage = 'checks';
+        $records = null; // the forgotten and kept migration record names of a purge, for the journal
 
         try {
-            $result = $this->runUninstall($slug, $purgeData, $stage, $actor);
+            $result = $this->runUninstall($slug, $purgeData, $stage, $actor, $records);
         } catch (\TheNguyen\CMS\Security\SecurityInvariantViolation $e) {
             $journal->finish($actor, 'plugin.delete', $slug, $operationId, false, self::uninstallFailureReason($stage), ['stage' => $stage, 'purge_data' => $purgeData]);
 
             throw $e;
         } catch (\Throwable $e) {
             report($e);
-            $journal->finish($actor, 'plugin.delete', $slug, $operationId, false, self::uninstallFailureReason($stage), ['stage' => $stage, 'purge_data' => $purgeData, 'error' => class_basename($e)]);
+            $journal->finish($actor, 'plugin.delete', $slug, $operationId, false, self::uninstallFailureReason($stage), ['stage' => $stage, 'purge_data' => $purgeData, 'error' => class_basename($e)] + ($records === null ? [] : ['migration_records' => self::journalRecords($records)]));
 
             return PluginUninstallResult::refused($slug, 'The plugin could not be uninstalled: an unexpected error occurred.');
         }
@@ -327,11 +337,36 @@ class PluginLifecycleManager
             ? ($stage === 'removed_with_residue' ? LifecycleJournal::PARTIAL : null)
             : self::uninstallFailureReason($stage);
 
-        if (! $journal->finish($actor, 'plugin.delete', $slug, $operationId, $result->success, $reason, ['stage' => $stage, 'purge_data' => $purgeData, 'purged' => $result->purgedData]) && $result->success) {
+        if (! $journal->finish($actor, 'plugin.delete', $slug, $operationId, $result->success, $reason, ['stage' => $stage, 'purge_data' => $purgeData, 'purged' => $result->purgedData] + ($records === null ? [] : ['migration_records' => self::journalRecords($records)])) && $result->success) {
             return new PluginUninstallResult(false, $slug, 'The plugin was uninstalled, but the security audit could not record it; review the plugin state.', removed: true, purgedData: $result->purgedData, warnings: $result->warnings);
         }
 
         return $result;
+    }
+
+    /**
+     * The purge's migration records for the journal: both counts always, and the names (kept first) while they fit
+     * in a fixed budget, so the audit row stays under its size limit and keeps its target.
+     *
+     * @param  array{forgotten: list<string>, kept: list<string>}  $records
+     */
+    private static function journalRecords(array $records): array
+    {
+        $out = ['forgotten' => count($records['forgotten']), 'kept' => count($records['kept']), 'kept_names' => [], 'forgotten_names' => []];
+        $budget = 2048;
+        foreach (['kept', 'forgotten'] as $kind) {
+            foreach ($records[$kind] as $name) {
+                // Measured as the audit encodes it (\uXXXX escapes): a non-ASCII name costs more than its UTF-8 length.
+                $budget -= strlen((string) json_encode($name, JSON_UNESCAPED_SLASHES)) + 1;
+                if ($budget < 0) {
+                    break 2;
+                }
+                $out[$kind.'_names'][] = $name;
+            }
+        }
+        $out['names_complete'] = $budget >= 0;
+
+        return $out;
     }
 
     /** Journal reason of a failed uninstall by how far it got: checks change nothing; a started data cleanup is partial; a started removal needs recovery. */
@@ -347,7 +382,7 @@ class PluginLifecycleManager
     /**
      * @param  string  $stage  progress marker for the lifecycle journal: checks → cleanup → remove → removed[_with_residue]
      */
-    private function runUninstall(string $slug, bool $purgeData, string &$stage, LifecycleActor $actor): PluginUninstallResult
+    private function runUninstall(string $slug, bool $purgeData, string &$stage, LifecycleActor $actor, ?array &$records = null): PluginUninstallResult
     {
         /** @var ExtensionInstaller $installer */
         $installer = app('cms.extension_installer');
@@ -375,6 +410,12 @@ class PluginLifecycleManager
             $plugin = null;
         }
 
+        // A purge runs the plugin's uninstaller: never while a twin owns the shared PHP namespace.
+        $namespaceConflict = $purgeData && $plugin !== null ? $this->phpNamespaceConflict($plugin) : null;
+        if ($namespaceConflict !== null) {
+            return PluginUninstallResult::refused($slug, 'The data of plugin "'.$slug.'" cannot be purged now. '.$namespaceConflict);
+        }
+
         [$handler, $handlerError] = $plugin !== null && $plugin->uninstaller !== null
             ? $this->resolveUninstaller($plugin)
             : [null, null];
@@ -394,26 +435,56 @@ class PluginLifecycleManager
             $warnings[] = 'The plugin cleanup did not run: '.$handlerError.'.';
         }
 
-        if ($plugin !== null) {
-            $this->beforeUninstall($plugin, $purgeData);
+        // A purge (data cleanup + migration records) never runs beside a migrate command or another installation.
+        if ($purgeData) {
+            try {
+                ExtensionInstallTransaction::enterMigrationRun();
+            } catch (ExtensionInstallBusyException $e) {
+                return PluginUninstallResult::refused($slug, $e->getMessage());
+            }
         }
 
-        $purged = false;
+        try {
+            if ($plugin !== null) {
+                $this->beforeUninstall($plugin, $purgeData);
+            }
 
-        if ($handler !== null && $plugin !== null) {
-            $stage = 'cleanup';
+            $purged = false;
 
-            try {
-                $handler->uninstall($plugin, $purgeData);
-                $purged = $purgeData;
-            } catch (\Throwable $e) {
-                report($e);
+            if ($handler !== null && $plugin !== null) {
+                $stage = 'cleanup';
 
-                if ($purgeData) {
-                    return new PluginUninstallResult(false, $slug, 'The data cleanup of plugin "'.$slug.'" failed ('.self::describe($e).'). Nothing was removed and its files were kept so the cleanup can be retried.', warnings: $warnings);
+                try {
+                    $handler->uninstall($plugin, $purgeData);
+                    $purged = $purgeData;
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    if ($purgeData) {
+                        return new PluginUninstallResult(false, $slug, 'The data cleanup of plugin "'.$slug.'" failed ('.self::describe($e).'). Nothing was removed and its files were kept so the cleanup can be retried.', warnings: $warnings);
+                    }
+
+                    $warnings[] = 'The plugin cleanup failed and was skipped ('.self::describe($e).').';
+                }
+            }
+
+            // The plugin's data is gone: forget its migration records so a reinstall recreates its schema.
+            if ($purged && $plugin !== null) {
+                try {
+                    $records = $this->database->forgetPurgedMigrations($plugin, $this->extensions->plugins());
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return new PluginUninstallResult(false, $slug, 'The data of plugin "'.$slug.'" was purged, but its migration records could not be cleared ('.self::describe($e).'). Its files were kept; retry the purge.', purgedData: true, warnings: $warnings);
                 }
 
-                $warnings[] = 'The plugin cleanup failed and was skipped ('.self::describe($e).').';
+                if ($records['kept'] !== []) {
+                    $warnings[] = 'These migration records were kept because their owner is ambiguous (Core or another plugin ships, or the database already records, a migration with an equal name): '.implode(', ', $records['kept']).'.';
+                }
+            }
+        } finally {
+            if ($purgeData) {
+                ExtensionInstallTransaction::leaveMigrationRun();
             }
         }
 
@@ -513,7 +584,7 @@ class PluginLifecycleManager
         LifecycleActor::authorize($actor, 'plugin.install', $slug);
 
         try {
-            return $this->exclusively($slug, function () use ($slug, $actor): PluginActivationResult {
+            return $this->exclusively($slug, runsCode: true, operation: function () use ($slug, $actor): PluginActivationResult {
                 // Re-authorized at the final boundary, under the lock.
                 LifecycleActor::authorize($actor, 'plugin.install', $slug);
 
@@ -532,9 +603,38 @@ class PluginLifecycleManager
      * @param  \Closure(): T  $operation
      * @return T
      */
-    private function exclusively(string $slug, \Closure $operation): mixed
+    private function exclusively(string $slug, \Closure $operation, bool $runsCode = false): mixed
     {
-        return ExtensionInstallTransaction::exclusively((string) config('cms.paths.plugins', base_path('plugins')), [$slug], $operation);
+        // Operations that run plugin code also hold the lock of the PHP namespace the slug shares with its
+        // twins, so two twins can never pass the namespace check below at the same time.
+        $locks = $runsCode ? [$slug, PluginIdentity::phpNamespaceLock($slug)] : [$slug];
+
+        return ExtensionInstallTransaction::exclusively((string) config('cms.paths.plugins', base_path('plugins')), $locks, $operation);
+    }
+
+    /**
+     * Why this plugin's code must not run now: an active plugin already uses the same PHP namespace
+     * (`ex-plug`, `ex_plug` and `explug` all name `Plugins\ExPlug\`). Checked under the namespace lock.
+     */
+    private function phpNamespaceConflict(Plugin $plugin): ?string
+    {
+        // Read the plugins directory afresh under the lock: another process may have installed a twin.
+        $this->extensions->flushRegistry();
+        $conflicts = array_values(array_filter(
+            PluginIdentity::phpNamespaceConflicts($plugin->slug, PluginIdentity::usesPhpNamespace($plugin), $this->extensions->plugins()),
+            fn (string $other): bool => $this->extensions->isPluginActiveCommitted($other),
+        ));
+
+        if ($conflicts !== []) {
+            return 'The plugin uses the PHP namespace '.PluginIdentity::phpNamespace($plugin->slug)
+                .' of the active plugin "'.$conflicts[0].'". Two plugins cannot share it; deactivate "'.$conflicts[0].'" first.';
+        }
+
+        // A long-running process (worker, CLI batch) may still hold a twin's loaded classes, which cannot be unloaded.
+        $loaded = $this->extensions->phpNamespaceLoadedByOther($plugin);
+
+        return $loaded === null ? null : 'The PHP namespace '.PluginIdentity::phpNamespace($plugin->slug)
+            .' is still loaded for the plugin "'.$loaded.'" in this process. Retry in a new request.';
     }
 
     private function installUnlocked(string $slug): PluginActivationResult
@@ -543,6 +643,12 @@ class PluginLifecycleManager
 
         if ($plugin === null) {
             return PluginActivationResult::invalid($slug, 'The plugin is missing or has an invalid manifest.');
+        }
+
+        $conflict = $this->phpNamespaceConflict($plugin);
+
+        if ($conflict !== null) {
+            return PluginActivationResult::invalid($slug, $conflict);
         }
 
         $this->extensions->ensurePluginAutoload($plugin);

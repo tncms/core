@@ -18,7 +18,9 @@ use Illuminate\Http\Request;
  * returned only when the signed-in account is that same account, so a page left open by one account
  * can never be continued - and its unsaved form submitted - under another account signed in later in
  * the same browser. Being a request, it also renews the idle period, exactly like any other admin
- * request; nothing else (session lifetime, authentication, CSRF validation) changes.
+ * request; nothing else (session lifetime, authentication, CSRF validation) changes. When the session had
+ * ended and this browser holds a valid remembered sign-in, the guard restores it here (under the
+ * remembered-authentication policy), so the page can continue without another tab.
  */
 class SessionStatusController extends Controller
 {
@@ -42,6 +44,9 @@ class SessionStatusController extends Controller
             'sameAccount' => true,
             'token' => csrf_token(),
             'lifetime' => max(1, (int) config('session.lifetime')) * 60,
+            // Until when an ended session can be restored from this browser's remembered sign-in (null: it cannot).
+            'rememberedUntil' => \TheNguyen\CMS\Security\RememberedAuthentication::recoverableUntil($request, $user),
+            'restored' => \TheNguyen\CMS\Security\RememberedAuthentication::isSessionGrant($request->session()->get(\TheNguyen\CMS\Security\RememberedAuthentication::SESSION_KEY)),
         ], 200, $headers);
     }
 }

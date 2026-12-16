@@ -16,6 +16,7 @@ use TheNguyen\CMS\Security\LifecycleActor;
 use TheNguyen\CMS\Security\LifecycleJournal;
 use TheNguyen\CMS\Support\AssetPublishResult;
 use TheNguyen\CMS\Support\InstallResult;
+use TheNguyen\CMS\Support\PluginIdentity;
 use ZipArchive;
 
 /**
@@ -413,6 +414,7 @@ class ExtensionInstaller
         $tempDir = $this->makeTempDir();
         // Installer-owned private copy: the ONLY bytes that are verified and extracted (never the upload path).
         $stagedZip = $tempDir . '.package.zip';
+        $zip = null;
 
         try {
             // 0. Package trust gate, before any extraction: stage the
@@ -535,6 +537,22 @@ class ExtensionInstaller
                 throw $e;
             }
 
+            $identityRefusal = null;
+            if ($type === 'plugin') {
+                try {
+                    // Twins serialize on one namespace lock, so two of them can never pass the check below together.
+                    $txn->lockAlso(PluginIdentity::phpNamespaceLock($slug));
+                    $identityRefusal = $this->pluginIdentityRefusal($slug, $sourceRoot, $data, File::isDirectory($destination));
+                } catch (ExtensionInstallBusyException $e) {
+                    $identityRefusal = $e->getMessage();
+                }
+            }
+            if ($identityRefusal !== null) {
+                $txn->rollback();
+
+                return InstallResult::failure($type, $identityRefusal, [], $slug);
+            }
+
             if (File::isDirectory($destination)) {
                 $refusal = ! $overwrite
                     ? ucfirst($type) . " \"{$slug}\" is already installed. Enable “Overwrite existing files” to replace it."
@@ -614,6 +632,8 @@ class ExtensionInstaller
             return InstallResult::failure($type, 'Installation failed: ' . $this->safeMessage($e->getMessage()));
         } finally {
             // Always clean up the temp directory and the staged package, success or failure.
+            // An extraction that throws leaves the archive open; Windows cannot unlink an open file.
+            $zip = null;
             File::deleteDirectory($tempDir);
             @chmod($stagedZip, 0600); // Windows cannot unlink a read-only file
             @unlink($stagedZip);
@@ -826,7 +846,7 @@ class ExtensionInstaller
      */
     private function validateSlug(string $slug): ?string
     {
-        if (preg_match('/^[a-z0-9][a-z0-9_-]*$/', $slug) !== 1) {
+        if (! PluginIdentity::isWellFormed($slug)) {
             return "The manifest slug \"{$slug}\" is invalid. Use lowercase letters, numbers, hyphens, or underscores.";
         }
 
@@ -835,6 +855,31 @@ class ExtensionInstaller
         }
 
         return null;
+    }
+
+    /**
+     * Identity rules for a plugin package, checked under the slug lock before anything is written:
+     * a new slug is at most 64 characters (an installed longer slug can still be updated), and no other
+     * installed plugin may already use the same PHP namespace `Plugins\{Studly}\`.
+     *
+     * @param  array<string, mixed>  $manifest
+     */
+    private function pluginIdentityRefusal(string $slug, string $sourceRoot, array $manifest, bool $installed): ?string
+    {
+        if (! $installed && strlen($slug) > PluginIdentity::MAX_LENGTH) {
+            return 'The manifest slug "'.mb_substr($slug, 0, 80).'…" is longer than '.PluginIdentity::MAX_LENGTH.' characters. Use a shorter slug.';
+        }
+
+        $this->extensions->flushRegistry();
+        $others = $this->extensions->plugins();
+        if ($installed) {
+            // An update adds no identity: as at activation, only an active twin blocks it (a new twin is still refused against any installed twin).
+            $others = array_filter($others, fn ($plugin): bool => $this->extensions->isPluginActiveCommitted($plugin->slug));
+        }
+        $conflicts = PluginIdentity::phpNamespaceConflicts($slug, PluginIdentity::manifestUsesPhpNamespace($sourceRoot, $manifest), $others);
+
+        return $conflicts === [] ? null : "The plugin \"{$slug}\" uses the PHP namespace ".PluginIdentity::phpNamespace($slug)
+            .' of the installed plugin "'.$conflicts[0].'". Two plugins cannot share it.';
     }
 
     // ---------------------------------------------------------------------

@@ -1162,6 +1162,30 @@ class CmsServiceProvider extends ServiceProvider
         (new \TheNguyen\CMS\Http\MiddlewareGroupRegistrar($this->app))->append('web', \TheNguyen\CMS\Http\Middleware\EnforceSecurityRevision::class);
         // Canonical e-mail credential lookups.
         \Illuminate\Support\Facades\Auth::provider('tncms-eloquent', fn ($app, array $config) => new \TheNguyen\CMS\Security\Identity\CanonicalUserProvider($app['hash'], $config['model']));
+        // Session guards enforce the remembered-authentication policy (built exactly as AuthManager::createSessionDriver).
+        \Illuminate\Support\Facades\Auth::extend('session', static function ($app, string $name, array $config): \TheNguyen\CMS\Security\RememberPolicyGuard {
+            $guard = new \TheNguyen\CMS\Security\RememberPolicyGuard(
+                $name,
+                $app['auth']->createUserProvider($config['provider'] ?? null),
+                $app['session.store'],
+                rehashOnLogin: $app['config']->get('hashing.rehash_on_login', true),
+                timeboxDuration: $app['config']->get('auth.timebox_duration', 200000),
+                hashKey: $app['config']->get('app.key'),
+            );
+            $guard->setCookieJar($app['cookie']);
+            $guard->setDispatcher($app['events']);
+            $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+
+            if (isset($config['remember'])) {
+                $guard->setRememberDuration($config['remember']);
+            }
+
+            return $guard;
+        });
+        // A guard resolved earlier in the boot would keep Laravel's plain guard (and skip the policy).
+        if ($this->app->resolved('auth')) {
+            $this->app['auth']->forgetGuards();
+        }
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, static function (\Illuminate\Auth\Events\Login $event): void {
             try {
                 if (app()->bound('request') && request()->hasSession()) {

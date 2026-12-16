@@ -125,7 +125,10 @@ final class SessionRevocationTest extends TestCase
     {
         $admin = $this->admin();
         DB::table('users')->where('id', $admin->id)->update(['remember_token' => 'p03-r1-remember-before']);
-        $recaller = fn () => $this->withCookie(auth()->guard('web')->getRecallerName(), $admin->id.'|p03-r1-remember-before|'.$admin->fresh()->getAuthPassword());
+        // The grant is the one a remembered sign-in gets; without it Core does not restore (Core .43 policy).
+        $grant = \Tests\Support\RememberGrant::value($admin, 'p03-r1-remember-before');
+        $recaller = fn () => $this->withCookie(auth()->guard('web')->getRecallerName(), $admin->id.'|p03-r1-remember-before|'.$admin->fresh()->getAuthPassword())
+            ->withCookie(\TheNguyen\CMS\Security\RememberedAuthentication::COOKIE, $grant);
 
         $this->newBrowser();
         $recaller()->get('/admin')->assertOk(); // control

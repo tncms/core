@@ -21,7 +21,8 @@
         @foreach ($checks as $check)
             <li>
                 <span>{{ $check['name'] }}@if ($check['detail']) <span class="val"> — {{ $check['detail'] }}</span>@endif</span>
-                <span class="badge {{ $check['ok'] ? 'badge--ok' : 'badge--bad' }}">{{ $check['ok'] ? 'OK' : 'FAIL' }}</span>
+                {{-- A non-required check never blocks: it is shown as information, not as a failure. --}}
+                <span class="badge {{ $check['ok'] ? 'badge--ok' : (($check['required'] ?? true) ? 'badge--bad' : 'badge--warn') }}">{{ $check['ok'] ? 'OK' : (($check['required'] ?? true) ? 'FAIL' : 'INFO') }}</span>
             </li>
         @endforeach
     </ul>

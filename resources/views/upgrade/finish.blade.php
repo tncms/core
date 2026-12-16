@@ -92,6 +92,18 @@
             @endif
         </div>
         <div class="kv"><span class="label">Incident ID</span><span class="v"><code>{{ $state['upgrade_id'] ?? '—' }}</code></span></div>
+        @if (! empty($state['security_outcome']))
+            <div class="kv"><span class="label">Security</span><span class="v"><code>{{ $state['security_outcome'] }}</code>
+                @if (($state['security_outcome'] ?? '') === 'SECURITY_UPGRADE_FAILED_VULNERABLE_VERSION_RESTORED')
+                    The security patch was not applied; the previous release was restored and verified and is still vulnerable. Approve the fingerprint below, then upgrade again.
+                @else
+                    The security patch was not applied and the rollback could not be verified. Recover first.
+                @endif
+            </span></div>
+            @if (! empty($state['security_fingerprint']))
+                <div class="kv"><span class="label">Fingerprint</span><span class="v"><code>{{ $state['security_fingerprint'] }}</code></span></div>
+            @endif
+        @endif
         @if (! empty($state['failure_reason']))
             <div class="kv"><span class="label">Reason</span><span class="v">{{ $state['failure_reason'] }}</span></div>
         @endif
