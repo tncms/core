@@ -16,6 +16,45 @@ this project adheres to [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.0-beta.7.1.44] — security fixes, extension fault isolation and recovery — 2026-12-28
+
+Includes every security fix of 1.0.0-beta.7.1.43.1. Adds extension fault isolation, a trusted recovery runtime, an administrator authentication extension point for plugin second factors, and more resilient behaviour during database outages and interrupted upgrades.
+
+### Upgrade notes
+
+- **Sites on 1.0.0-beta.7.1.43.1 and 1.0.0-beta.7.1.43 upgrade directly.** Back up the site directory and database first, stop queue workers, scheduler and cron jobs, then upgrade.
+- **Migrations run.** A one-time migration records the activation state of installed plugins and themes. It runs inside the previous release's updater and is safe to retry.
+- **Sites on older releases** first follow the upgrade notes of 1.0.0-beta.7.1.43.
+- **Uptime monitors:** see the `/cms-health` change in 1.0.0-beta.7.1.43.1.
+- **SQLite installations:** the upgrade wizard still refuses; restore MySQL and MariaDB databases only.
+
+### Security
+
+- All fixes of 1.0.0-beta.7.1.43.1: admin actions follow the resource permission, menu item actions need the menu-management permission, the `/cms-health` split, and the raised security baseline.
+- Guard hooks now refuse the protected operation when a listener throws, instead of continuing.
+- A recovery kit invalidated by a security-related account change is no longer reported as usable.
+
+### Added
+
+- **Administrator authentication extension point.** Plugins can declare second-factor providers (`admin_auth` in `plugin.json`). Core enforces them on every admin entry point, and fails closed when a required provider is missing, broken or throws. Factor submissions are rate-limited per user, and a used factor cannot be replayed across sessions. See `PLUGIN_DEVELOPMENT.md`.
+- **Extension fault isolation.** A plugin or theme that causes fatal errors or boot loops during activation or at runtime is isolated, instead of taking the site down. Activation is probed first, and integrity problems are reported.
+- **Trusted recovery runtime.** An independent recovery context that loads no plugin code, with a recovery kit page for Super Administrators. An admin notice appears when a Super Administrator has no valid recovery kit.
+
+### Fixed
+
+- **Database outages:** MySQL and MariaDB connections use a bounded connect timeout (`DB_CONNECT_TIMEOUT`, default 5 s). A request makes at most one connect attempt to an unreachable server, instead of holding a worker for a minute or more.
+- **Interrupted upgrades:** an upgrade that stopped after maintenance was switched on but before any change can now be recovered; the maintenance state is restored.
+- Route and configuration caches are bound to the running extension set; error pages for Core failures use Core views only.
+- A thrown response in middleware or an `abort()` on public pages keeps its own status in production, instead of a generic error page.
+- Plugins configured as active but with an invalid identity are reported correctly. Plugin delete and activate failures never show raw exception text.
+- The upgrade engine always preserves the recovery trigger file.
+
+### Changed
+
+- Guide, architecture, plugin and theme documents updated to match the code (authorization fails closed, lifecycle actor requirements, supported theme views and options).
+
+---
+
 ## [1.0.0-beta.7.1.43.1] — security release — 2026-12-28
 
 Fixes admin-panel authorization vulnerabilities in which signed-in administrators and authors could perform actions their role does not allow. Every site on 1.0.0-beta.7.1.43 or earlier should upgrade.

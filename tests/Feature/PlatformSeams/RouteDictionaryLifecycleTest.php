@@ -107,26 +107,36 @@ final class RouteDictionaryLifecycleTest extends TestCase
         ];
     }
 
-    public function test_early_reader_fails_alone_and_the_result_is_order_independent(): void
+    public function test_early_reader_taints_the_process_and_the_others_are_order_independent(): void
     {
+        // Fault Isolation §3.2 (C3 a) replaces "the early reader fails alone": a plugin whose register()
+        // throws taints the whole process in every boot order (no partially initialized state). Without
+        // it, the remaining plugins resolve identically in every order.
         $this->writeLifecyclePlugin('life-a', self::READ_EARLY);
         $this->writeLifecyclePlugin('life-b', $this->register('life-b', ['life-b-key' => ['en' => 'b-en'], 'life-e-key' => ['en' => 'e-en']]));
         $this->writeLifecyclePlugin('life-c', $this->register('life-c', ['life-c-key' => ['en' => 'b-en']]));
         $this->writeLifecyclePlugin('life-d', $this->register('life-d', ['life-d-key' => ['en' => 'd-en']]));
         app('cms.extension')->flushRegistry();
 
+        foreach ([['life-a', 'life-b', 'life-c'], ['life-c', 'life-b', 'life-a'], ['life-b', 'life-a', 'life-c']] as $order) {
+            try {
+                $this->bootInOrder($order);
+                $this->fail('the early reader must taint the process');
+            } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+                $this->assertSame(['plugin:life-a', 'register'], [$e->source, $e->stage]);
+            }
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::resetForTesting(); // the next boot is a new process
+        }
+
         $results = [];
 
-        foreach ([['life-a', 'life-b', 'life-c'], ['life-c', 'life-b', 'life-a'], ['life-b', 'life-a', 'life-c']] as $order) {
+        foreach ([['life-b', 'life-c'], ['life-c', 'life-b']] as $order) {
             $results[] = $this->bootInOrder($order);
         }
 
         $this->assertSame($results[0], $results[1]);
-        $this->assertSame($results[0], $results[2]);
 
         $r = $results[0];
-        $this->assertSame([], $r['a_log'], 'A never completed its early read');
-        $this->assertFalse($r['a_routes'], 'A (failed registration) serves no routes');
         $this->assertSame(['plugin:life-b', 'plugin:life-c'], $r['refused'], 'B/C segment collision: both refused');
         $this->assertFalse($r['b_routes']);
         $this->assertFalse($r['c_routes']);
@@ -139,7 +149,9 @@ final class RouteDictionaryLifecycleTest extends TestCase
         $this->writeLifecyclePlugin('life-b', $this->register('life-b', ['life-b-key' => ['en' => 'b-en'], 'life-e-key' => ['en' => 'e-en']]));
         app('cms.extension')->flushRegistry();
 
-        foreach ([['life-a', 'life-b'], ['life-b', 'life-a']] as $order) {
+        // life-a (an early reader) now taints any process it boots in (C3 a); the late registrant is
+        // checked on its own and still served after the deferred host search.
+        foreach ([['life-b'], ['life-b']] as $order) {
             $this->freshBootState();
             (new \App\Providers\SearchServiceProvider(app()))->boot(); // host search boots first, defers
             $r = $this->bootInOrder($order);

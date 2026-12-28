@@ -2385,11 +2385,11 @@ auth()->user()->isSuperAdmin();
 
 ### Never locked out
 
-The super admin is protected three ways: a configurable email allowlist
-(`CMS_SUPER_ADMIN_EMAILS` → `config('cms.super_admin_emails')`), the seeded
-`super-admin` role, and **fail-open** behaviour — before any role is seeded every
-check passes, so a fresh install behaves exactly as before. You also cannot delete
-yourself or remove the last super admin.
+The Super Administrator is the seeded, protected `super-admin` role. An e-mail
+address confers nothing: `CMS_SUPER_ADMIN_EMAILS` (`cms.super_admin_emails`) is
+deprecated and read only by the upgrade preflight. Authorization fails closed:
+until RBAC is initialised every check denies. You also cannot delete yourself or
+remove the last super admin.
 
 ### Panel access
 
@@ -2768,8 +2768,8 @@ assets (and their dependencies) render:
 use TheNguyen\CMS\Facades\Asset;
 
 // Define once (e.g. in a service provider) …
-Asset::registerStyle('product', plugin_asset('ecommerce', 'css/product.css'), deps: ['tncms.frontend'], version: '1.0.0');
-Asset::registerScript('checkout', plugin_asset('ecommerce', 'js/checkout.js'), deps: ['tncms.frontend'], version: '1.0.0', attributes: ['defer' => true]);
+Asset::registerStyle('product', asset('vendor/ecommerce/css/product.css'), deps: ['tncms.frontend'], version: '1.0.0');
+Asset::registerScript('checkout', asset('vendor/ecommerce/js/checkout.js'), deps: ['tncms.frontend'], version: '1.0.0', attributes: ['defer' => true]);
 
 // … enqueue where it is actually needed (e.g. on the product page)
 Asset::enqueueStyle('product');
@@ -2844,8 +2844,9 @@ decide what a user can do, and a frontend login never grants admin access.
 
 **Registration & default role.** New sign-ups are enabled by
 `auth.registration_enabled` and receive `auth.default_role_id`. If that role is
-unset/missing, they get the safe, permission-less **`subscriber`** role (created
-on demand). Never point the default at an admin role.
+unset or not eligible, they get the existing **`subscriber`** role when it is
+itself eligible; otherwise registration is refused. No role is created. Never
+point the default at an admin role.
 
 ```php
 // Read/observe the current frontend user anywhere:
@@ -2874,15 +2875,21 @@ Only a hash of the User-Agent is stored (never the raw string), and IP is
 recorded for audit only. All of this is configurable under the Core `auth.*`
 settings group (with `config/cms.php` fallbacks).
 
+Admin *remember me* defaults to 7 days. Sites upgraded from releases before
+1.0.0-beta.7.1.43 may still store `auth.admin_remember_lifetime_minutes = 43200`
+(30 days); that stored value is ignored, and 7 days applies, until a Super
+Administrator saves the policy on the **Sign-in & registration settings** page.
+
 **Email verification** is off by default; enable
 `auth.email_verification_required` and gate routes with `cms.verified`.
 Registration itself is never blocked — only protected routes are.
 
 **Extending.** Actions (`cms.auth.registered`, `cms.auth.login.success`,
 `cms.auth.logout`, `cms.auth.session_invalidated`, …) and filters
-(`cms.auth.default_role_id`, `cms.auth.registration_data`,
-`cms.auth.redirect_after_login`, `cms.auth.redirect_after_logout`) let plugins
-hook the whole flow. `/cms-health` adds `frontend_auth_ready`,
+(`cms.auth.registration_data`, `cms.auth.redirect_after_login`,
+`cms.auth.redirect_after_logout`) let plugins hook the flow. Plugins must not use
+the `cms.auth.default_role_id` filter: the registration role is owned by the
+system-protected setting `auth.default_role_id`. `/cms-health` adds `frontend_auth_ready`,
 `frontend_registration_enabled`, `frontend_default_role_configured`,
 `frontend_session_policy_ready`, and `frontend_email_verification_available`.
 

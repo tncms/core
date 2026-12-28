@@ -102,7 +102,7 @@ class ExtensionInstaller
 
         $operation = $overwrite ? 'plugin.update' : 'plugin.install';
 
-        return $this->journaledZip($actor, $operation, 'plugin', $zipPath, fn (): InstallResult => $this->install('plugin', 'plugin.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256));
+        return $this->journaledZip($actor, $operation, 'plugin', $zipPath, fn (): InstallResult => $this->install('plugin', 'plugin.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256, $actor));
     }
 
     /** @see installPluginFromZip() */
@@ -113,7 +113,7 @@ class ExtensionInstaller
 
         $operation = $overwrite ? 'theme.update' : 'theme.install';
 
-        return $this->journaledZip($actor, $operation, 'theme', $zipPath, fn (): InstallResult => $this->install('theme', 'theme.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256));
+        return $this->journaledZip($actor, $operation, 'theme', $zipPath, fn (): InstallResult => $this->install('theme', 'theme.json', $zipPath, $overwrite, static fn (string $slug) => LifecycleActor::authorize($actor, $operation, $slug), $attestation, $confirmedSha256, $actor));
     }
 
     /** The package-trust enforcement state that governs manual installs (for the admin UI). */
@@ -150,7 +150,7 @@ class ExtensionInstaller
 
             return is_string($refusal) ? $refusal : null;
         } catch (\Throwable $e) {
-            return 'Deletion failed: ' . $this->safeMessage($e->getMessage());
+            return $this->operatorFailure('Deletion failed', $e);
         }
     }
 
@@ -328,7 +328,7 @@ class ExtensionInstaller
 
             return InstallResult::ok($type, $slug, $realDest, ucfirst($type) . " \"{$slug}\" deleted.", $warnings);
         } catch (\Throwable $e) {
-            return InstallResult::failure($type, 'Deletion failed: ' . $e->getMessage(), [], $slug);
+            return InstallResult::failure($type, $this->operatorFailure('Deletion failed', $e), [], $slug);
         }
     }
 
@@ -400,7 +400,7 @@ class ExtensionInstaller
      * @param  \Closure(string): void  $authorizeLocked  the final authorization,
      *                                                 run once the slug lock is held and before any mutation
      */
-    private function install(string $type, string $manifestFile, string $zipPath, bool $overwrite, \Closure $authorizeLocked, ?string $attestation = null, ?string $confirmedSha256 = null): InstallResult
+    private function install(string $type, string $manifestFile, string $zipPath, bool $overwrite, \Closure $authorizeLocked, ?string $attestation = null, ?string $confirmedSha256 = null, ?LifecycleActor $actor = null): InstallResult
     {
         if (! $this->isReady()) {
             return InstallResult::failure($type, 'The PHP "zip" extension is not available on this server.');
@@ -425,7 +425,7 @@ class ExtensionInstaller
             }
             @chmod($stagedZip, 0400); // read-only for the rest of this attempt (defence in depth)
 
-            $decision = $this->trustGate->evaluate($type, $stagedZip, $attestation, $confirmedSha256);
+            $decision = $this->trustGate->evaluate($type, $stagedZip, $attestation, $confirmedSha256, $actor);
             if (! $decision->allowed()) {
                 return $this->trustFailure($type, $decision);
             }
@@ -494,6 +494,12 @@ class ExtensionInstaller
                 return InstallResult::failure($type, $slugError, [], $slug);
             }
 
+            // NF-3: a Core-owned slug (the `default` theme, and every slug the installed release
+            // manifest names Core-owned) is never installed or overwritten from a ZIP.
+            if (app('cms.core_owned_extensions')->isReserved($type, $slug)) {
+                return InstallResult::failure($type, "The {$type} slug \"{$slug}\" is owned by TN CMS Core and cannot be installed or overwritten from a package.", [], $slug);
+            }
+
             // 5a. A trusted package's extracted manifest must be exactly the identity C-3 verified.
             $verified = $decision->result?->classification->isTrusted() ? $decision->result->identity : null;
             if ($verified !== null && ($verified->type !== $type || $verified->slug !== $slug || $verified->version !== (string) $data['version'])) {
@@ -551,6 +557,17 @@ class ExtensionInstaller
                 $txn->rollback();
 
                 return InstallResult::failure($type, $identityRefusal, [], $slug);
+            }
+
+            // T13 closure (TC1): the COMMITTED active state is evaluated whether or not the destination
+            // exists. A configured-active slug whose files are missing is never reinstalled into a live
+            // state; the operator reconciles (deactivates) or switches theme first.
+            if (! File::isDirectory($destination) && $this->isCommittedActive($type, $slug)) {
+                $txn->rollback();
+
+                return InstallResult::failure($type, $type === 'theme'
+                    ? "The theme \"{$slug}\" is configured active but its files are missing. Switch the active theme first."
+                    : "The plugin \"{$slug}\" is configured active but its files are missing. Deactivate it first.", [], $slug);
             }
 
             if (File::isDirectory($destination)) {
@@ -976,6 +993,18 @@ class ExtensionInstaller
         }
     }
 
+    /** The committed active state only (TC1); unknown = active (refuse). */
+    private function isCommittedActive(string $type, string $slug): bool
+    {
+        try {
+            return $type === 'theme'
+                ? $this->themes->committedActiveSlug() === $slug
+                : $this->extensions->isPluginActiveCommitted($slug);
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
     private function isPluginActiveSafe(string $slug): bool
     {
         try {
@@ -1020,6 +1049,17 @@ class ExtensionInstaller
         } catch (\Throwable) {
             // best-effort only
         }
+    }
+
+    /**
+     * The operator-facing text of an unexpected failure (TD-CORE-034): the failure class only, never the exception
+     * message, which can carry SQL statements, paths or other internal detail. The detail goes to the application log.
+     */
+    private function operatorFailure(string $prefix, \Throwable $e): string
+    {
+        report($e);
+
+        return $prefix.' ('.class_basename($e).'). The details were written to the application log.';
     }
 
     /**

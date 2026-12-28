@@ -100,6 +100,10 @@ back automatically on failure.
 
 Remote/one-click updates are not part of this release.
 
+> **Known limitation (under investigation):** on Windows (Apache, MySQL, database
+> session driver) the upgrade may sign out the active admin session. Sign in
+> again after the wizard finishes. Linux hosts tested so far keep the session.
+
 ---
 
 ## Verifying downloads

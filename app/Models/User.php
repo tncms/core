@@ -20,8 +20,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      * Gate admin panel access through the CMS permission system (v1.0.0-beta.3).
      *
      * Super admins always get in; otherwise the "admin.access" permission is
-     * required. Before the RBAC system is initialised, cms_can() fails open, so
-     * the existing login keeps working on a fresh install. Implementing this
+     * required. Before the RBAC system is initialised every check denies (fail
+     * closed); the installer initialises RBAC. Implementing this
      * contract is also what makes the panel reachable in non-local environments.
      */
     public function canAccessPanel(Panel $panel): bool

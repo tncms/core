@@ -46,6 +46,16 @@ final class FrontendErrorResponder
 
     public function render(Throwable $e, Request $request): ?Response
     {
+        // Fault Isolation §3.1 (WP-A1): an extension fatal, or an extension Throwable from the framework's provider
+        // boot loop, taints the process and answers only the Core 503 for every request type, before any theming.
+        try {
+            if (($failure = \TheNguyen\CMS\FaultIsolation\ExtensionFatal::response($e, $request)) !== null) {
+                return $failure;
+            }
+        } catch (Throwable) {
+            // Attribution must never mask the original failure: fall through to the normal handling.
+        }
+
         try {
             if (! $this->handlesRequest($request)) {
                 return null;
@@ -108,6 +118,12 @@ final class FrontendErrorResponder
      */
     private function statusFor(Throwable $e): ?int
     {
+        // It already carries the intended response (abort($response), middleware refusals such as a 429 with
+        // Retry-After); render callbacks run before the framework returns it, so never rebrand it as a 500.
+        if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+            return null;
+        }
+
         if ($e instanceof HttpExceptionInterface) {
             return $e->getStatusCode();
         }
@@ -153,8 +169,13 @@ final class FrontendErrorResponder
         // (notably Retry-After for 429 rate limiting).
         $headers = $e instanceof HttpExceptionInterface ? $e->getHeaders() : [];
 
-        // 1) Theme-branded views (specialized then generic), each recursion-guarded.
-        foreach (["theme::errors.{$status}", 'theme::errors.error'] as $themeView) {
+        // 1) Theme-branded views (specialized then generic), each recursion-guarded. Never in a tainted
+        //    process or a recovery context: only Core self-contained views there (Fault Isolation §9).
+        $themeViews = \TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted() || \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active()
+            ? []
+            : ["theme::errors.{$status}", 'theme::errors.error'];
+
+        foreach ($themeViews as $themeView) {
             if (! View::exists($themeView)) {
                 continue;
             }

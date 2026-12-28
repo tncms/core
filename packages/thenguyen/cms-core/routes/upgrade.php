@@ -17,7 +17,7 @@ use TheNguyen\CMS\Http\Middleware\EnsureUpgradeAccess;
 | CSRF + session apply to every state-changing POST (§11); EnsureUpgradeAccess
 | enforces installed-state + Super-Admin authorization (§10).
 */
-Route::middleware(['web', EnsureUpgradeAccess::class])
+Route::middleware(['web', EnsureUpgradeAccess::class, \TheNguyen\CMS\Http\Middleware\RequireAdminAuthentication::class])
     ->prefix('upgrade')
     ->name('cms.upgrade.')
     ->group(function (): void {

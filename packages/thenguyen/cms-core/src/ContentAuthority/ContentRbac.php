@@ -13,9 +13,9 @@ use TheNguyen\CMS\Services\PermissionManager;
  * ({@see ContentActionAuthority}) so both judge with one rule set.
  *
  *
- * `view`, `create`, `edit` and `delete` use the lenient check (fail-open only
- * while RBAC is not initialised, as `cms_can()`); `*_others` and `publish` are
- * strict (never fail-open).
+ * `view`, `create`, `edit` and `delete` use `userCan()`; `edit_others`,
+ * `delete_others` and `publish` use `userCanStrict()`. Both deny while RBAC is
+ * not initialised.
  *
  * @internal
  */

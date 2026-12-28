@@ -157,6 +157,22 @@ class CmsServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        // P09-NEW-002: a failed MySQL/MariaDB connect is remembered briefly for this request (application
+        // instance), so a database outage costs a request one bounded connect (config/database.php
+        // ATTR_TIMEOUT), not one per subsystem.
+        $this->app->singleton(\TheNguyen\CMS\Support\Database\ConnectFailureMemo::class);
+        $this->app->bind('db.connector.mysql', \TheNguyen\CMS\Support\Database\FailFastMySqlConnector::class);
+        $this->app->bind('db.connector.mariadb', \TheNguyen\CMS\Support\Database\FailFastMariaDbConnector::class);
+
+        // Fault Isolation §7: decide ONCE, before any extension code, whether this process is a
+        // recovery context. A recovery process uses no route or event cache built with extensions
+        // active (R8, AR-13) and renders non-debug whatever APP_DEBUG says (AR-2 L7).
+        if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::decide($this->app->basePath()) !== null) {
+            $this->app->instance('routes.cached', false);
+            $this->app->instance('events.cached', false);
+            $this->app['config']->set('app.debug', false);
+        }
+
         $this->mergeConfigFrom(self::CONFIG_PATH, 'cms');
         $this->mergeConfigFrom(self::CONFIG_SECTIONS_PATH, 'cms-sections');
         $this->mergeConfigFrom(self::CONFIG_COMPONENTS_PATH, 'cms-components');
@@ -770,6 +786,8 @@ class CmsServiceProvider extends ServiceProvider
 
         // Extension Framework Core (orchestrates themes + plugins).
         $this->app->singleton('cms.extension', fn ($app) => new ExtensionManager($app->make('cms.theme')));
+        // Fault Isolation: Core-owned extension identity from the installed release manifest (NF-3).
+        $this->app->singleton('cms.core_owned_extensions', fn ($app) => new \TheNguyen\CMS\FaultIsolation\CoreOwnedExtensions($app->basePath()));
         $this->app->alias('cms.extension', ExtensionManager::class);
 
         // Generic opt-in plugin public-asset provisioning (v1.0.0). Reusable by ANY plugin; holds no
@@ -1033,6 +1051,18 @@ class CmsServiceProvider extends ServiceProvider
     }
 
     /**
+     * @internal AR-1 §3.1 recovery-kit routes; Gate 004: behind the admin authentication steps like every admin page.
+     */
+    public function registerRecoveryKitRoutes(): void
+    {
+        $this->app['router']->middleware(['web', \TheNguyen\CMS\Http\Middleware\RequireAdminAuthentication::class])->prefix(trim((string) config('cms.admin_path', 'admin'), '/'))->group(static function (\Illuminate\Routing\Router $router): void {
+            $router->get('recovery-kit', [\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryKitController::class, 'show'])->name('tncms.recovery_kit.show');
+            $router->post('recovery-kit', [\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryKitController::class, 'issue'])->name('tncms.recovery_kit.issue');
+            $router->post('recovery-kit/revoke', [\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryKitController::class, 'revoke'])->name('tncms.recovery_kit.revoke');
+        });
+    }
+
+    /**
      * Livewire posts every component update to its own endpoint
      * (`web` only) and re-applies just the *persistent* middleware of the page's
      * original route. Core's locale and frontend account middleware are made
@@ -1189,6 +1219,15 @@ class CmsServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, static function (\Illuminate\Auth\Events\Login $event): void {
             try {
                 if (app()->bound('request') && request()->hasSession()) {
+                    // Gate 004: first and on its own, so a later failure can never keep completed steps.
+                    \TheNguyen\CMS\Security\AdminAuth\AdminAuthGate::forget(request()->session());
+                }
+            } catch (\Throwable) {
+                // No session (console guard).
+            }
+
+            try {
+                if (app()->bound('request') && request()->hasSession()) {
                     \TheNguyen\CMS\Security\SecurityRevision::stamp(request()->session(), $event->user);
                 }
             } catch (\Throwable) {
@@ -1208,7 +1247,28 @@ class CmsServiceProvider extends ServiceProvider
             $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
             if (method_exists($kernel, 'prependMiddleware')) {
                 $kernel->prependMiddleware(\TheNguyen\CMS\Http\Middleware\MarkHttpRequest::class);
+
+                // AR-2 L2 + L7: in a recovery-context process the pre-routing allowlist gate runs
+                // first, before any route matching (Livewire, Filament and framework routes included).
+                if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::isHttp()) {
+                    $kernel->prependMiddleware(\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryGate::class);
+                }
             }
+        }
+
+        // AR-2 L3: the matched route name and controller action must equal an allowlist row.
+        if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::isHttp()) {
+            $this->app['events']->listen(\Illuminate\Routing\Events\RouteMatched::class, static function (\Illuminate\Routing\Events\RouteMatched $event): void {
+                $name = (string) $event->route->getName();
+                $row = \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryRoutes::ROUTES[$name] ?? null;
+
+                if ($row === null || $event->request->attributes->get('tncms_recovery_route') !== $name
+                    || $event->route->getActionName() !== \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryController::class.'@'.$row[2]) {
+                    // An HTTP 503 (not a prepared response): every renderer, including the frontend error
+                    // responder, answers it as 503 with the hardening headers and Core-only views.
+                    throw new \Symfony\Component\HttpKernel\Exception\HttpException(503, 'Service unavailable', null, \TheNguyen\CMS\FaultIsolation\CoreFailurePage::HARDENING_HEADERS + ['Retry-After' => '60']);
+                }
+            });
         }
 
         // Trusted interactive component slots: attached by the Core
@@ -1247,9 +1307,14 @@ class CmsServiceProvider extends ServiceProvider
         // migrations run) so the frontend can render the default theme. This is
         // DB-free (zero queries). Once installed, registerThemeViews() layers the
         // DB-resolved active theme on top.
-        $this->app->make('cms.theme')->registerViewNamespace();
+        // A recovery context registers no `theme::` namespace and runs no theme code (§7.1).
+        $recovery = \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active();
 
-        if ($installed) {
+        if (! $recovery) {
+            $this->app->make('cms.theme')->registerViewNamespace();
+        }
+
+        if ($installed && ! $recovery) {
             $this->registerThemeViews();
         }
 
@@ -1266,7 +1331,7 @@ class CmsServiceProvider extends ServiceProvider
 
         $this->loadRoutes($installed);
 
-        if ($installed) {
+        if ($installed && ! $recovery) {
             $this->registerExtensionTranslations();
             $this->registerThemeWidgets();
             $this->registerThemeManifestAssets();
@@ -1458,17 +1523,38 @@ class CmsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Boot every active plugin (PSR-4 autoload, providers, routes, views,
+     * Boot every eligible active plugin (PSR-4 autoload, providers, routes, views,
      * migrations). Runs between the core web routes and the frontend catch-all
-     * so plugin routes take precedence. Each plugin is isolated; a broken
-     * plugin is logged and skipped, never breaking boot.
+     * so plugin routes take precedence. Ineligible plugins run no code (Phase 2);
+     * a Throwable from extension code taints the process and propagates: no
+     * catch-and-continue (Fault Isolation §3.2), the request answers the Core 503.
      */
     private function bootExtensions(): void
     {
-        try {
-            $this->app->make('cms.extension')->bootActivePlugins();
-        } catch (\Throwable) {
-            // Extension booting is best-effort; never break application boot.
+        $this->app->make('cms.extension')->bootActivePlugins();
+
+        // NF-7g: the recovery prefix is reserved in the normal context, also against routes providers
+        // register in boot() (which runs after this point).
+        $this->app->booted(function (): void {
+            $this->app->make('cms.extension')->refuseReservedRecoveryRoutes();
+        });
+
+        // P07-NEW-003: a route added after that sweep (a later booted callback, or at request time) must not serve
+        // the reserved prefix in the normal context either; refused when it is matched, before any dispatch.
+        if (! \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active()) {
+            $this->app['events']->listen(\Illuminate\Routing\Events\RouteMatched::class, static function (\Illuminate\Routing\Events\RouteMatched $event): void {
+                $prefix = \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::ROUTE_PREFIX;
+
+                // The route's own URI and the requested path: a plugin parameter or catch-all route must not answer
+                // under the prefix either (no route is served there in the normal context).
+                foreach ([$event->route->uri(), rawurldecode($event->request->getPathInfo())] as $path) {
+                    $path = strtolower(trim($path, '/'));
+
+                    if ($path === $prefix || str_starts_with($path, $prefix.'/')) {
+                        throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+                    }
+                }
+            });
         }
 
         // Persist permission definitions of plugins activated / re-installed on
@@ -1687,7 +1773,7 @@ class CmsServiceProvider extends ServiceProvider
             $ctx = HookContext::class;
 
             $actions = [
-                ['cms.content.saving', 'Fires before a content item (page/post) is persisted.', ['content' => $content, 'data' => 'array', 'context' => $ctx], 'Content'],
+                ['cms.content.saving', 'Fires before a content item (page/post) is persisted. Guard hook: a throwing listener refuses the save.', ['content' => $content, 'data' => 'array', 'context' => $ctx], 'Content'],
                 ['cms.content.saved', 'Fires after a content item has been saved.', ['content' => $content, 'data' => 'array', 'context' => $ctx], 'Content'],
                 ['cms.term.saving', 'Fires before a taxonomy term is persisted.', ['term' => $term, 'data' => 'array', 'context' => $ctx], 'Taxonomy'],
                 ['cms.term.saved', 'Fires after a taxonomy term has been saved.', ['term' => $term, 'data' => 'array', 'context' => $ctx], 'Taxonomy'],
@@ -1770,7 +1856,7 @@ class CmsServiceProvider extends ServiceProvider
             $lifecycleActions = [
                 ['cms.content.deleting', 'Fires before a content record is deleted.', ['content' => $content, 'context' => $ctx], 'Content'],
                 ['cms.content.deleted', 'Fires after a content record is deleted.', ['content' => $content, 'context' => $ctx], 'Content'],
-                ['cms.media.uploading', 'Fires after validation, before a media file is written.', ['file' => \Illuminate\Http\UploadedFile::class, 'context' => $ctx], 'Media'],
+                ['cms.media.uploading', 'Fires after validation, before a media file is written. Guard hook: a throwing listener refuses the upload.', ['file' => \Illuminate\Http\UploadedFile::class, 'context' => $ctx], 'Media'],
                 ['cms.media.deleting', 'Fires before a media record is deleted.', ['media' => $media, 'context' => $ctx], 'Media'],
                 ['cms.media.deleted', 'Fires after a media record is deleted.', ['media' => $media, 'context' => $ctx], 'Media'],
                 ['cms.admin.assets', 'Echo admin head assets (style/script/meta). Rendered into the admin <head>.', [], 'Admin'],
@@ -1824,16 +1910,16 @@ class CmsServiceProvider extends ServiceProvider
                 ['cms.account.preferences.updated', 'Fires after locale/timezone preferences are saved.', ['user' => $user, 'context' => $ctx]],
                 ['cms.account.sessions.invalidated', 'Fires after other sessions are logged out.', ['user' => $user, 'context' => $ctx]],
                 // Render areas (echo markup into the account shell/pages).
-                ['cms.account.before', 'Echo markup at the very top of every account page.', ['context' => $ctx]],
-                ['cms.account.after', 'Echo markup at the very bottom of every account page.', ['context' => $ctx]],
-                ['cms.account.sidebar.before', 'Echo markup above the account sidebar.', ['context' => $ctx]],
-                ['cms.account.sidebar.after', 'Echo markup below the account sidebar.', ['context' => $ctx]],
-                ['cms.account.navigation', 'Echo extra account navigation markup (below the core items).', ['context' => $ctx]],
-                ['cms.account.dashboard.before', 'Echo markup above the dashboard overview.', ['context' => $ctx]],
-                ['cms.account.dashboard.after', 'Echo markup below the dashboard overview.', ['context' => $ctx]],
-                ['cms.account.profile.after', 'Echo markup below the profile form.', ['context' => $ctx]],
-                ['cms.account.security.after', 'Echo markup below the security forms.', ['context' => $ctx]],
-                ['cms.account.preferences.after', 'Echo markup below the preferences form.', ['context' => $ctx]],
+                ['cms.account.before', 'Echo markup at the very top of every account page.', []],
+                ['cms.account.after', 'Echo markup at the very bottom of every account page.', []],
+                ['cms.account.sidebar.before', 'Echo markup above the account sidebar.', []],
+                ['cms.account.sidebar.after', 'Echo markup below the account sidebar.', []],
+                ['cms.account.navigation', 'Echo extra account navigation markup (below the core items).', []],
+                ['cms.account.dashboard.before', 'Echo markup above the dashboard overview.', []],
+                ['cms.account.dashboard.after', 'Echo markup below the dashboard overview.', []],
+                ['cms.account.profile.after', 'Echo markup below the profile form.', []],
+                ['cms.account.security.after', 'Echo markup below the security forms.', []],
+                ['cms.account.preferences.after', 'Echo markup below the preferences form.', []],
             ];
 
             foreach ($accountActions as [$name, $description, $arguments]) {
@@ -1946,7 +2032,16 @@ class CmsServiceProvider extends ServiceProvider
 
                 foreach ((array) ($config['widgets'] ?? []) as $class) {
                     if (is_string($class)) {
-                        $widgets->register($class);
+                        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('theme:'.$theme->slug, 'widgets');
+
+                        try {
+                            $widgets->register($class);
+                        } catch (\Throwable $e) {
+                            // A theme-declared widget class is theme code (Fault Isolation §3.2).
+                            throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('theme:'.$theme->slug, 'widgets', $e);
+                        } finally {
+                            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
+                        }
                     }
                 }
 
@@ -1965,8 +2060,11 @@ class CmsServiceProvider extends ServiceProvider
             // Persist the in-memory area registry so the admin + render paths
             // have stable area ids to assign widgets to.
             $widgets->syncAreas();
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            // Theme-originated: the process is tainted and serves no request.
+            throw $e;
         } catch (\Throwable) {
-            // Best-effort during boot.
+            // Best-effort during boot (Core widget registry / area sync only).
         }
     }
 
@@ -1996,6 +2094,23 @@ class CmsServiceProvider extends ServiceProvider
 
     private function loadRoutes(bool $installed = true): void
     {
+        // AR-2 L1: a recovery-context process registers ONLY the seven recovery routes (HTTP) or
+        // none (CLI): no Core web/preview/installer/upgrade/auth/account/frontend files, no
+        // extension routes, no route cache.
+        if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active()) {
+            if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::isHttp()) {
+                \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryRoutes::register($this->app['router']);
+            }
+
+            return;
+        }
+
+        // Route cache integrity (§6.1 R3): a cached table is used only when it was built for the
+        // current fingerprint; decided through `routes.cached` before Core's first loadRoutesFrom.
+        if ($installed) {
+            $this->decideRouteCache();
+        }
+
         // Canonical default-locale policy: expose a generic alias so the core
         // frontend group AND active plugins can strip a duplicate default-locale
         // prefix (301 → canonical). Registered before any route file loads.
@@ -2040,6 +2155,12 @@ class CmsServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(self::ROUTES_UPGRADE);
         }
 
+        // AR-1 §3.1: recovery kit issuance in the NORMAL context only (Super Administrator, recent
+        // authentication, web CSRF). Plain Core controller: the codes never sit in Livewire state.
+        if ($installed) {
+            $this->registerRecoveryKitRoutes();
+        }
+
         // Frontend Authentication (v1.0.0-beta.7.1.14): middleware aliases +
         // literal auth routes registered before the frontend catch-all so
         // /login, /register, /reset-password, /email/verify win over /{slug}.
@@ -2050,6 +2171,14 @@ class CmsServiceProvider extends ServiceProvider
         $router->aliasMiddleware('cms.permission', \TheNguyen\CMS\Http\Middleware\RequirePermission::class);
         $router->aliasMiddleware('cms.verified', \TheNguyen\CMS\Http\Middleware\EnsureFrontendEmailVerified::class);
         $router->aliasMiddleware('cms.frontend_session', \TheNguyen\CMS\Http\Middleware\EnforceFrontendSession::class);
+        // Gate 004: admin-authentication steps. `cms.admin.auth` for any plugin route that grants admin access;
+        // `cms.admin.challenge` for a provider's own challenge pages.
+        $router->aliasMiddleware('cms.admin.auth', \TheNguyen\CMS\Http\Middleware\RequireAdminAuthentication::class);
+        $router->aliasMiddleware('cms.admin.challenge', \TheNguyen\CMS\Http\Middleware\AuthenticatedForAdminChallenge::class);
+        // Filament action downloads (exports, failed import rows) live outside the panel stack.
+        $this->app->booted(static function () use ($router): void {
+            $router->pushMiddlewareToGroup('filament.actions', \TheNguyen\CMS\Http\Middleware\RequireAdminAuthentication::class);
+        });
         $this->registerLivewirePersistentMiddleware();
         $this->registerFrontendMediaRateLimiters();
         \TheNguyen\CMS\Http\RateLimiting\FrontendAuthRateLimits::register();
@@ -2082,6 +2211,20 @@ class CmsServiceProvider extends ServiceProvider
         // after cms-health, reserved routes, and plugin routes.
         if (file_exists(self::ROUTES_FRONTEND)) {
             $this->loadRoutesFrom(self::ROUTES_FRONTEND);
+        }
+    }
+
+    private function decideRouteCache(): void
+    {
+        try {
+            $path = $this->app->getCachedRoutesPath();
+
+            if (is_file($path) && ! \TheNguyen\CMS\FaultIsolation\CacheFingerprint::matches($path)) {
+                $this->app->instance('routes.cached', false);
+                \Illuminate\Support\Facades\Log::warning('TN CMS: the route cache was built for another extension state and is ignored; rebuild it (php artisan route:cache) or clear it.');
+            }
+        } catch (\Throwable) {
+            $this->app->instance('routes.cached', false); // failure direction: do not use the cache
         }
     }
 
@@ -2182,8 +2325,36 @@ class CmsServiceProvider extends ServiceProvider
                 \TheNguyen\CMS\Console\Commands\Security\RevokeSessionsCommand::class,
                 \TheNguyen\CMS\Console\Commands\Security\SecurityEventsCommand::class,
                 \TheNguyen\CMS\Console\Commands\Security\RecoverSecurityStateCommand::class,
+                \TheNguyen\CMS\Console\Commands\RecoveryKitCommand::class,
+                \TheNguyen\CMS\Console\Commands\ThemeFallbackCommand::class,
             ]);
         }
+
+        // §7.5 / NOD-1: workers and the scheduler never process while a trigger file is present or in
+        // a CLI recovery context (jobs and scheduled callbacks may need extension code).
+        $this->app['events']->listen(\Illuminate\Console\Events\CommandStarting::class, static function (\Illuminate\Console\Events\CommandStarting $event): void {
+            if (in_array((string) $event->command, ['queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)
+                && (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active() || \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::triggerPresent())) {
+                \Illuminate\Support\Facades\Log::warning('TN CMS: '.$event->command.' refused: recovery is active.');
+
+                throw new \RuntimeException('TN CMS recovery is active: workers and the scheduler do not run. Remove the trigger file / leave CLI recovery, then restart workers.');
+            }
+        });
+
+        // §6.1 R3 / §6.2: record the extension-state fingerprint next to a cache Core just built
+        // (after the cache: fail-safe). Never in a recovery context.
+        $this->app['events']->listen(\Illuminate\Console\Events\CommandFinished::class, function (\Illuminate\Console\Events\CommandFinished $event): void {
+            if ($event->exitCode !== 0 || \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active() || ! in_array((string) $event->command, ['route:cache', 'config:cache', 'optimize'], true)) {
+                return;
+            }
+
+            try {
+                \TheNguyen\CMS\FaultIsolation\CacheFingerprint::record($this->app->getCachedRoutesPath());
+                \TheNguyen\CMS\FaultIsolation\CacheFingerprint::record($this->app->getCachedConfigPath());
+            } catch (\Throwable) {
+                // No fingerprint: the cache is ignored (routes) or reported stale (config).
+            }
+        });
 
         \TheNguyen\CMS\Security\SystemContext::trackQueuedJobs($this->app);
         \TheNguyen\CMS\Security\SystemContext::trackCommandsAndSchedule($this->app);

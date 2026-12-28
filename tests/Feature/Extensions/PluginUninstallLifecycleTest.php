@@ -200,39 +200,57 @@ final class PluginUninstallLifecycleTest extends TestCase
 
     // ---- Failure semantics before removal ----------------------------------------------
 
-    public function test_purge_handler_failure_blocks_removal_and_keeps_files_for_retry(): void
+    public function test_purge_handler_failure_blocks_removal_keeps_files_and_taints(): void
     {
+        // Fault Isolation §3.2: the uninstaller is plugin code. Its failure taints the process (never
+        // caught and continued); nothing was removed, so the cleanup can be retried in a new process.
         $dir = $this->withUninstaller('fragile', throws: true);
 
-        $result = $this->uninstall('fragile', purge: true);
+        try {
+            $this->uninstall('fragile', purge: true);
+            $this->fail('An uninstaller failure must not be swallowed.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            $this->assertSame('uninstaller', $e->stage);
+        }
 
-        $this->assertFalse($result->success);
-        $this->assertFalse($result->removed);
+        $this->assertTrue(\TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted());
         $this->assertDirectoryExists($dir);
-        $this->assertStringContainsString('cleanup', strtolower($result->message));
         $this->assertSame(['before:fragile:purge'], $this->events, 'after_uninstall never fires when nothing was removed');
     }
 
-    public function test_keep_data_handler_failure_is_reported_but_does_not_block_removal(): void
+    public function test_keep_data_handler_failure_still_removes_the_files_then_taints(): void
     {
-        $dir = $this->withUninstaller('fragile', throws: true);
+        // A slug of its own: a class loaded by an earlier test cannot be reloaded from this plugin's src/.
+        $dir = $this->withUninstaller('fragilekeep', throws: true);
 
-        $result = $this->uninstall('fragile', purge: false);
+        try {
+            $this->uninstall('fragilekeep', purge: false);
+            $this->fail('An uninstaller failure must not be swallowed.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed) {
+        }
 
-        $this->assertTrue($result->success, $result->message);
+        $this->assertTrue(\TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted());
         $this->assertDirectoryDoesNotExist($dir);
-        $this->assertNotSame([], $result->warnings);
     }
 
-    public function test_throwing_hook_listener_never_blocks_the_lifecycle(): void
+    public function test_throwing_before_hook_listener_aborts_the_uninstall_and_taints(): void
     {
+        // Fault Isolation §3.2 (NF-7i): a lifecycle listener is extension code. A throwing
+        // `before_*` listener aborts before any change and taints the process; never caught and continued.
         $dir = $this->writePlugin('plain');
         add_action('cms.plugin.before_uninstall', function (): void {
             throw new \RuntimeException('listener exploded');
         });
 
-        $this->assertTrue($this->uninstall('plain')->success);
-        $this->assertDirectoryDoesNotExist($dir);
+        try {
+            $this->uninstall('plain');
+            $this->fail('A throwing lifecycle listener must not be swallowed.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            $this->assertInstanceOf(\RuntimeException::class, $e->getPrevious());
+        }
+
+        $this->assertTrue(\TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted());
+        $this->assertDirectoryExists($dir);
     }
 
     public function test_handler_must_live_in_the_plugin_namespace_and_implement_the_contract(): void
@@ -307,15 +325,29 @@ final class PluginUninstallLifecycleTest extends TestCase
             'src/ServiceProvider.php' => "<?php\nthis is not php(\n",
         ]);
 
-        $purge = $this->uninstall('syntaxbroken', purge: true);
-        $this->assertFalse($purge->success, 'a purge cannot run through a handler that does not load');
+        // Fault Isolation §3.2: loading the broken uninstaller is plugin code failing, so each attempt taints
+        // its process (rethrown after the outcome is journaled); a purge keeps the files, a keep-data uninstall
+        // still removes the broken plugin (the remedy).
+        $this->assertTaints(fn () => $this->uninstall('syntaxbroken', purge: true));
         $this->assertDirectoryExists($dir);
 
-        $result = $this->uninstall('syntaxbroken');
-
-        $this->assertTrue($result->success, $result->message);
+        $this->assertTaints(fn () => $this->uninstall('syntaxbroken'));
         $this->assertDirectoryDoesNotExist($dir);
-        $this->assertNotSame([], $result->warnings, 'the skipped cleanup is reported');
+        $row = \Illuminate\Support\Facades\DB::table('cms_security_events')->where('action', 'plugin.delete')->orderByDesc('id')->first();
+        $this->assertSame('succeeded', $row->outcome);
+    }
+
+    private function assertTaints(\Closure $run): void
+    {
+        try {
+            $run();
+            $this->fail('Plugin code failing during an uninstall must taint the process.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            $this->assertSame('uninstaller', $e->stage);
+        }
+
+        $this->assertTrue(\TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted());
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::resetForTesting(); // the next attempt is a new process
     }
 
     public function test_plugin_with_unmet_requirements_can_still_be_removed(): void

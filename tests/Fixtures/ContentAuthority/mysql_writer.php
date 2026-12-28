@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * Usage: php mysql_writer.php setup
  *        php mysql_writer.php hold  <post> <expectedRevision> <title> <holdMs>
- *        php mysql_writer.php write <post> <expectedRevision> <title>
+ *        php mysql_writer.php write <post> <expectedRevision> <title>   (CA_WAIT_GO=1: print {"event":"ready"}, write only after a "go" line on stdin)
  *        php mysql_writer.php state <post>
  */
 
@@ -75,6 +75,15 @@ switch ($mode) {
 
     case 'write':
         [$post, $revision, $title] = [(int) $argv[2], (int) $argv[3], $argv[4]];
+        if (getenv('CA_WAIT_GO') === '1') {
+            // Booted: let the caller start the lock holder, then write on its signal (boot time stays out of the race).
+            $emit(['event' => 'ready']);
+            if (trim((string) fgets(STDIN)) !== 'go') {
+                // EOF or anything else: the caller gave up (a failed test), so write nothing.
+                $emit(['event' => 'aborted']);
+                exit(3);
+            }
+        }
         $started = microtime(true);
 
         try {

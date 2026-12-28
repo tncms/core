@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
+use Tests\Support\ChildPhp;
 use Tests\Support\PhpunitRunLock;
 
 /**
@@ -29,7 +30,7 @@ final class PhpunitRunOwnershipTest extends TestCase
     private function second(array $env = []): Process
     {
         $root = dirname(__DIR__, 2);
-        $process = new Process([PHP_BINARY, $root.'/vendor/bin/phpunit', '--list-tests'], $root, ['TNCMS_PHPUNIT_RUN' => false] + $env, null, 120);
+        $process = new Process([...ChildPhp::command(), $root.'/vendor/bin/phpunit', '--list-tests'], $root, ['TNCMS_PHPUNIT_RUN' => false] + $env, null, 120);
         $process->run();
 
         return $process;
@@ -105,7 +106,7 @@ final class PhpunitRunOwnershipTest extends TestCase
     private function acquire(string $site, array $env): array
     {
         $autoload = dirname(__DIR__, 2).'/vendor/autoload.php';
-        $p = new Process([PHP_BINARY, '-r', 'require $argv[1]; use Tests\Support\PhpunitRunLock as L; L::acquire($argv[2]);'
+        $p = new Process([...ChildPhp::command(), '-r', 'require $argv[1]; use Tests\Support\PhpunitRunLock as L; L::acquire($argv[2]);'
             .' echo L::databaseKey((array) L::resolvedConnection($argv[2]));', $autoload, $site],
             null, $env + ['TNCMS_PHPUNIT_RUN' => false], null, 120);
         $p->run();
@@ -118,7 +119,7 @@ final class PhpunitRunOwnershipTest extends TestCase
     {
         $file = sys_get_temp_dir().'/tncms-phpunit-locks/'.sha1($key).'.lock';
         @mkdir(dirname($file), 0755, true);
-        $p = new Process([PHP_BINARY, '-r', '$h = fopen($argv[1], "c+"); flock($h, LOCK_EX); echo "held
+        $p = new Process([...ChildPhp::command(), '-r', '$h = fopen($argv[1], "c+"); flock($h, LOCK_EX); echo "held
 "; sleep(120);', $file]);
         $p->start();
         $p->waitUntil(static fn (string $type, string $out): bool => str_contains($out, 'held'));

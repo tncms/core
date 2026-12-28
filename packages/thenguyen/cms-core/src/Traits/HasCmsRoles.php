@@ -65,7 +65,7 @@ trait HasCmsRoles
     }
 
     /**
-     * True for the super-admin role or a configured super-admin email.
+     * True only for a holder of the protected super-admin role; an e-mail address confers nothing.
      */
     public function isSuperAdmin(): bool
     {

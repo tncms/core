@@ -112,7 +112,10 @@ class ExtensionIdentityResolver
         $out = [];
 
         /** @var Plugin $plugin */
-        foreach ($this->extensions->activePlugins() as $plugin) {
+        // The plugin under its activation probe is attributed like an active one (Fault Isolation §4).
+        $probing = app('cms.extension')->probingPlugin();
+
+        foreach ([...$this->extensions->activePlugins(), ...($probing === null ? [] : [$probing])] as $plugin) {
             $directory = $this->canonical($plugin->path);
 
             $slug = DIRECTORY_SEPARATOR === '\\' ? strtolower($plugin->slug) : $plugin->slug;

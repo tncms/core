@@ -706,8 +706,8 @@ class SettingsPage extends Page
 
     /**
      * Maintenance settings additionally require system.maintenance.manage (when
-     * RBAC is initialised). cms_can() fails open before RBAC is seeded, so the
-     * owner/super admin is never locked out.
+     * RBAC is initialised). cms_can() denies before RBAC is initialised (fail
+     * closed).
      */
     private function canManageMaintenance(): bool
     {

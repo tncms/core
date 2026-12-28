@@ -16,12 +16,13 @@ final class PhpunitRunLock
 {
     public const REFUSED = 2;
 
-    public static function acquire(string $root): void
+    /** @return array<string,mixed>|null the resolved main connection, or null in a fork of an already-locked run */
+    public static function acquire(string $root): ?array
     {
         $worktree = $root.'/storage/framework/testing/phpunit-run.lock';
         $inherited = getenv('TNCMS_PHPUNIT_RUN');
         if (\is_string($inherited) && $inherited !== '' && self::isLiveOwner($worktree, $inherited)) {
-            return;
+            return null;
         }
 
         $run = bin2hex(random_bytes(8)).' '.getmypid().'@'.gmdate('Y-m-d\TH:i:s\Z');
@@ -37,6 +38,8 @@ final class PhpunitRunLock
         }
 
         putenv('TNCMS_PHPUNIT_RUN='.$run);
+
+        return $connection;
     }
 
     /**

@@ -60,6 +60,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_CA : \PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                // Bounded connect timeout (seconds): an unreachable database host fails within it
+                // instead of PHP's 60 s socket default per attempt.
+                \PDO::ATTR_TIMEOUT => max(1, min(30, (int) env('DB_CONNECT_TIMEOUT', 5))),
             ]) : [],
         ],
 
@@ -80,6 +83,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? \Pdo\Mysql::ATTR_SSL_CA : \PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
+                // Bounded connect timeout (seconds): an unreachable database host fails within it
+                // instead of PHP's 60 s socket default per attempt.
+                \PDO::ATTR_TIMEOUT => max(1, min(30, (int) env('DB_CONNECT_TIMEOUT', 5))),
             ]) : [],
         ],
 

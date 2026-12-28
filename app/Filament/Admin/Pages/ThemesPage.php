@@ -49,6 +49,12 @@ class ThemesPage extends Page
 
     public function getSubheading(): ?string
     {
+        // Fault Isolation TC2 (themes): a configured theme that does not run is never silent.
+        $state = $this->manager()->committedState();
+        if ($state === 'missing' || $state === 'activation_required') {
+            return tn_trans('The configured theme ":slug" does not run (:state). The validated Core default theme is served, or the frontend is unavailable. Activate a theme to fix it.', ['slug' => (string) $this->manager()->activeSlug(), 'state' => $state === 'missing' ? tn_trans('files missing') : tn_trans('activation required')]);
+        }
+
         return tn_trans('TN CMS requires exactly one active theme for the frontend. To change the active theme, click Activate on another valid theme.');
     }
 

@@ -21,6 +21,10 @@ use TheNguyen\CMS\Support\Hooks\HookDefinition;
  * broken extension hook never crashes the admin or the frontend, and (for
  * filters) the value passes through unchanged.
  *
+ * Exception — GUARD hooks (SEC-T1): `cms.media.uploading`, `cms.auth.registering`
+ * and `cms.content.saving` are dispatched with {@see doActionStrict()}. A listener
+ * refuses the operation by throwing; the exception propagates and nothing is written.
+ *
  * This is NOT a webhook / external-HTTP system; it is purely in-process.
  */
 class HookManager
@@ -74,6 +78,18 @@ class HookManager
             } catch (\Throwable $e) {
                 $this->reportHookFailure('action', $hook, $e);
             }
+        }
+    }
+
+    /**
+     * Run an action WITHOUT isolating its callbacks: the first Throwable propagates. Used where
+     * a listener failure must not be swallowed (plugin lifecycle hooks, Fault Isolation §3.2).
+     */
+    public function doActionStrict(string $hook, mixed ...$args): void
+    {
+        foreach ($this->sorted($this->actions[$hook] ?? []) as $entry) {
+            $sliced = $entry['accepted_args'] === 0 ? [] : array_slice($args, 0, $entry['accepted_args']);
+            ($entry['callback'])(...$sliced);
         }
     }
 

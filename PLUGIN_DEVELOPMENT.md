@@ -61,13 +61,22 @@ boot). Each plugin is a self-contained folder with a `plugin.json`.
 | Key | Required | Notes |
 | --- | --- | --- |
 | `name` | âœ… | Human-readable plugin name. |
-| `slug` | âœ… | Folder-safe identifier; should match the directory name. |
+| `slug` | âœ… | Folder-safe identifier; must equal the folder name (otherwise the plugin is invalid and never booted). Grammar `^[a-z0-9][a-z0-9_-]*$`; a new install is limited to 64 characters; `a-b` and `a_b` map to the same PHP namespace and cannot both be used. |
 | `version` | âœ… | SemVer string. |
 | `author` | âœ… | Author / vendor name. |
 | `description` | optional | Shown in listings. |
 | `providers` | optional | FQCNs of Laravel service providers to register when active. |
 | `requires` | optional | Requirements, **enforced** on activation and at boot: `tncms`, `php`, `plugins`, `themes` — see §9. |
 | `uninstall` | optional | FQCN of the plugin's own uninstall handler (`PluginUninstaller`) — see §9a. |
+| `homepage`, `author_uri`, `support_email` | optional | Display only. |
+| `filament.resources`, `filament.pages` | optional | Lists of Filament resource / page FQCNs added to the admin panel. |
+| `database.migrations`, `database.seeders` | optional | Relative path or list; replaces the default `database/migrations` / `database/seeders`. |
+| `assets.source` | optional | Relative directory of public assets; the ZIP installer copies it to `public/vendor/<slug>/`. |
+| `trusted_scripts` | optional | External script declarations (at most 16) reviewed by an administrator. |
+| `admin_auth.providers` | optional | FQCNs of admin authentication providers (e.g. a second factor) — see "Admin authentication providers (2FA)". |
+
+Keys not listed here are ignored. Core does not read `permissions`, `settings`
+or `widgets` from `plugin.json`.
 
 **Validation.** A plugin is only discovered when `plugin.json` is valid JSON
 **and** has non-empty `name`, `slug`, `version`, `author`. Invalid plugin
@@ -266,6 +275,14 @@ the plugin active only if both succeeded (see §8). The lifecycle service return
 the reason when activation is refused. It is idempotent (an already-active
 plugin reruns nothing) and does not hot-boot the plugin in the current request.
 
+> **Lifecycle actor required.** `activatePlugin()`, `deactivatePlugin()` and the
+> `cms.plugin_lifecycle` / `extension_installer()` methods take a
+> `TheNguyen\CMS\Security\LifecycleActor` as their last argument and refuse
+> without one: a signed-in Super Administrator with a recent, session-bound
+> password confirmation, or a trusted Core console command. Plugin code must not
+> call them; the calls shown in this guide describe what the admin and
+> `php artisan plugin:*` do.
+
 Lifecycle actions (catalogued in `hook_definitions()`):
 `cms.plugin.before_activate` / `after_activate`, `cms.plugin.before_deactivate`
 / `after_deactivate`, `cms.plugin.before_uninstall` / `after_uninstall` (§9a).
@@ -398,8 +415,9 @@ evaluator; its `check($plugin)` returns a `PluginDependencyReport`.
 
 An **inactive** plugin is uninstalled through one lifecycle, used by the admin
 **Delete** action, `php artisan plugin:uninstall {slug} [--purge-data]`,
-`extension_installer()->deletePlugin($slug)` and
-`app('cms.plugin_lifecycle')->uninstall($slug, $purgeData)`:
+`extension_installer()->deletePlugin($slug, $actor)` and
+`app('cms.plugin_lifecycle')->uninstall($slug, $purgeData, $actor)` (both refuse
+without a `LifecycleActor`, see §7):
 
 1. **Refusals**: invalid slug, not installed, still active, outside `plugins/`,
    or an active plugin requires it.
@@ -541,7 +559,8 @@ warning); activate it from **Installed Plugins** when ready.
 Programmatic equivalent:
 
 ```php
-$result = extension_installer()->installPluginFromZip($absoluteZipPath, overwrite: false);
+// $actor: a LifecycleActor (Super Administrator or trusted command); refused without one — see §7.
+$result = extension_installer()->installPluginFromZip($absoluteZipPath, overwrite: false, actor: $actor);
 // $result->success, $result->message, $result->slug, $result->errors, $result->warnings
 ```
 
@@ -552,8 +571,9 @@ deactivate first. Deleting runs the uninstall lifecycle (§9a). Programmatic
 equivalents:
 
 ```php
-$result = extension_installer()->deletePlugin($slug);                 // InstallResult, keeps data
-$result = app('cms.plugin_lifecycle')->uninstall($slug, purgeData: true); // PluginUninstallResult
+// $actor: a LifecycleActor; both calls refuse without one.
+$result = extension_installer()->deletePlugin($slug, $actor);                      // InstallResult, keeps data
+$result = app('cms.plugin_lifecycle')->uninstall($slug, purgeData: true, actor: $actor); // PluginUninstallResult
 ```
 
 The slug is validated (lowercase slug-like; no `/`, `\`, `..`), the path is
@@ -569,9 +589,10 @@ requires, is refused.
 
 TN CMS has an RBAC layer (roles â†’ string permissions). A plugin can register its
 own permissions at **runtime** from its service provider's `boot()`, using the
-`Permission` facade (or the `cms.permission` service). Registration is in-memory;
-call `syncDefaults()` (or re-run the role/permission seeder) to mirror them into
-the `cms_permissions` table so they appear in the role editor.
+`Permission` facade (or the `cms.permission` service). Registration is in memory;
+Core persists your plugin's own permissions on the first boot after activation,
+so they appear in the role editor. Do not call `PermissionManager::syncDefaults()`:
+it writes every registered permission, not only yours.
 
 ```php
 use TheNguyen\CMS\Facades\Permission;
@@ -595,10 +616,115 @@ Notes:
 
 - Use a **namespaced slug** (`{slug}.{action}`) so it never clashes with core
   permissions.
-- Super admins bypass all checks; before the RBAC system is seeded every check
-  passes (fail-open), so a plugin still works on a fresh install.
+- Super Administrators (users holding the `super-admin` role) pass every check.
+  `cms_can()` denies when no user is given, and every check denies until RBAC is
+  initialised (the `cms_roles` table exists, the `super-admin` role exists and the
+  identity cutover is applied). Authorization fails closed.
 - ðŸ”µ **Not implemented:** automatic permission discovery from `plugin.json`. For
   now, register in code as shown above.
+
+---
+
+## 13a. Signing users in
+
+Sign users in only through Laravel's guard (`Auth::login()`, `Auth::attempt()`).
+It fires Laravel's `Login` event, on which Core stamps the session with the
+user's security revision and clears completed admin authentication steps. A
+session created any other way is unstamped: Core adopts it only while the user
+has never had a security change, and otherwise ends it, so the user is signed
+out once after their next security change (password, e-mail or privileged role).
+
+---
+
+## 13b. Admin authentication providers (2FA)
+
+A plugin can add a step, such as a second factor, that an already-signed-in
+admin user must complete before any admin access. Core decides when the step
+runs. A provider cannot authenticate anyone, pick the user, change roles or
+permissions, or skip Core authorization.
+
+**Declare** the provider classes in `plugin.json` (a non-empty list of class
+names under your `Plugins\<Studly>\` prefix; a malformed declaration fails
+closed):
+
+```json
+"admin_auth": { "providers": ["Plugins\\MyTwoFactor\\TotpProvider"] }
+```
+
+**Implement** `TheNguyen\CMS\Security\AdminAuth\AdminAuthProvider`:
+
+| Method | Contract |
+| --- | --- |
+| `key(): string` | Matches `^[a-z0-9][a-z0-9-]{0,39}$`; Core addresses the provider as `<plugin slug>:<key>`. |
+| `priority(): int` | Lower runs first; ties are ordered by the full identifier. |
+| `requiresChallenge(Authenticatable $user): bool` | Whether this user must complete the challenge. Throwing denies access. |
+| `challengePath(): string` | Same-site path (at most 255 characters) of your challenge page, outside the admin path, `/upgrade` and `/livewire`. |
+
+**Where Core enforces it:** the Filament panel (including Livewire updates),
+Filament action downloads, `/upgrade` and Core's admin recovery-kit pages. A
+full-page GET without the completed step is redirected to the challenge and
+returns there afterwards; any other request gets 403. Only admin logout stays
+reachable.
+
+**Challenge routes** go in your plugin's `routes/web.php` (Core loads it inside the
+`web` middleware group, before the frontend catch-all; routes registered from a
+service provider's `boot()` come after it and are not reached) and use the
+`cms.admin.challenge` middleware:
+
+```php
+// plugins/my-two-factor/routes/web.php
+Route::middleware('cms.admin.challenge')->prefix('my-two-factor')->group(function (): void {
+    Route::get('/challenge', [ChallengeController::class, 'show']);
+    Route::post('/challenge', [ChallengeController::class, 'verify']);
+});
+```
+
+It requires a user signed in by Core (anyone else goes to the admin login, or
+gets 401 for JSON) and sets `Cache-Control: no-store, private`. Core also limits
+every non-GET/HEAD request to challenge routes per user, across sessions:
+5 per minute and 30 per hour, then 429.
+
+**Complete the step** after your controller has verified the factor:
+
+```php
+use TheNguyen\CMS\Security\AdminAuth\AdminAuthGate;
+
+// In your challenge controller (Plugins\MyTwoFactor\Http\ChallengeController::verify):
+//   public function verify(Request $request, AdminAuthGate $gate, TotpProvider $provider)
+// $provider is your own AdminAuthProvider class; never build another way to "pass" the step.
+try {
+    return redirect()->to($gate->complete($request, $provider, 'totp:'.$step));
+} catch (\TheNguyen\CMS\Security\AdminAuth\AdminAuthException $e) {
+    return response('Code refused ('.$e->reason.').', 422);
+}
+```
+
+`AdminAuthGate::complete($request, $provider, $fingerprint)` returns the
+same-site URL to continue to. The fingerprint (non-empty, at most 200
+characters) identifies the factor value used; the same value is refused for 15
+minutes in any session. On success Core regenerates the session id. Refusal
+reasons (`$e->reason`): `not_authenticated`, `unavailable`, `unknown_provider`,
+`invalid_fingerprint`, `replayed`.
+
+**Lifetime.** A completed step belongs to one session and one user. Every login
+(password, remember-me or recovery) starts with no completed steps.
+
+**Fail closed.** If a plugin that declared a step is missing, invalid, needs
+activation, cannot load or has failed in this request, or its provider does not
+resolve, is invalid, conflicts with another identifier or throws, admin access
+returns Core's 503 page. Core remembers which plugins declared a step, so
+removing or breaking the plugin does not drop the requirement. It ends when an
+authorized lifecycle deactivates the plugin, or when the lifecycle activates a
+version of it that no longer declares a step. While the admin is unreachable,
+the emergency path is `php artisan plugin:deactivate {slug}` or Core's recovery
+mode.
+
+> ⚠️ **Any plugin route that grants admin power outside the Filament panel MUST
+> add the `cms.admin.auth` middleware**, for example
+> `Route::middleware(['web', 'cms.permission:my-plugin.manage', 'cms.admin.auth'])`.
+> Without it, such a route bypasses every admin authentication step. The
+> middleware does not authenticate or authorize (a guest passes through it), so
+> keep your own authentication and permission checks.
 
 ---
 
@@ -661,7 +787,7 @@ is needed):
 ```php
 public function boot(): void
 {
-    widget()->register(\MyPlugin\Widgets\LatestTweetsWidget::class);
+    widget()->register(\Plugins\MyPlugin\Widgets\LatestTweetsWidget::class);
 
     // Optional: register a plugin-owned area for themes to render.
     widget()->registerArea('plugin-promo', 'Plugin Promo', [
@@ -670,6 +796,10 @@ public function boot(): void
     ]);
 }
 ```
+
+The widget class must live under your `Plugins\<Studly>\` prefix (here
+`Plugins\MyPlugin\`); Core autoloads only that prefix, so a class elsewhere is
+skipped.
 
 A widget class extends `TheNguyen\CMS\Widgets\Widget` and implements `type()`,
 `name()`, `schema()`, and `render(array $settings, ?string $locale): string|View`,
@@ -746,7 +876,11 @@ add_filter('cms.content.title', function (string $title, $content): string {
 
 Callbacks run in ascending `priority`; ties keep registration order. A callback
 that throws is caught and logged â€” it never crashes the page, and a filter's
-value passes through unchanged. Remove with `Hook::removeAction($hook, $cb)` /
+value passes through unchanged. **Guard hooks** are the exception:
+`cms.media.uploading`, `cms.auth.registering` and `cms.content.saving` let a
+listener refuse the operation by throwing. The exception propagates and nothing
+is written, so a crashing listener there also refuses it; throw a
+`ValidationException` to show the user a message. Remove with `Hook::removeAction($hook, $cb)` /
 `removeFilter()`. Namespaced aliases (`tn_add_action`, â€¦) are always available,
 as are WordPress-style `cms_*` aliases (`cms_add_action`, `cms_do_action`,
 `cms_add_filter`, `cms_apply_filters`) since `1.0.0-beta.7.1.13`.
@@ -911,7 +1045,7 @@ use TheNguyen\CMS\Facades\Asset;
 
 Asset::registerStyle(
     handle: 'ecommerce.product',
-    src: plugin_asset('ecommerce', 'css/product.css'),
+    src: asset('vendor/ecommerce/css/product.css'),
     deps: ['tncms.frontend'],
     version: '1.0.0',
     scope: 'frontend',            // frontend | admin | both
@@ -920,7 +1054,7 @@ Asset::enqueueStyle('ecommerce.product');
 
 Asset::registerScript(
     handle: 'ecommerce.checkout',
-    src: plugin_asset('ecommerce', 'js/checkout.js'),
+    src: asset('vendor/ecommerce/js/checkout.js'),
     deps: ['tncms.frontend'],
     version: '1.0.0',
     position: 'footer',          // head | footer
@@ -1000,7 +1134,7 @@ Script::head('gtag', $inline, 10, [
 
 Asset::registerScript(
     handle: 'ecommerce.checkout',
-    src: plugin_asset('ecommerce', 'js/checkout.js'),
+    src: asset('vendor/ecommerce/js/checkout.js'),
     source: ['source_type' => 'plugin', 'source_name' => 'plugin:ecommerce'],
 );
 ```

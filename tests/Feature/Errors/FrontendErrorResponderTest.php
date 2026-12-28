@@ -192,4 +192,14 @@ class FrontendErrorResponderTest extends TestCase
         $this->assertSame('Về trang chủ', core_trans('Go to homepage', [], 'vi'));
         $this->assertSame('Page not found', core_trans('Page not found', [], 'en'));
     }
+
+    // === An HttpResponseException carries its intended response (Gate 004 HTTP cell) ===
+
+    public function test_an_http_response_exception_is_never_rebranded_as_a_500_in_production(): void
+    {
+        config(['app.debug' => false]);
+        $e = new \Illuminate\Http\Exceptions\HttpResponseException(response('Too many attempts.', 429, ['Retry-After' => '60']));
+
+        $this->assertNull($this->responder()->render($e, $this->frontendRequest('/my-plugin/challenge')), 'deferred to the framework, which returns the carried response');
+    }
 }

@@ -24,10 +24,13 @@ final class ProtectedSettingGrant
      * @var array<class-string, list<string>>
      */
     private const OWNERS = [
-        \TheNguyen\CMS\Services\ExtensionManager::class => ['extensions.active_plugins'],
+        \TheNguyen\CMS\Services\ExtensionManager::class => ['extensions.active_plugins', 'extensions.activation_records'],
         \TheNguyen\CMS\Services\PluginInstallationGuard::class => ['extensions.install_errors'],
         \TheNguyen\CMS\Services\PluginLifecycleManager::class => ['extensions.permission_sync_pending'],
-        \TheNguyen\CMS\Services\ThemeManager::class => ['theme.active'],
+        \TheNguyen\CMS\Services\ThemeManager::class => ['theme.active', 'extensions.theme_activation_record'],
+        \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryCredentials::class => ['extensions.recovery_credentials'],
+        \TheNguyen\CMS\FaultIsolation\Recovery\RecoverySessions::class => ['extensions.recovery_session'],
+        \TheNguyen\CMS\Security\AdminAuth\AdminAuthGate::class => ['extensions.admin_auth_enrolled'],
         \TheNguyen\CMS\Mail\MailSettingsRepository::class => ['mail.*'],
         \TheNguyen\CMS\Security\Settings\PrivilegedSettingsService::class => ['auth.*', 'security.*'],
         \TheNguyen\CMS\Security\Registration\RegistrationRoleService::class => ['auth.default_role_id'],

@@ -26,6 +26,15 @@ namespace TheNguyen\CMS\Upgrade;
  */
 final class CoreOwnership
 {
+    /**
+     * Paths that are preserved by Core itself, whatever ownership model a package carries
+     * (Fault Isolation CORRECTED §7.6, RB-1): the recovery trigger file must never be created,
+     * overwritten, restored or removed by an upgrade apply, promote, obsolete-path removal or
+     * backup restore. Kept literal (this class is dependency-free); a test pins it to
+     * RecoveryContext::TRIGGER_FILE.
+     */
+    public const ALWAYS_PRESERVED = ['.tncms-recovery'];
+
     /** Normalise to forward-slash, strip leading "./" and leading slash. */
     public static function normalize(string $rel): string
     {
@@ -45,6 +54,12 @@ final class CoreOwnership
     public static function isPreserved(string $rel, array $model): bool
     {
         $rel = self::normalize($rel);
+
+        foreach (self::ALWAYS_PRESERVED as $prefix) {
+            if ($rel === $prefix || str_starts_with($rel, $prefix.'/')) {
+                return true;
+            }
+        }
 
         foreach ($model['preserve_prefixes'] ?? [] as $prefix) {
             $prefix = self::normalize($prefix);

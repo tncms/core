@@ -223,17 +223,27 @@ PHP);
         $this->assertFalse($this->isActive('gl11-unverified'));
     }
 
-    public function test_a_throwing_lifecycle_listener_does_not_block_or_double_activation(): void
+    public function test_a_throwing_before_activate_listener_aborts_without_state_change_and_taints(): void
     {
-        // Existing documented contract: "a broken listener must never break activation".
+        // Fault Isolation §3.2 (NF-7i) replaces "a broken listener must never break activation":
+        // a `before_activate` listener failure aborts with no state change (journal no_change) and
+        // taints the process.
         $table = $this->writePlugin('gl11-noisy');
         add_action('cms.plugin.before_activate', function (): void {
             throw new \RuntimeException('listener failure');
         });
 
-        $this->assertTrue(app('cms.extension')->activatePlugin('gl11-noisy', \Tests\Support\TrustedLifecycle::actor()));
-        $this->assertTrue(Schema::hasTable($table));
-        $this->assertTrue($this->isActive('gl11-noisy'));
+        try {
+            app('cms.extension')->activatePlugin('gl11-noisy', \Tests\Support\TrustedLifecycle::actor());
+            $this->fail('A throwing lifecycle listener must not be swallowed.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed) {
+        }
+
+        $this->assertTrue(\TheNguyen\CMS\FaultIsolation\ExtensionTaint::isTainted());
+        $this->assertFalse(Schema::hasTable($table));
+        $this->assertFalse($this->isActive('gl11-noisy'));
+        $row = \Illuminate\Support\Facades\DB::table('cms_security_events')->where('action', 'plugin.activate')->where('outcome', 'failed')->orderByDesc('id')->first();
+        $this->assertSame('no_change', $row->reason_code);
     }
 
     public function test_missing_and_malformed_plugins_are_rejected_without_state(): void
@@ -285,9 +295,8 @@ PHP);
 
     public function test_an_unloadable_plugin_follows_the_same_contract_on_every_entry_point(): void
     {
-        // A missing provider class is not a lifecycle step: the database installs, the
-        // plugin is marked active, and the next boot isolates it as unloadable (existing
-        // contract). Both entry points must agree.
+        // Fault Isolation §3.1 (T10): a declared provider that does not resolve to a file refuses
+        // activation before any plugin code, migration or state change. Both entry points agree.
         foreach (['gl11-noprov-a', 'gl11-noprov-b'] as $slug) {
             $table = $this->writePlugin($slug);
             $manifest = json_decode((string) File::get($this->root().'/'.$slug.'/plugin.json'), true);
@@ -300,10 +309,10 @@ PHP);
         $viaLifecycle = app('cms.plugin_lifecycle')->activate('gl11-noprov-b', \Tests\Support\TrustedLifecycle::actor())->success;
 
         $this->assertSame($viaLifecycle, $viaFacade);
-        $this->assertTrue(Schema::hasTable('gl11_noprov_a_rows'));
-        app('cms.extension')->flushRegistry();
-        app('cms.extension')->bootActivePlugins();
-        $this->assertTrue(app('cms.extension')->isPluginUnloadable('gl11-noprov-a'));
+        $this->assertFalse($viaFacade);
+        $this->assertFalse(Schema::hasTable('gl11_noprov_a_rows'));
+        $this->assertFalse($this->isActive('gl11-noprov-a'));
+        $this->assertFalse($this->isActive('gl11-noprov-b'));
     }
 
     // ---- the internal primitive (§10) --------------------------------------------------------------

@@ -35,6 +35,9 @@ class ExtensionManager
 {
     private const ACTIVE_PLUGINS_KEY = 'extensions.active_plugins';
 
+    /** Fault Isolation §5.1: slug => activation record, committed with the active set. */
+    private const RECORDS_KEY = 'extensions.activation_records';
+
     /**
      * Required plugin.json keys (non-empty strings).
      */
@@ -169,9 +172,11 @@ class ExtensionManager
     }
 
     /**
-     * Plugin folders with a missing/invalid manifest (never crashes the system).
+     * Plugin folders with a missing/invalid manifest (never crashes the system). `slug` is kept as before
+     * (the folder, or the manifest slug for a missing-field error); `folder` and `manifest_slug` let a caller
+     * match a configured-active slug against either.
      *
-     * @return array<int, array{slug: string, reason: string}>
+     * @return array<int, array{slug: string, reason: string, folder: string, manifest_slug: ?string}>
      */
     public function invalidPlugins(): array
     {
@@ -197,17 +202,20 @@ class ExtensionManager
             $data = $this->readManifest($path);
 
             if ($data === null) {
-                $invalid[] = ['slug' => $dir, 'reason' => $this->unreadableManifestReason($path)];
+                $invalid[] = ['slug' => $dir, 'reason' => $this->unreadableManifestReason($path), 'folder' => $dir, 'manifest_slug' => null];
 
                 continue;
             }
 
             $missing = $this->manifestErrors($data);
+            $manifestSlug = is_string($data['slug'] ?? null) && $data['slug'] !== '' ? $data['slug'] : null;
 
             if ($missing !== []) {
                 $invalid[] = [
-                    'slug' => is_string($data['slug'] ?? null) && $data['slug'] !== '' ? $data['slug'] : $dir,
+                    'slug' => $manifestSlug ?? $dir,
                     'reason' => 'Missing required field(s): '.implode(', ', $missing),
+                    'folder' => $dir,
+                    'manifest_slug' => $manifestSlug,
                 ];
 
                 continue;
@@ -216,7 +224,7 @@ class ExtensionManager
             $identityError = PluginIdentity::discoveryError($dir, (string) $data['slug']);
 
             if ($identityError !== null) {
-                $invalid[] = ['slug' => $dir, 'reason' => $identityError];
+                $invalid[] = ['slug' => $dir, 'reason' => $identityError, 'folder' => $dir, 'manifest_slug' => $manifestSlug];
             }
         }
 
@@ -247,6 +255,29 @@ class ExtensionManager
         return in_array($slug, self::normalizeSlugs(settings()->readCommitted(self::ACTIVE_PLUGINS_KEY, [])), true);
     }
 
+    /**
+     * Committed active AND eligible to run by its record (Fault Isolation §4: the activation
+     * short-circuit must not fire on a record mismatch). Active set and record are read at the
+     * same consistency level (committed).
+     */
+    public function isPluginActiveAndRecordedCommitted(string $slug): bool
+    {
+        if (! $this->isPluginActiveCommitted($slug)) {
+            return false;
+        }
+
+        $plugin = $this->findPlugin($slug);
+
+        if ($plugin === null) {
+            return false;
+        }
+
+        $records = self::normalizeRecords(settings()->readCommitted(self::RECORDS_KEY, []));
+
+        return app('cms.core_owned_extensions')->isVerifiedCoreTree('plugin', $slug, $plugin->path)
+            || \TheNguyen\CMS\FaultIsolation\ActivationRecord::matches($records[$slug] ?? null, $plugin->version, $plugin->path.DIRECTORY_SEPARATOR.'plugin.json');
+    }
+
     /** @return list<string> */
     private static function normalizeSlugs(mixed $value): array
     {
@@ -260,25 +291,53 @@ class ExtensionManager
     }
 
     /**
-     * Read-modify-write of the active plugin list under the
-     * extension-state lock, on the committed list (never a pre-lock or cached snapshot), so
-     * concurrent activations and deactivations cannot lose each other's update.
+     * Read-modify-write of the active plugin list AND the activation records under the
+     * extension-state lock, on the committed values (never a pre-lock or cached snapshot), so
+     * concurrent activations and deactivations cannot lose each other's update, and a record
+     * never commits without its active-set change or vice versa (Fault Isolation §5.1).
      *
-     * @param  \Closure(list<string>): ?list<string>  $mutate  null = no change
+     * @param  \Closure(list<string>, array<string, array>): ?array{0: list<string>, 1: array<string, array>}  $mutate  null = no change
      */
-    private function mutateActivePlugins(\Closure $mutate): bool
+    private function mutateActiveState(\Closure $mutate, ?LifecycleActor $actor = null): bool
     {
-        return \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($mutate): bool {
-            $next = $mutate(self::normalizeSlugs(settings()->readCommitted(self::ACTIVE_PLUGINS_KEY, [])));
+        return \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($mutate, $actor): bool {
+            // Check-at-use of a recovery actor, inside the transaction that commits the change.
+            $actor?->atUse();
+            $active = self::normalizeSlugs(settings()->readCommitted(self::ACTIVE_PLUGINS_KEY, []));
+            $records = self::normalizeRecords(settings()->readCommitted(self::RECORDS_KEY, []));
+            $next = $mutate($active, $records);
 
             if ($next === null) {
                 return false;
             }
 
-            $this->storeActive($next);
+            if ($next[0] !== $active) {
+                $this->storeActive($next[0]);
+            }
+
+            if ($next[1] !== $records) {
+                $this->storeRecords($next[1]);
+            }
 
             return true;
         });
+    }
+
+    /** @return array<string, array> */
+    private static function normalizeRecords(mixed $value): array
+    {
+        return is_array($value) ? array_filter($value, static fn ($r, $k): bool => is_string($k) && is_array($r), ARRAY_FILTER_USE_BOTH) : [];
+    }
+
+    /**
+     * Activation records from the same settings snapshot as {@see activePluginSlugs()}
+     * (Fault Isolation §5.1: active set and records are read at one consistency level).
+     *
+     * @return array<string, array>
+     */
+    public function activationRecords(): array
+    {
+        return self::normalizeRecords(settings(self::RECORDS_KEY, []));
     }
 
     /**
@@ -311,7 +370,163 @@ class ExtensionManager
      */
     public function bootPlan(): PluginBootPlan
     {
-        return $this->bootPlanCache ??= $this->dependencies()->bootPlan($this->activePlugins());
+        return $this->bootPlanCache ??= $this->dependencies()->bootPlan($this->eligiblePlugins());
+    }
+
+    /**
+     * Phase 2 eligibility (Fault Isolation §3.1): configured active ∩ discovered ∩ valid ∩
+     * activation record matches (or a verified Core-owned tree) ∩ every declared provider
+     * resolves to a file by PSR-4 path. Decided WITHOUT running or including extension code.
+     * The dependency boot plan then applies to this set only, so a plugin that requires an
+     * ineligible plugin is skipped too. Failure direction: ineligible, never eligible.
+     *
+     * @return array<int, Plugin>
+     */
+    public function eligiblePlugins(): array
+    {
+        // A recovery context computes E = ∅ before any extension code (§7.1).
+        if (\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::active()) {
+            return [];
+        }
+
+        $records = $this->activationRecords();
+
+        return array_values(array_filter(
+            $this->activePlugins(),
+            fn (Plugin $p): bool => $this->ineligibilityOf($p, $records) === null,
+        ));
+    }
+
+    /**
+     * Why an active, discovered plugin may not run code, or null when it may.
+     *
+     * @param  array<string, array>  $records
+     */
+    public function ineligibilityOf(Plugin $plugin, array $records): ?string
+    {
+        $coreTree = app('cms.core_owned_extensions')->isVerifiedCoreTree('plugin', $plugin->slug, $plugin->path);
+
+        if (! $coreTree && ! \TheNguyen\CMS\FaultIsolation\ActivationRecord::matches($records[$plugin->slug] ?? null, $plugin->version, $plugin->path.DIRECTORY_SEPARATOR.'plugin.json')) {
+            return self::STATE_ACTIVATION_REQUIRED;
+        }
+
+        foreach ($plugin->providers as $provider) {
+            if (! $this->providerFileResolves($plugin, $provider)) {
+                return self::STATE_PROVIDER_MISSING;
+            }
+        }
+
+        return null;
+    }
+
+    /** State names shown by plugin:list, the admin and recovery diagnostics. */
+    public const STATE_ACTIVE = 'active';
+
+    public const STATE_MISSING = 'missing';
+
+    public const STATE_INVALID = 'invalid';
+
+    public const STATE_ACTIVATION_REQUIRED = 'activation_required';
+
+    public const STATE_PROVIDER_MISSING = 'provider_missing';
+
+    public const STATE_DEPENDENCY_SKIPPED = 'dependency_skipped';
+
+    /**
+     * Derived state of every configured-active slug (Fault Isolation §2): Active, or one of
+     * the configured-active-but-ineligible states (Missing, Invalid, Activation required =
+     * Upgrade incomplete, Provider missing, Dependency skipped). Read-only; never runs code.
+     *
+     * @return array<string, string> slug => state
+     */
+    public function configuredActiveStates(): array
+    {
+        $records = $this->activationRecords();
+        $discovered = [];
+        foreach ($this->plugins() as $plugin) {
+            $discovered[$plugin->slug] = $plugin;
+        }
+        $invalid = $this->invalidSlugSet();
+        $plan = $this->bootPlan();
+        $out = [];
+
+        foreach ($this->activePluginSlugs() as $slug) {
+            $plugin = $discovered[$slug] ?? null;
+            $out[$slug] = match (true) {
+                $plugin === null => isset($invalid[$this->folderKey($slug)]) ? self::STATE_INVALID : self::STATE_MISSING,
+                ($reason = $this->ineligibilityOf($plugin, $records)) !== null => $reason,
+                isset($plan->skipped[$slug]) => self::STATE_DEPENDENCY_SKIPPED,
+                default => self::STATE_ACTIVE,
+            };
+        }
+
+        return $out;
+    }
+
+    /**
+     * Every name an invalid folder can be configured under: its folder and its manifest slug (TD-CORE-021).
+     * A slug matching both an invalid folder and a missing one reads `invalid`; neither runs code.
+     *
+     * @return array<string, true>
+     */
+    private function invalidSlugSet(): array
+    {
+        $set = [];
+        foreach ($this->invalidPlugins() as $entry) {
+            foreach ([$entry['folder'] ?? $entry['slug'], $entry['manifest_slug'] ?? null, $entry['slug']] as $name) {
+                if (is_string($name) && $name !== '') {
+                    $set[$this->folderKey($name)] = true;
+                }
+            }
+        }
+
+        return $set;
+    }
+
+    /**
+     * Whether this not-booted set differs from the last one logged (and remember it for a day). The key is
+     * not cleared when the set empties (that would cost a cache call on every healthy boot), so the expiry
+     * bounds how long the exact same set can recur unlogged: at most one day. The admin notice is always live.
+     *
+     * @param  array<string, string>  $notBooted
+     */
+    private function notBootedSetChanged(array $notBooted): bool
+    {
+        ksort($notBooted);
+        $signature = hash('sha256', (string) json_encode($notBooted));
+
+        try {
+            if (\Illuminate\Support\Facades\Cache::get('tncms.plugins.not_booted_signature') === $signature) {
+                return false;
+            }
+            \Illuminate\Support\Facades\Cache::put('tncms.plugins.not_booted_signature', $signature, now()->addDay());
+        } catch (\Throwable) {
+            // fall through: log
+        }
+
+        return true;
+    }
+
+    /** Folder names compare case-insensitively on Windows, as PluginIdentity::discoveryError() does. */
+    private function folderKey(string $name): string
+    {
+        return DIRECTORY_SEPARATOR === '\\' ? strtolower($name) : $name;
+    }
+
+    /**
+     * A declared provider resolves to an existing file under the plugin's own src/ by its
+     * PSR-4 path. Never class_exists(): that would include extension code (Phase 2).
+     */
+    public function providerFileResolves(Plugin $plugin, string $provider): bool
+    {
+        $provider = ltrim($provider, '\\');
+        $prefix = 'Plugins\\'.Str::studly($plugin->slug).'\\';
+
+        if ($provider === '' || ! str_starts_with($provider, $prefix) || preg_match('/^[A-Za-z_][A-Za-z0-9_\\\\]*$/', $provider) !== 1) {
+            return false;
+        }
+
+        return is_file($plugin->srcPath().DIRECTORY_SEPARATOR.str_replace('\\', DIRECTORY_SEPARATOR, substr($provider, strlen($prefix))).'.php');
     }
 
     /**
@@ -371,21 +586,27 @@ class ExtensionManager
      * `plugin.activate` lifecycle operation of this process: the plugin's operation lock held and a
      * committed `started` journal row without its outcome yet.
      */
-    public function markPluginActive(string $slug, ?LifecycleActor $actor = null): bool
+    public function markPluginActive(string $slug, ?LifecycleActor $actor = null, ?string $operationId = null): bool
     {
         // Super Administrator or trusted command only.
         LifecycleActor::authorize($actor, 'plugin.activate', $slug);
         $this->assertInLifecycleOperation('plugin.activate', $slug);
 
-        if ($this->findPlugin($slug) === null) {
+        $plugin = $this->findPlugin($slug);
+
+        if ($plugin === null) {
             return false;
         }
 
-        $changed = $this->mutateActivePlugins(static fn (array $active): ?array => in_array($slug, $active, true) ? null : [...$active, $slug]);
+        // The record names exactly the version and manifest bytes this activation validated.
+        $record = \TheNguyen\CMS\FaultIsolation\ActivationRecord::make($plugin->version, $plugin->path.DIRECTORY_SEPARATOR.'plugin.json', $operationId ?? (string) Str::uuid());
 
-        if ($changed) {
-            $this->invalidateRouteCache();
-        }
+        $this->mutateActiveState(static fn (array $active, array $records): array => [
+            in_array($slug, $active, true) ? $active : [...$active, $slug],
+            [...$records, $slug => $record],
+        ]);
+
+        $this->invalidateRouteCache();
 
         return true;
     }
@@ -425,9 +646,19 @@ class ExtensionManager
             return false;
         }
 
-        $changed = $this->mutateActivePlugins(static fn (array $active): ?array => in_array($slug, $active, true)
-            ? array_values(array_filter($active, static fn (string $s): bool => $s !== $slug))
-            : null);
+        $wasActive = false;
+        $this->mutateActiveState(static function (array $active, array $records) use ($slug, &$wasActive): ?array {
+            $wasActive = in_array($slug, $active, true);
+
+            if (! $wasActive && ! isset($records[$slug])) {
+                return null;
+            }
+
+            unset($records[$slug]);
+
+            return [array_values(array_filter($active, static fn (string $s): bool => $s !== $slug)), $records];
+        }, $actor);
+        $changed = $wasActive;
 
         if (! $changed) {
             return false;
@@ -438,6 +669,25 @@ class ExtensionManager
         $this->invalidateRouteCache();
 
         return true;
+    }
+
+    /**
+     * Verified legacy backfill (Fault Isolation §5.3, C8 fail-closed). Run ONLY by the Core
+     * migration that introduces activation records (an operator-authorized install or upgrade,
+     * `SystemContext::migration`). A committed-active plugin gets a record only if it is
+     * discovered, valid, its database verifies, its `requires` (plugins, tncms, php) are met
+     * and its providers resolve. Otherwise no record: it stays "Activation required" and is
+     * listed. Never activates, deactivates or runs plugin code; an existing record is kept.
+     *
+     * @return array<string, string> slug => 'recorded' | 'kept' | refusal reason
+     */
+    public function backfillActivationRecords(\TheNguyen\CMS\Security\SystemContext $context): array
+    {
+        // One implementation, also runnable inside the previous release's updater (P09-NEW-001).
+        $outcome = (new \TheNguyen\CMS\FaultIsolation\ActivationRecordBackfill)->plugins($context);
+        $this->flushRegistry();
+
+        return $outcome;
     }
 
     /**
@@ -519,11 +769,23 @@ class ExtensionManager
         $plan = $this->bootPlan();
         $plugins = $plan->plugins;
 
-        // Configured active but not a valid discovered plugin (missing folder, or an identity invalidPlugins()
-        // reports): it does not boot. Say so instead of dropping it silently.
-        $discovered = array_map(static fn (Plugin $p): string => $p->slug, $this->plugins());
-        foreach (array_diff($this->activePluginSlugs(), $discovered) as $slug) {
-            Log::warning('TN CMS: active plugin '.json_encode(mb_substr($slug, 0, 80)).' was not booted: it is missing or its manifest or identity is invalid (see the invalid plugins list).');
+        // Configured active but not eligible (missing folder, invalid identity, no matching activation
+        // record, unresolvable provider): it does not boot and runs no code. Say so instead of dropping it
+        // silently; the state is listed by plugin:list and the admin.
+        $notBooted = [];
+        foreach ($this->configuredActiveStates() as $slug => $state) {
+            if ($state !== self::STATE_ACTIVE && $state !== self::STATE_DEPENDENCY_SKIPPED) {
+                $this->unloadable[$slug] = true;
+                $notBooted[$slug] = $state;
+            }
+        }
+
+        // TD-CORE-023 L-1: say it once per change of this set, not on every request; the admin notice and
+        // plugin:list keep showing it. If the cache cannot answer, log as before.
+        if ($notBooted !== [] && $this->notBootedSetChanged($notBooted)) {
+            foreach ($notBooted as $slug => $state) {
+                Log::warning('TN CMS: active plugin '.json_encode(mb_substr($slug, 0, 80)).' was not booted: '.$state.' (see plugin:list).');
+            }
         }
 
         foreach ($plan->skipped as $slug => $report) {
@@ -544,54 +806,168 @@ class ExtensionManager
         // active plugin the two passes are identical to the old per-plugin order.
         // Pass 1 is the dictionary registration window; a
         // plugin that reads the dictionary here fails alone (lifecycle exception).
+        //
+        // Fault Isolation §3.2: no catch-and-continue. Any Throwable escaping extension code (or the
+        // Core registry it runs against) taints the process: it serves no request (Core 503 / non-zero
+        // exit), and recovery is a new process. A partially registered plugin never keeps running.
         try {
             if (app()->bound('cms.localized_routes')) {
                 app('cms.localized_routes')->openRegistration();
             }
         } catch (\Throwable $e) {
-            report($e);
+            throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('core:route-dictionary', 'register', $e);
         }
 
-        $failed = [];
-
         foreach ($plugins as $plugin) {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'register');
+
             try {
                 $this->registerPlugin($plugin);
             } catch (\Throwable $e) {
-                $failed[$plugin->slug] = true;
                 $this->unloadable[$plugin->slug] = true;
-                Log::error('TN CMS: failed to register plugin "'.$plugin->slug.'": '.$e->getMessage(), [
-                    'exception' => $e,
-                ]);
+
+                throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'register', $e);
+            } finally {
+                \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
             }
         }
 
         // Every source is registered: compose the Route Dictionary once and run
-        // routes deferred by earlier providers, ahead of plugin routes.
-        //
+        // routes deferred by earlier providers (extension code), ahead of plugin routes.
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugins:deferred-routes', 'routes');
+
         try {
             if (app()->bound('cms.localized_routes')) {
                 app('cms.localized_routes')->finalize();
             }
         } catch (\Throwable $e) {
-            report($e);
+            throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugins:deferred-routes', 'routes', $e);
+        } finally {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
         }
 
         foreach ($plugins as $plugin) {
-            // A plugin whose registration failed serves no routes (no half-booted plugin).
-            if (isset($failed[$plugin->slug])) {
-                Log::warning('TN CMS: routes skipped for plugin "'.$plugin->slug.'": its registration failed.');
-
-                continue;
-            }
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'routes');
 
             try {
                 $this->loadPluginRoutes($plugin);
             } catch (\Throwable $e) {
-                Log::error('TN CMS: failed to load routes for plugin "'.$plugin->slug.'": '.$e->getMessage(), [
-                    'exception' => $e,
-                ]);
+                $this->unloadable[$plugin->slug] = true;
+
+                throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'routes', $e);
+            } finally {
+                \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
             }
+        }
+    }
+
+    /** The plugin whose activation probe runs in this process right now (identity only). */
+    public function probingPlugin(): ?Plugin
+    {
+        return $this->probing;
+    }
+
+    private ?Plugin $probing = null;
+
+    /**
+     * Core registries that this request has already frozen or composed (route matched, dictionary
+     * composed). The probe gets fresh instances of these; the route dictionary set is pre-loaded with
+     * the live (active) sources so collisions with the running extensions are detected. Everything
+     * else is probed against the LIVE services and rolled back by {@see ProbeSandbox}.
+     */
+    private const PROBE_FRESH_INSTANCES = [
+        'cms.permission',
+        'cms.trusted_components',
+        'cms.content.guards',
+        'cms.sitemap_providers',
+        \TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class,
+        \TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionaryComposer::class,
+        'cms.localization.dictionary',
+        'cms.localized_routes',
+    ];
+
+    /**
+     * Activation probe D (Fault Isolation §4; review R1 M1). Runs the plugin's providers' register()
+     * and boot(), its deferred localized routes and its route file in the activating process, against
+     * the running extension set, then rolls the process state back. Returns a refusal reason when the
+     * plugin would conflict with the running set (route dictionary source refused, e.g. a segment
+     * collision with an active plugin); throws {@see \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed}
+     * (taint) when plugin code throws. The frontend request context is not available to the probe.
+     */
+    public function probePlugin(Plugin $plugin): ?string
+    {
+        foreach ($plugin->providers as $provider) {
+            if (! $this->providerFileResolves($plugin, $provider)) {
+                throw new \RuntimeException('A declared service provider of the plugin does not resolve to a file under its src/ directory.');
+            }
+        }
+
+        $this->ensurePluginAutoload($plugin);
+
+        $app = app();
+        $sourceRegistry = \TheNguyen\CMS\Localization\Dictionary\Composition\RouteDictionarySourceRegistry::class;
+        $live = $app->make($sourceRegistry);
+        // Read without locking: all() locks the registry (composition read), which would refuse the
+        // active plugins' own registrations later in this process.
+        $liveSources = (fn (): array => $this->sources)->call($live);
+        $liveRefused = array_keys($live->refusals());
+
+        $sandbox = \TheNguyen\CMS\FaultIsolation\ProbeSandbox::capture($app, [self::class]);
+
+        // While probing, the plugin's own files count as its identity for Core's call-site registries,
+        // exactly as they will once it is active.
+        $this->probing = $plugin;
+
+        try {
+            foreach (self::PROBE_FRESH_INSTANCES as $abstract) {
+                $app->forgetInstance($abstract);
+            }
+
+            $fresh = $app->make($sourceRegistry);
+            foreach ($liveSources as $source) {
+                $fresh->register($source);
+            }
+
+            $registrar = $app->make('cms.localized_routes');
+            $registrar->openRegistration();
+
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'boot_probe');
+
+            try {
+                $instances = array_map(static fn (string $provider) => $app->resolveProvider($provider), $plugin->providers);
+
+                foreach ($instances as $instance) {
+                    $instance->register();
+                }
+
+                // Compose Core + active sources + the candidate (collision detection) and run deferred routes.
+                $registrar->finalize();
+
+                foreach ($instances as $instance) {
+                    $instance->callBootingCallbacks();
+                    if (method_exists($instance, 'boot')) {
+                        $app->call([$instance, 'boot']);
+                    }
+                    $instance->callBootedCallbacks();
+                }
+
+                $this->loadPluginRoutes($plugin);
+            } catch (\Throwable $e) {
+                throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'boot_probe', $e);
+            } finally {
+                \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
+            }
+
+            // A conflict with the RUNNING set (an active plugin's source newly refused, e.g. a segment
+            // collision) is refused here: activating would break plugins that work now. A refusal of the
+            // candidate alone by Core policy keeps the existing contract (it activates and fails closed alone).
+            $harmed = array_values(array_diff(array_keys($fresh->refusals()), $liveRefused, ['plugin:'.$plugin->slug]));
+
+            return $harmed === [] ? null
+                : 'The plugin conflicts with the running extensions: its route dictionary source would cause '.implode(', ', $harmed).' to be refused (for example a route segment collision). It was not activated.';
+        } finally {
+            $this->probing = null;
+            $sandbox->restore();
         }
     }
 
@@ -600,15 +976,10 @@ class ExtensionManager
         // 1. PSR-4 autoload for the plugin's src/ directory.
         $this->ensurePluginAutoload($plugin);
 
-        // 2. Service providers declared in plugin.json.
+        // 2. Service providers declared in plugin.json. Eligibility already resolved each one to a
+        //    file (never class_exists); a file that does not declare its class fails here and taints.
         foreach ($plugin->providers as $providerClass) {
-            if ($providerClass !== '' && class_exists($providerClass)) {
-                app()->register($providerClass);
-            } elseif ($providerClass !== '') {
-                // A declared runtime that is not there: the plugin is not running.
-                $this->unloadable[$plugin->slug] = true;
-                Log::warning('TN CMS: provider class missing for plugin "'.$plugin->slug.'".');
-            }
+            app()->register($providerClass);
         }
 
         // 3. View namespace: view('{slug}::name'), theme override first
@@ -687,7 +1058,11 @@ class ExtensionManager
         $refused = [];
 
         foreach ($collection->getRoutes() as $route) {
-            if (in_array($marker, (array) $route->middleware(), true) && \TheNguyen\CMS\Sitemap\ReservedSeoPaths::claims($route->uri())) {
+            // The recovery prefix is reserved in the normal context too (NF-7g): a Path-scoped recovery
+            // cookie is never delivered to extension code.
+            if (in_array($marker, (array) $route->middleware(), true) && (\TheNguyen\CMS\Sitemap\ReservedSeoPaths::claims($route->uri())
+                || $route->uri() === \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::ROUTE_PREFIX
+                || str_starts_with($route->uri(), \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::ROUTE_PREFIX.'/'))) {
                 $refused[spl_object_id($route)] = $route->uri();
             }
         }
@@ -709,6 +1084,40 @@ class ExtensionManager
         }
 
         app('router')->setRoutes($fresh);
+    }
+
+    /**
+     * NF-7g: in the normal context the recovery prefix is reserved. Any route under it (an extension's
+     * route file or a route a provider registers in boot()) is removed after the application booted,
+     * so a Path-scoped recovery cookie is never delivered to extension code. Core registers none there.
+     *
+     * @return list<string> removed URIs
+     */
+    public function refuseReservedRecoveryRoutes(): array
+    {
+        $collection = Route::getRoutes();
+        $prefix = \TheNguyen\CMS\FaultIsolation\Recovery\RecoveryContext::ROUTE_PREFIX;
+        $removed = [];
+        $fresh = new \Illuminate\Routing\RouteCollection;
+
+        foreach ($collection->getRoutes() as $route) {
+            $uri = ltrim($route->uri(), '/');
+
+            if ($uri === $prefix || str_starts_with($uri, $prefix.'/')) {
+                $removed[] = $uri;
+
+                continue;
+            }
+
+            $fresh->add($route);
+        }
+
+        if ($removed !== []) {
+            Log::warning('TN CMS: routes refused on the reserved recovery prefix: '.implode(', ', array_unique($removed)).'.');
+            app('router')->setRoutes($fresh);
+        }
+
+        return $removed;
     }
 
     private static function routeKey(\Illuminate\Routing\Route $route): string
@@ -866,9 +1275,13 @@ class ExtensionManager
     {
         $classes = [];
 
-        try {
-            // A plugin skipped by the dependency boot plan contributes no admin classes.
-            foreach ($this->bootPlan()->plugins as $plugin) {
+        // A plugin skipped by the dependency boot plan (or ineligible) contributes no admin classes.
+        // class_exists() includes plugin files: a Throwable there is extension code failing and
+        // taints the process (Fault Isolation §3.2); a class without a file is simply absent.
+        foreach ($this->bootPlan()->plugins as $plugin) {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'filament');
+
+            try {
                 $this->ensurePluginAutoload($plugin);
 
                 foreach ($extract($plugin) as $class) {
@@ -876,9 +1289,11 @@ class ExtensionManager
                         $classes[$class] = true;
                     }
                 }
+            } catch (\Throwable $e) {
+                throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'filament', $e);
+            } finally {
+                \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
             }
-        } catch (\Throwable) {
-            // Best-effort: never break panel construction over a plugin issue.
         }
 
         return array_keys($classes);
@@ -918,6 +1333,18 @@ class ExtensionManager
         // SettingsManager::set() already clears the autoload cache.
     }
 
+    /** @param  array<string, array>  $records */
+    private function storeRecords(array $records): void
+    {
+        $this->bootPlanCache = null;
+
+        settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::RECORDS_KEY, $records, 'array', [
+            'is_public' => false,
+            'autoload' => true,
+            'description' => 'Plugin activation records (Fault Isolation)',
+        ]);
+    }
+
     private function buildFromPath(string $path): ?Plugin
     {
         $data = $this->readManifest($path);
@@ -947,7 +1374,7 @@ class ExtensionManager
             slug: (string) $data['slug'],
             version: (string) $data['version'],
             author: (string) $data['author'],
-            description: (string) ($data['description'] ?? ''),
+            description: is_string($data['description'] ?? null) ? $data['description'] : '',
             path: $path,
             providers: $providers,
             requires: is_array($data['requires'] ?? null) ? $data['requires'] : [],

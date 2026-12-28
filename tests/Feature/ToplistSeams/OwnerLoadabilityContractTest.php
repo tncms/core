@@ -48,27 +48,23 @@ final class OwnerLoadabilityContractTest extends TestCase
         return [$hidden, $adopted, $core];
     }
 
-    /** @return list<string> */
-    public static function brokenRuntimes(): array
+    /**
+     * Fault Isolation: a declared provider must resolve to a file at activation, so a configured-active
+     * owner becomes unloadable when its provider file disappears afterwards (Phase 2: ineligible, runs
+     * no code). A provider that throws now taints the process instead (see the taint test below).
+     */
+    public function test_configured_active_but_unloadable_owner_applies_its_fallback(): void
     {
-        return [['missing provider class'], ['provider throws on register']];
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('brokenRuntimes')]
-    public function test_configured_active_but_unloadable_owner_applies_its_fallback(string $case): void
-    {
-        $slug = $case === 'missing provider class' ? 'sx-missing' : 'sx-throwing';
-        $this->sxPlugin($slug, [$case === 'missing provider class'
-            ? $this->sxRuntimeNamespace($slug).'\\DeletedServiceProvider'
-            : $this->sxRuntimeNamespace($slug).'\\ThrowingServiceProvider']);
+        $slug = 'sx-missing';
+        $this->sxPlugin($slug, [$this->sxRuntimeNamespace($slug).'\\HealthyServiceProvider']);
+        \Illuminate\Support\Facades\File::delete(config('cms.paths.plugins').'/'.$slug.'/src/HealthyServiceProvider.php');
         [$hidden, $adopted, $core] = $this->fixtures($slug);
 
         Log::spy();
         $this->boot();
 
-        $missing = $case === 'missing provider class';
-        Log::shouldHaveReceived($missing ? 'warning' : 'error')
-            ->withArgs(static fn ($message) => str_contains((string) $message, $missing ? 'provider class missing' : 'failed to register plugin'))->once();
+        Log::shouldHaveReceived('warning')
+            ->withArgs(static fn ($message) => str_contains((string) $message, 'was not booted: provider_missing'))->once();
         $this->assertTrue(app('cms.extension')->isPluginActive($slug), 'still configured active');
         $this->assertTrue(app('cms.extension')->isPluginUnloadable($slug));
         $this->assertSame(OwnerState::Missing, app('cms.content_ownership')->ownerState($slug));
@@ -90,9 +86,24 @@ final class OwnerLoadabilityContractTest extends TestCase
         $this->assertContains(url($this->sxPath($core)), $locs);
     }
 
+    public function test_a_throwing_owner_provider_taints_at_activation_and_stays_inactive(): void
+    {
+        // The activation probe (Fault Isolation §4) runs the provider before the owner is marked active.
+        try {
+            $this->sxPlugin('sx-throwing', [$this->sxRuntimeNamespace('sx-throwing').'\ThrowingServiceProvider']);
+            $this->fail('a throwing provider must taint the activating process');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            $this->assertSame('boot_probe', $e->stage);
+            $this->assertStringNotContainsString('SX-SECRET', $e->getMessage());
+        }
+
+        $this->assertFalse(app('cms.extension')->isPluginActiveCommitted('sx-throwing'));
+    }
+
     public function test_deactivating_an_unloadable_owner_makes_it_inactive_again(): void
     {
-        $this->sxPlugin('sx-flaky', [$this->sxRuntimeNamespace('sx-flaky').'\DeletedServiceProvider']);
+        $this->sxPlugin('sx-flaky', [$this->sxRuntimeNamespace('sx-flaky').'\HealthyServiceProvider']);
+        \Illuminate\Support\Facades\File::delete(config('cms.paths.plugins').'/sx-flaky/src/HealthyServiceProvider.php');
         $this->boot();
         $this->assertSame(OwnerState::Missing, app('cms.content_ownership')->ownerState('sx-flaky'));
 

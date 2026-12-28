@@ -64,8 +64,15 @@ class MediaManager
         $size = (int) (filesize($staged) ?: $size);
 
         // Hook point: a media file passed validation and is about to be written
-        // (v1.0.0-beta.7.1.12.2). A listener may observe or reject by throwing.
-        do_action('cms.media.uploading', $file, hook_context(['file' => $file, 'meta' => $meta]));
+        // (v1.0.0-beta.7.1.12.2). A listener may observe or reject by throwing:
+        // a GUARD hook, so a throw refuses the upload (SEC-T1).
+        try {
+            app('cms.hooks')->doActionStrict('cms.media.uploading', $file, hook_context(['file' => $file, 'meta' => $meta]));
+        } catch (\Throwable $e) {
+            @unlink($staged);
+
+            throw $e;
+        }
 
         // Relative folder always uses forward slashes (used in path/url). The
         // YYYY/MM split is controlled by media.organize_uploads_by_date.

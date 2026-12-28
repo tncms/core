@@ -96,8 +96,8 @@ if (! function_exists('cms_can')) {
      * Whether a user is granted a CMS permission.
      *
      * Defaults to the currently authenticated user when none is given. Delegates
-     * to the PermissionManager, so the super-admin bypass and the fail-open
-     * (pre-initialised) behaviour apply consistently.
+     * to the PermissionManager: super-admin bypass; denies when no user is given
+     * or RBAC is not initialised (fail closed).
      *
      * cms_can('themes.install')          => current user
      * cms_can('plugins.delete', $user)   => a specific user
@@ -608,7 +608,7 @@ if (! function_exists('frontend_menu')) {
     /**
      * Resolve a location's menu into a render-ready tree.
      *
-     * @return array<int, array{item: \TheNguyen\CMS\Models\MenuItem, title: string, url: string, children: array}>
+     * @return array<int, array{item: \TheNguyen\CMS\Models\MenuItem, title: string, url: string, linkable: bool, children: array, meta: array, mega?: array}>
      */
     function frontend_menu(string $location, ?string $locale = null): array
     {

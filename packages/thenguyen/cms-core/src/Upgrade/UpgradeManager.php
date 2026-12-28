@@ -659,8 +659,15 @@ class UpgradeManager
 
             // Maintenance ON (only after everything verified, §23). Its state before is recorded so every exit restores it.
             $maintenanceBefore = $this->maintenanceActive();
+            // Recorded BEFORE the switch, so a crash right after it still knows the state to restore (P09-NEW-003).
+            $this->store->patch($id, ['maintenance_before' => $maintenanceBefore]);
             $this->enterMaintenance();
-            $this->store->transition($id, UpgradeState::MAINTENANCE, 'Maintenance mode enabled', ['maintenance_before' => $maintenanceBefore]);
+            $this->store->transition($id, UpgradeState::MAINTENANCE, 'Maintenance mode enabled', [
+                'maintenance_before' => $maintenanceBefore,
+                // Identifies the maintenance write made by this attempt: recovery never lifts a maintenance
+                // state that something else changed afterwards.
+                'maintenance_marker' => $this->contained(fn () => $this->maintenanceMarker(), null),
+            ]);
 
             // Transaction database snapshot, taken INSIDE maintenance so a rollback
             // cannot discard writes made between the backup step and this moment.
@@ -1056,6 +1063,11 @@ class UpgradeManager
             return ['ok' => false, 'reason' => 'a recovery of this upgrade is already running'];
         }
         try {
+            // Stopped after maintenance went on but before the transaction opened: no file and no data changed.
+            if (\in_array($status, [UpgradeState::STAGED, UpgradeState::MAINTENANCE], true)
+                && ($state['outcome'] ?? null) === null && ! $txn->isOpen() && ! $this->transactionEverBegan($txn)) {
+                return $this->endBeforeChanges($id, $status);
+            }
             try {
                 $committed = $txn->journal()->isSafe() && $txn->journal()->has('committed');
             } catch (RuntimeException) {
@@ -1086,7 +1098,77 @@ class UpgradeManager
         }
 
         return $this->transaction($id)->isOpen()
-            || (UpgradeState::hasMutatedLiveState($status) && ! UpgradeState::isTerminal($status));
+            || (UpgradeState::hasMutatedLiveState($status) && ! UpgradeState::isTerminal($status))
+            // Maintenance switched on by this attempt is a live change too, even before the transaction opens.
+            || (self::enteredMaintenance($state) && ! UpgradeState::isTerminal($status));
+    }
+
+    /** True when the journal shows the transaction began (or cannot prove it never did). */
+    private function transactionEverBegan(UpgradeTransaction $txn): bool
+    {
+        try {
+            return ! $txn->journal()->isSafe() || $txn->journal()->has('begin');
+        } catch (RuntimeException) {
+            return true; // unreadable: never assume nothing changed
+        }
+    }
+
+    /** Whether the attempt reached the maintenance step (its earlier state is recorded before the switch). */
+    private static function enteredMaintenance(array $state): bool
+    {
+        return ($state['status'] ?? null) === UpgradeState::MAINTENANCE || \array_key_exists('maintenance_before', $state);
+    }
+
+    /**
+     * End an attempt that stopped between switching maintenance on and opening its transaction (the
+     * database snapshot): nothing to roll back. Maintenance is put back first and the outcome recorded
+     * last, so a recovery that itself dies is simply run again (idempotent).
+     *
+     * @return array{ok:bool, reason:string, recovered:bool, outcome:string, maintenance_note:?string}
+     */
+    private function endBeforeChanges(string $id, string $status): array
+    {
+        $note = $this->restoreOwnedMaintenance($id); // an exception leaves the attempt unresolved, to be recovered again
+        $this->safeTransition($id, UpgradeState::FAILED, 'Recovered: stopped before any file or data was changed', [
+            'failure_stage' => $status,
+            'failure_reason' => 'interrupted before the upgrade transaction opened',
+            'outcome' => UpgradeOutcome::REJECTED,
+            'recovered' => true,
+            'recovery_notes' => ['no files or data were changed', $note ?? 'maintenance mode restored to its state before the upgrade'],
+            'cleanup' => $this->removeTransientArtifacts($id, false),
+        ]);
+        $this->lock->release($id);
+
+        return ['ok' => true, 'reason' => 'stopped before any file or data was changed; nothing to roll back', 'recovered' => true,
+            'outcome' => UpgradeOutcome::REJECTED, 'maintenance_note' => $note];
+    }
+
+    /**
+     * {@see restoreMaintenance()} unless another operation owns the maintenance state now: a later upgrade
+     * attempt exists, or maintenance was written again after this attempt switched it on. Then it is left
+     * as it is and reported.
+     */
+    private function restoreOwnedMaintenance(string $id): ?string
+    {
+        $state = $this->store->load($id) ?? [];
+        $created = (string) ($state['created_at'] ?? '');
+        $newer = false;
+        foreach ($this->store->all() as $other) {
+            $otherId = (string) ($other['upgrade_id'] ?? '');
+            if ($otherId !== '' && $otherId !== $id && strcmp((string) ($other['created_at'] ?? ''), $created) >= 0) {
+                $newer = true; // same second counts as newer: never guess which one owns maintenance
+            }
+        }
+        $marker = $state['maintenance_marker'] ?? null;
+        $changed = $marker !== null && $this->contained(fn () => $this->maintenanceMarker(), null) !== $marker;
+        if ($newer || $changed) {
+            $note = 'maintenance mode was left as it is because a later upgrade or another change has set it since this upgrade switched it on: check Admin > Settings > Maintenance';
+            $this->contained(fn () => $this->store->patch($id, ['maintenance_after' => $this->maintenanceActive(), 'maintenance_note' => $note]), null);
+
+            return $note;
+        }
+
+        return $this->restoreMaintenance($id);
     }
 
     /**
@@ -1786,11 +1868,11 @@ class UpgradeManager
         if (UpgradeState::hasMutatedLiveState($status) || $this->transaction($id)->isOpen()) {
             return ['ok' => false, 'reason' => 'this upgrade has started changing files; use recovery instead'];
         }
-        $wasInMaintenance = $status === UpgradeState::MAINTENANCE;
+        $wasInMaintenance = self::enteredMaintenance($this->store->load($id) ?? []);
         $this->safeTransition($id, UpgradeState::FAILED, 'Discarded by administrator', ['cleanup' => $this->removeTransientArtifacts($id, false)]);
         $maintenanceNote = null;
         if ($wasInMaintenance && (($this->store->load($id) ?? [])['status'] ?? null) === UpgradeState::FAILED) {
-            $maintenanceNote = $this->contained(fn () => $this->restoreMaintenance($id), null); // nothing was replaced; back to its state before
+            $maintenanceNote = $this->contained(fn () => $this->restoreOwnedMaintenance($id), null); // nothing was replaced; back to its state before
         }
         $this->lock->release($id);
 
@@ -1860,6 +1942,25 @@ class UpgradeManager
         $this->contained(fn () => $this->store->patch($id, ['maintenance_after' => $now, 'maintenance_note' => $note]), null);
 
         return $note;
+    }
+
+    /**
+     * Overridable seam: an identifier of the last write of the maintenance switch (its row's updated_at),
+     * or null when it cannot be read.
+     */
+    protected function maintenanceMarker(): ?string
+    {
+        try {
+            if (\function_exists('app') && app()->bound('cms.settings')) {
+                $at = \TheNguyen\CMS\Models\Setting::query()->where('group', 'maintenance')->where('key', 'enabled')->value('updated_at');
+
+                return $at === null ? null : (string) $at;
+            }
+        } catch (Throwable) {
+            // unreadable
+        }
+
+        return null;
     }
 
     /** Overridable seam: whether maintenance is currently on (null when it cannot be determined). */

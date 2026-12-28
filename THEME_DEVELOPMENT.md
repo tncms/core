@@ -1,7 +1,7 @@
 ﻿# TN CMS â€” Theme Development Guide
 
-> How to build a theme for **TN CMS**. This guide is code-verified against the
-> theme system as of **v0.9.9**. For the authoritative architecture, see
+> How to build a theme for **TN CMS**. It describes the theme system shipped in
+> this Core release. For the authoritative architecture, see
 > [`CMS_ARCHITECTURE.md`](CMS_ARCHITECTURE.md) Â§10â€“Â§11.
 
 - **CMS:** TN CMS Â· <https://tncms.org> Â· support@tncms.org
@@ -20,7 +20,8 @@ frontend (see [Active theme rules](#active-theme-rules)).
 themes/{theme-slug}/
 â”œâ”€â”€ theme.json                 # required manifest (see Â§2)
 â”œâ”€â”€ screenshot.png             # optional admin preview (1280Ã—800 recommended)
-â”œâ”€â”€ functions.php              # config-returning file; declares the Theme Options schema (loaded safely)
+â”œâ”€â”€ functions.php              # optional config-returning file (widget areas, widgets, fallback options schema)
+â”œâ”€â”€ theme.options.json         # optional; authoritative Theme Options schema
 â”œâ”€â”€ assets/                    # published (copied) to public/themes/{slug}/
 â”‚   â”œâ”€â”€ css/
 â”‚   â”œâ”€â”€ js/
@@ -89,15 +90,15 @@ themes/{theme-slug}/
 | Key | Required | Notes |
 | --- | --- | --- |
 | `name` | âœ… | Human-readable theme name. |
-| `slug` | âœ… | Folder-safe identifier; should match the directory name. |
+| `slug` | âœ… | Must equal the folder name; a theme whose folder differs from its slug cannot be resolved. |
 | `version` | âœ… | SemVer string. |
 | `author` | âœ… | Author / vendor name. |
 | `description` | recommended | Shown on the Themes admin card. |
-| `screenshot` | recommended | Filename relative to the theme root (admin preview). |
+| `screenshot` | — | Ignored. The admin preview is always the file `screenshot.png` in the theme root. |
 | `author_uri` | recommended | Author website. |
 | `support_email` | recommended | Support contact. |
-| `supports.menus` | recommended | Menu locations the theme renders (descriptive). |
-| `supports.theme_options` | recommended | Descriptive. The actual option **schema** in `functions.php` decides availability (see Â§10) â€” set `true` when your theme declares options. |
+| `supports.menus` | recommended | Descriptive only. Menu locations are fixed to `header`, `footer` and `sidebar`. |
+| `supports.theme_options` | recommended | Descriptive. The option **schema** decides availability: `theme.options.json` first, `functions.php` `options` as a fallback (see Â§10) â€” set `true` when your theme declares options. |
 | `requires.cms` | optional | Descriptive only â€” **not enforced**. |
 
 **Validation (v0.9.7):** a theme is only discovered when `theme.json` is valid
@@ -115,9 +116,10 @@ with a missing/invalid manifest is **skipped** (not rendered) and listed under
 - `pages/page.blade.php`
 - `posts/post.blade.php`
 - `archives/index.blade.php`
-- `partials/seo.blade.php` (for SEO tags)
 
 **Optional:**
+
+- `partials/seo.blade.php` (recommended; prints SEO tags from `seo()`)
 
 - `pages/home.blade.php` â€” used by the homepage when `reading.homepage_display`
   is `latest_posts` (receives `$posts`); otherwise the archive index is used.
@@ -144,19 +146,20 @@ with a missing/invalid manifest is **skipped** (not rendered) and listed under
   account dashboard + its profile / security / preferences pages) overrides:
   `auth/login.blade.php`, `auth/register.blade.php`,
   `auth/forgot-password.blade.php`, `auth/reset-password.blade.php`,
-  `account/index.blade.php`, `account/profile.blade.php`,
-  `account/security.blade.php`, and `account/preferences.blade.php`. Omit any and
-  the Core fallback (`cms::auth.*` / `cms::account.*`) renders. These, plus
+  `auth/verify-email.blade.php`, `account/index.blade.php`,
+  `account/profile.blade.php`, `account/security.blade.php`,
+  `account/preferences.blade.php`, `account/sessions.blade.php`, and the account
+  layout `account/layout.blade.php`. Omit any and the Core fallback
+  (`cms::auth.*` / `cms::account.*`) renders. These, plus
   `search/index.blade.php` and the error pages, are governed by ONE theme-first
-  resolution policy with a frozen Core fallback for each. See
-  [docs/frontend/SYSTEM-PAGE-VIEW-RESOLUTION.md](packages/thenguyen/cms-core/docs/frontend/SYSTEM-PAGE-VIEW-RESOLUTION.md)
-  for the full mapping table, copy-ready Blade, form/security/SEO contracts, the
-  resolution inventory, and the TheNguyen two-column login migration guide.
+  resolution policy with a frozen Core fallback for each
+  (`TheNguyen\CMS\View\SystemViewResolver`).
 
-> Missing-view safety: the `theme::` namespace resolves the active theme first,
-> then falls back to the `default` theme, so a partially-overridden theme
-> inherits any view it does not define. If a required view is missing from both,
-> the controller degrades to a minimal HTML fallback instead of a 500.
+> Missing-view safety: the `theme::` namespace covers the active theme and its
+> declared parents only. The `default` theme is used only when that whole chain
+> has no `views/` directory; there is **no per-view fallback** to `default`.
+> Activation refuses a theme whose required views do not resolve. A missing
+> optional view uses the Core fallback described above.
 
 Reference siblings through the namespace:
 
@@ -227,9 +230,9 @@ are passed to `pages/page` and `posts/post`. Archive views receive `$term`,
 
 ## 7. Menu locations
 
-Declare the locations your theme renders in `theme.json` (`supports.menus`,
-descriptive) and render them with `frontend_menu('header')` /
-`frontend_menu('footer')`. Menu items resolve their URL from `cms_slugs`
+Menu locations are fixed to `header`, `footer` and `sidebar`; a theme cannot add
+one (`supports.menus` in `theme.json` is descriptive only). Render them with
+`frontend_menu('header')` / `frontend_menu('footer')`. Menu items resolve their URL from `cms_slugs`
 (falling back to a stored URL or `#`), so they automatically follow permalink
 base and locale settings.
 
@@ -303,7 +306,7 @@ already use the same per-locale eligibility.
   *switches* the active theme.
 - **Activation is transactional.** Before switching, TN CMS validates the target
   manifest, verifies the required views resolve (`layouts/master`, `pages/page`,
-  `posts/post`, `archives/index` â€” in your theme or via the `default` fallback),
+  `posts/post`, `archives/index` â€” in your theme or a declared parent),
   and publishes assets. If any step fails, the **previously active theme stays
   active** and an error is shown. So a half-built or broken theme cannot take the
   frontend down.
@@ -319,7 +322,11 @@ A theme can declare **options** that the CMS renders as an admin form
 saved values with `theme_option()`. This is a framework, **not** a live
 customizer.
 
-### Declaring options in `functions.php`
+### Declaring options
+
+A `theme.options.json` file with an `options` object is the authoritative
+schema. The `options` key returned by `functions.php` is used only when that
+file is missing or has no `options` object, and only for the active theme.
 
 `functions.php` is loaded **safely** as a *config-returning* file: it must
 `return` an array and must have **no side effects**. A missing file, a non-array
@@ -359,7 +366,7 @@ return [
 
 ### Supported field types
 
-`text`, `textarea`, `boolean`, `number`, `select`, `image`, `color`.
+`text`, `textarea`, `boolean`, `number`, `select`, `image`, `color`, `page`.
 
 | Type | Optional keys | Admin component |
 | --- | --- | --- |
@@ -370,6 +377,7 @@ return [
 | `select` | `options` (`value => Label` map) | select |
 | `image` | â€” | media picker (stores a URL string) |
 | `color` | â€” | color picker (stores a hex string) |
+| `page` | â€” | searchable CMS Page picker (stores the page id; read the URL with `theme_page_url('key')`) |
 
 All fields also accept `default` and `helper`. **Validation:** section/field
 `key`s must be slug-like; invalid sections/fields are skipped; unsupported field
@@ -408,7 +416,7 @@ options.
 
 - No live customizer / preview â€” values apply on save + reload.
 - No repeater or nested option fields.
-- Field types are limited to the seven above.
+- Field types are limited to the eight above.
 
 ---
 
@@ -421,7 +429,8 @@ options.
 - **Do not emit `<title>` in the layout** â€” let `partials/seo.blade.php` own it.
 - **Do not echo unsanitized HTML** â€” render bodies with `{!! cms_html($body) !!}`.
 - **Do not reference another theme's views directly** â€” use the `theme::`
-  namespace and rely on the default fallback.
+  namespace (your theme and its declared parents); there is no per-view fallback
+  to the `default` theme.
 
 ---
 
@@ -463,7 +472,10 @@ never be overwritten (activate another theme first). The theme is installed
 Programmatic equivalent:
 
 ```php
-$result = extension_installer()->installThemeFromZip($absoluteZipPath, overwrite: false);
+// $actor: a LifecycleActor (Super Administrator with recent password
+// confirmation, or a trusted Core command); refused without one. Theme code
+// must not call this.
+$result = extension_installer()->installThemeFromZip($absoluteZipPath, overwrite: false, actor: $actor);
 // $result->success, $result->message, $result->slug, $result->errors, $result->warnings
 ```
 
@@ -474,7 +486,7 @@ activate another theme first, and the **last remaining theme can never be
 deleted**. Programmatic equivalent:
 
 ```php
-$result = extension_installer()->deleteTheme($slug); // InstallResult
+$result = extension_installer()->deleteTheme($slug, $actor); // InstallResult; refused without a LifecycleActor
 ```
 
 The slug is validated and the path is resolved internally with a `realpath`
@@ -542,18 +554,21 @@ tags. An empty/inactive area renders nothing, so the markup stays intact:
 {!! widget_area('sidebar-blog', current_locale()) !!}
 ```
 
-The default theme renders `footer-1/2/3` (falling back to the menu-driven footer
-when all three are empty) and `sidebar-blog` (in the content sidebar partial).
+The default theme does not render the Core areas listed above. It declares and renders its
+own areas from its `functions.php` (`footer.column_1`–`footer.column_4`,
+`archive.sidebar`, `post.sidebar`, `blog.sidebar`, …).
 
 ### Registering theme widgets + areas
 
 A theme's `functions.php` may return `widgets` (widget class names) and
-`widget_areas` (`slug` + `name`, optional `description`):
+`widget_areas` (`slug` + `name`, optional `description`). A theme has no
+autoloader: each widget class must already be loadable, so ship widget classes
+in a plugin and list them here.
 
 ```php
 return [
     'widgets' => [
-        \MyTheme\Widgets\PromoWidget::class,
+        \Plugins\MyPlugin\Widgets\PromoWidget::class, // provided by an active plugin
     ],
     'widget_areas' => [
         ['slug' => 'homepage-after-hero', 'name' => 'Homepage After Hero'],
@@ -699,7 +714,9 @@ head-positioned scripts and head inline assets), in dependency order.
 plus footer inline assets). Both are safe to echo with `{!! !!}` and **never
 throw** — empty when nothing is enqueued.
 
-A theme can register its own assets too (e.g. in the theme's service provider):
+A theme has no service provider. Declare theme assets in `theme.json` `assets`
+(Core publishes and enqueues them). The register-and-enqueue calls below are
+for plugin code:
 
 ```php
 use TheNguyen\CMS\Facades\Asset;
@@ -774,10 +791,11 @@ reimplements routing.
 ### Route and query
 
 - Canonical route: `cms.search` at `/search`, query parameter **`q`**
-  (`/search?q=tncms`). Always use `route('cms.search')` — never hard-code `/search`.
+  (`/search?q=tncms`). Use `cms_search_url()` for the form action and every
+  search link — never hard-code `/search`.
 - Localized route: generated from the Route Segment Dictionary, so the non-default
   locale URL is `/{locale}/{segment}` (e.g. `/vi/tim-kiem`), named
-  `cms.search.localized.{locale}`. `route('cms.search')` resolves to the correct
+  `cms.search.localized.{locale}`. `cms_search_url()` resolves to the correct
   localized URL for the active locale.
 - Optional scope selector: `?scope={type}` (defaults to all registered types);
   pagination: `?page=N`. The current `q`/`scope` persist across pages.

@@ -21,6 +21,12 @@ class ThemeManager
 {
     private const ACTIVE_KEY = 'theme.active';
 
+    /** Fault Isolation §5.1: the committed theme's activation record, committed with theme.active. */
+    private const RECORD_KEY = 'extensions.theme_activation_record';
+
+    /** @var array<string, bool> per-request memo: may this theme's code run? */
+    private array $runnable = [];
+
     /**
      * Field types a theme option schema may declare (v0.9.9). Anything else is
      * skipped with a logged warning.
@@ -92,6 +98,7 @@ class ThemeManager
         $this->allCache = null;
         $this->invalidCache = null;
         $this->configCache = [];
+        $this->runnable = [];
     }
 
     public function find(string $slug): ?Theme
@@ -147,7 +154,7 @@ class ThemeManager
         if ($slug !== null) {
             $theme = $this->find($slug);
 
-            if ($theme !== null) {
+            if ($theme !== null && $this->mayRun($theme)) {
                 return $theme;
             }
         }
@@ -156,18 +163,172 @@ class ThemeManager
     }
 
     /**
-     * The fallback theme used when no valid theme is explicitly active: the
-     * "default" theme, then the first discovered theme, else null.
+     * The fallback theme when the committed theme is missing or may not run: the "default"
+     * theme, only when it passed validation (a verified Core-owned tree or its own activation
+     * record). Never "the first discovered theme" (Fault Isolation §5.4): with no validated
+     * theme the frontend answers the Core 503.
      */
     private function effectiveFallback(): ?Theme
     {
         $default = $this->find('default');
 
-        if ($default !== null) {
-            return $default;
+        return $default !== null && $this->mayRun($default) ? $default : null;
+    }
+
+    /**
+     * A theme's code and views may run only when it is a verified Core-owned tree (release
+     * manifest digests, NOD-4 a) or the committed activation record names exactly this slug,
+     * version and manifest (TC9). Otherwise it is "Activation required".
+     */
+    public function mayRun(Theme $theme): bool
+    {
+        return $this->runnable[$theme->slug] ??= app('cms.core_owned_extensions')->isVerifiedCoreTree('theme', $theme->slug, $theme->path)
+            || self::recordNames($this->activationRecord(), $theme);
+    }
+
+    /** The theme activation record from the same settings snapshot as theme.active. */
+    public function activationRecord(): ?array
+    {
+        $record = settings(self::RECORD_KEY);
+
+        return is_array($record) ? $record : null;
+    }
+
+    private static function recordNames(?array $record, Theme $theme): bool
+    {
+        return $record !== null
+            && is_string($record['slug'] ?? null) && hash_equals($record['slug'], $theme->slug)
+            && \TheNguyen\CMS\FaultIsolation\ActivationRecord::matches($record, $theme->version, $theme->path.DIRECTORY_SEPARATOR.'theme.json');
+    }
+
+    /**
+     * Configured theme state for the admin and diagnostics: 'active', 'missing' (committed
+     * slug not discovered) or 'activation_required' (discovered but not validated).
+     */
+    public function committedState(): ?string
+    {
+        $slug = $this->activeSlug();
+
+        if ($slug === null) {
+            return null;
         }
 
-        return $this->all()[0] ?? null;
+        $theme = $this->find($slug);
+
+        return match (true) {
+            $theme === null => 'missing',
+            ! $this->mayRun($theme) => 'activation_required',
+            default => 'active',
+        };
+    }
+
+    /**
+     * Verified legacy backfill of the theme record (Fault Isolation §5.3), run only by the Core
+     * migration. The committed theme (or `default` when none is set) gets a record only if its
+     * manifest, required views and asset manifest validate at file level; theme PHP never runs.
+     * An existing record is kept. Returns the outcome.
+     */
+    public function backfillActivationRecord(\TheNguyen\CMS\Security\SystemContext $context): string
+    {
+        // One implementation, also runnable inside the previous release's updater (P09-NEW-001).
+        $outcome = (new \TheNguyen\CMS\FaultIsolation\ActivationRecordBackfill)->theme($context);
+        $this->flushRegistry();
+
+        return $outcome;
+    }
+
+    /**
+     * The RA-5 / CLI fallback switch (AR-2 §3.1, NF-2): set the committed theme to the Core-owned
+     * `default`, NOT an activation. Under the theme lifecycle lock and journal (`theme.activate`,
+     * operation fallback_switch), inside one EXTENSION_STATE transaction: re-check the actor at use;
+     * verify `default` against the release manifest UNCACHED (NF-3; mismatch or no manifest =
+     * refuse); validate at file level only; write theme.active. Runs no theme PHP, compiles no
+     * Blade, registers no `theme::`, runs no probe. Effective at the next normal boot, which
+     * applies the gate again. Asset publication is a file copy; its failure is journaled partial.
+     */
+    public function fallbackToCoreDefault(LifecycleActor $actor): bool
+    {
+        LifecycleActor::authorize($actor, 'theme.fallback', 'default');
+
+        return ExtensionInstallTransaction::exclusively($this->themesRoot(), ['default'], function () use ($actor): bool {
+            LifecycleActor::authorize($actor, 'theme.fallback', 'default');
+            $journal = app(\TheNguyen\CMS\Security\LifecycleJournal::class);
+            $operationId = $journal->begin($actor, 'theme.activate', 'default');
+            $stage = 'checks';
+
+            try {
+                $switched = \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($actor, &$stage): bool {
+                    $actor->atUse();
+                    $this->flushRegistry();
+                    $default = $this->find('default');
+
+                    if ($default === null
+                        || ! app('cms.core_owned_extensions')->isVerifiedCoreTree('theme', 'default', $default->path, fresh: true)
+                        || ! $this->validatesAtFileLevel('default')) {
+                        return false;
+                    }
+
+                    $stage = 'switch';
+                    settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ACTIVE_KEY, 'default', 'string', [
+                        'is_public' => true,
+                        'autoload' => true,
+                    ]);
+
+                    return true;
+                });
+            } catch (\Throwable $e) {
+                $journal->finish($actor, 'theme.activate', 'default', $operationId, false, \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE, ['operation' => 'fallback_switch', 'stage' => $stage, 'error' => class_basename($e)]);
+
+                throw $e;
+            }
+
+            if (! $switched) {
+                $journal->finish($actor, 'theme.activate', 'default', $operationId, false, \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE, ['operation' => 'fallback_switch', 'stage' => 'checks']);
+
+                return false;
+            }
+
+            $reason = null;
+            try {
+                if (app('cms.theme_publisher')->publishAtomic('default')->errors !== []) {
+                    $reason = \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL;
+                }
+            } catch (\Throwable) {
+                $reason = \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL; // the next normal boot republishes
+            }
+
+            settings()->clearCache();
+            $this->flushRegistry();
+
+            return $journal->finish($actor, 'theme.activate', 'default', $operationId, true, $reason, ['operation' => 'fallback_switch', 'stage' => 'switched']);
+        });
+    }
+
+    /**
+     * File-level validation (no require/include, no Blade compile): manifest parses (find()),
+     * every required view file exists in the theme's own hierarchy, the asset manifest parses.
+     */
+    public function validatesAtFileLevel(string $slug): bool
+    {
+        if ($this->find($slug) === null || ! $this->requiredViewsResolvable($slug)) {
+            return false;
+        }
+
+        try {
+            return app('cms.theme_assets')->resolve($slug)->isValid();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function storeRecord(Theme $theme, string $operationId): void
+    {
+        settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::RECORD_KEY, ['slug' => $theme->slug] + \TheNguyen\CMS\FaultIsolation\ActivationRecord::make($theme->version, $theme->path.DIRECTORY_SEPARATOR.'theme.json', $operationId), 'array', [
+            'is_public' => false,
+            'autoload' => true,
+            'description' => 'Theme activation record (Fault Isolation)',
+        ]);
+        $this->runnable = [];
     }
 
     /**
@@ -358,7 +519,7 @@ class ThemeManager
         $published = [];
 
         try {
-            $ok = $this->performActivate($slug, $stage, $published);
+            $ok = $this->performActivate($slug, $stage, $published, $operationId);
         } catch (\Throwable $e) {
             // Never leave a started operation without an outcome (D review).
             $this->lastActivationReason = $published === [] ? \TheNguyen\CMS\Security\LifecycleJournal::NO_CHANGE : \TheNguyen\CMS\Security\LifecycleJournal::PARTIAL;
@@ -380,7 +541,7 @@ class ThemeManager
      * @param  string  $stage  progress marker for the lifecycle journal
      * @param  list<string>  $published  theme slugs whose public assets were replaced
      */
-    private function performActivate(string $slug, string &$stage, array &$published): bool
+    private function performActivate(string $slug, string &$stage, array &$published, string $operationId): bool
     {
         // 1. Remember the current active theme (for clarity / safety).
         $previousSlug = $this->activeSlug();
@@ -418,6 +579,13 @@ class ThemeManager
             return false;
         }
 
+        // 3d. Probe (Fault Isolation §4, C6): the target's functions.php loads in this
+        //     activating process before theme.active changes. A Throwable taints the
+        //     process and propagates (journaled by activateLocked).
+        $stage = 'probe';
+        $this->themeConfig($slug);
+        $stage = 'checks';
+
         // 4. Atomically publish the target theme's assets AND every declared
         //    parent's assets — each under public/themes/{owner} — so a child's
         //    owner-aware URLs to inherited parent files resolve. Staged +
@@ -446,10 +614,14 @@ class ThemeManager
         $stage = 'switch';
 
         try {
-            settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ACTIVE_KEY, $slug, 'string', [
-                'is_public' => true,
-                'autoload' => true,
-            ]);
+            // theme.active and its activation record commit in ONE extension-state transaction.
+            \TheNguyen\CMS\Security\SerializedTransaction::run(\TheNguyen\CMS\Security\SerializedTransaction::EXTENSION_STATE, function () use ($slug, $operationId): void {
+                settings()->writeProtected(\TheNguyen\CMS\Security\Settings\ProtectedSettingGrant::issue(), self::ACTIVE_KEY, $slug, 'string', [
+                    'is_public' => true,
+                    'autoload' => true,
+                ]);
+                $this->storeRecord($this->find($slug), $operationId);
+            });
         } catch (\Throwable $e) {
             report($e);
 
@@ -739,15 +911,16 @@ class ThemeManager
             return $this->configCache[$slug] = [];
         }
 
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('theme:'.$slug, 'functions');
+
         try {
             // Include in an isolated scope so the file cannot touch $this/locals.
             $data = (static fn (): mixed => require $file)();
         } catch (\Throwable $e) {
-            Log::warning('TN CMS: theme functions.php failed for "' . $slug . '": ' . $e->getMessage(), [
-                'exception' => $e,
-            ]);
-
-            return $this->configCache[$slug] = [];
+            // Theme code failed (Fault Isolation §3.2, C6): taint, never catch-and-continue.
+            throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('theme:'.$slug, 'functions', $e);
+        } finally {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
         }
 
         return $this->configCache[$slug] = is_array($data) ? $data : [];
@@ -776,7 +949,9 @@ class ThemeManager
         // their schema there.
         $options = $this->readThemeOptionsJson($slug);
 
-        if (! is_array($options)) {
+        // Only the theme that may run executes its functions.php here (T26): the Themes page lists
+        // inactive themes, whose PHP must stay inert; they expose options via theme.options.json only.
+        if (! is_array($options) && $slug === $this->active()?->slug) {
             $config = $this->themeConfig($slug);
             $options = is_array($config['options'] ?? null) ? $config['options'] : null;
         }
@@ -1066,7 +1241,7 @@ class ThemeManager
             slug: (string) $data['slug'],
             version: (string) $data['version'],
             author: (string) $data['author'],
-            description: (string) ($data['description'] ?? ''),
+            description: $this->stringOrNull($data['description'] ?? null) ?? '',
             path: $path,
             screenshot: $screenshot,
             supports: is_array($data['supports'] ?? null) ? $data['supports'] : [],

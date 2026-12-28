@@ -81,7 +81,8 @@ class FrontendAuthManager
     {
         $data = (array) apply_filters('cms.auth.registration_data', $data, HookContext::make(['request' => $request]));
 
-        do_action('cms.auth.registering', $data, HookContext::make(['request' => $request]));
+        // GUARD hook (SEC-T1): a listener refuses the registration by throwing; nothing is written.
+        app('cms.hooks')->doActionStrict('cms.auth.registering', $data, HookContext::make(['request' => $request]));
 
         $passwordHash = Hash::make((string) $data['password']);
 

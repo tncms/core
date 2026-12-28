@@ -71,7 +71,7 @@ final class LifecycleJournal
     public function begin(LifecycleActor $actor, string $operation, string $target): string
     {
         $id = (string) Str::uuid();
-        $after = ['operation_id' => $id, 'target' => $target];
+        $after = ['operation_id' => $id, 'target' => $target] + $actor->journalContext();
         $recovers = $this->unresolvedOperationOn($this->family($operation), $target);
 
         if ($recovers !== null) {
@@ -137,7 +137,7 @@ final class LifecycleJournal
                 $actor->securityActor(),
                 self::TARGET_TYPE,
                 null,
-                ['operation_id' => $operationId, 'target' => $target] + $details,
+                ['operation_id' => $operationId, 'target' => $target] + $actor->journalContext() + $details,
                 $reason,
                 true,
             );

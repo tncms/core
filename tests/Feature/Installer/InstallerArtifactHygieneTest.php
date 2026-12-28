@@ -25,6 +25,10 @@ final class InstallerArtifactHygieneTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (! is_file(base_path(self::TOOLS.'/verify.php'))) {
+            // tools/distribution ships only on the private line (tests/README.md).
+            $this->markTestSkipped('Needs the private tools/distribution verifier, which ships only on the private line; see tests/README.md.');
+        }
         require_once base_path(self::TOOLS.'/verify.php');
     }
 

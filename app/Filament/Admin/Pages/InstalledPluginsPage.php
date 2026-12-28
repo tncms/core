@@ -139,8 +139,21 @@ class InstalledPluginsPage extends Page implements HasTable
                 TextColumn::make('status')
                     ->label(tn_trans('Status'))
                     ->badge()
-                    ->color(fn (string $state): string => $state === 'active' ? 'success' : 'gray')
-                    ->formatStateUsing(fn (string $state): string => tn_trans(ucfirst($state))),
+                    ->color(fn (array $record): string => match ($record['state']) {
+                        'active' => 'success',
+                        'inactive' => 'gray',
+                        default => 'danger',
+                    })
+                    ->formatStateUsing(fn (array $record): string => match ($record['state']) {
+                        'active' => tn_trans('Active'),
+                        'inactive' => tn_trans('Inactive'),
+                        'missing' => tn_trans('Active, files missing'),
+                        'invalid' => tn_trans('Active, manifest invalid'),
+                        'activation_required' => tn_trans('Activation required'),
+                        'provider_missing' => tn_trans('Active, provider missing'),
+                        'dependency_skipped' => tn_trans('Active, requirements not met'),
+                        default => tn_trans('Active, not running'),
+                    }),
             ])
             ->filters([
                 SelectFilter::make('status')
@@ -156,7 +169,7 @@ class InstalledPluginsPage extends Page implements HasTable
                     ->icon('heroicon-m-bolt')
                     ->color('primary')
                     ->link()
-                    ->visible(fn (array $record): bool => $record['status'] === 'inactive' && \TheNguyen\CMS\Security\LifecycleActor::mayRun())
+                    ->visible(fn (array $record): bool => ($record['status'] === 'inactive' || $record['state'] === 'activation_required') && \TheNguyen\CMS\Security\LifecycleActor::mayRun())
                     ->action(fn (array $record): mixed => $this->activate($record['slug'])),
 
                 Action::make('deactivate')
@@ -266,17 +279,17 @@ class InstalledPluginsPage extends Page implements HasTable
      */
     public function getPlugins(): array
     {
-        $activeSlugs = $this->manager()->activePluginSlugs();
+        // Fault Isolation TC2: every configured-active slug is listed with its derived state,
+        // including slugs whose files are missing (reconcile = Deactivate).
+        $states = $this->manager()->configuredActiveStates();
 
-        return array_map(function (Plugin $plugin) use ($activeSlugs): array {
-            $isActive = in_array($plugin->slug, $activeSlugs, true);
+        $rows = array_map(function (Plugin $plugin) use ($states): array {
+            $isActive = isset($states[$plugin->slug]);
 
-            // Delegate provider availability to the ExtensionManager, which uses
-            // the SAME PSR-4 autoload logic as runtime boot (it registers the
-            // plugin's autoloader before class_exists). This is reliable even
-            // immediately after activating a plugin that was inactive when the
-            // request booted — no false "Provider class not found" warning.
-            $warnings = $this->manager()->pluginProviderWarnings($plugin);
+            // Provider availability by PSR-4 file resolution only: listing a plugin never
+            // includes its code (an inactive plugin stays inert).
+            $missing = array_values(array_filter($plugin->providers, fn (string $p): bool => ! $this->manager()->providerFileResolves($plugin, $p)));
+            $warnings = $missing === [] ? [] : ['Provider class not found: '.implode(', ', $missing)];
 
             return [
                 'name' => $plugin->name,
@@ -293,9 +306,26 @@ class InstalledPluginsPage extends Page implements HasTable
                 'providersCount' => count($plugin->providers),
                 'isActive' => $isActive,
                 'status' => $isActive ? 'active' : 'inactive',
+                'state' => $states[$plugin->slug] ?? 'inactive',
                 'providerWarning' => $warnings[0] ?? null,
             ];
         }, $this->manager()->plugins());
+
+        foreach ($states as $slug => $state) {
+            if ($this->manager()->findPlugin($slug) === null) {
+                $rows[] = [
+                    'name' => $slug, 'slug' => $slug, 'version' => '-', 'author' => '-',
+                    'description' => $state === 'invalid'
+                        ? tn_trans('Configured active, but its plugin folder has an invalid manifest or identity (see Invalid Plugins below). It runs no code. Deactivate it to reconcile, then reinstall a corrected package.')
+                        : tn_trans('Configured active, but its files are missing or invalid. It runs no code. Deactivate it to reconcile before reinstalling.'),
+                    'homepage' => null, 'authorUri' => null, 'supportEmail' => null, 'path' => '',
+                    'requiresTncms' => null, 'providers' => [], 'providersCount' => 0,
+                    'isActive' => true, 'status' => 'active', 'state' => $state, 'providerWarning' => null,
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -322,9 +352,15 @@ class InstalledPluginsPage extends Page implements HasTable
             // marked active, so its dashboard never 500s on a missing table.
             $result = $this->runLifecycle(fn (LifecycleActor $actor) => $this->lifecycle()->activate($slug, $actor));
         } catch (\Throwable $e) {
+            // TD-CORE-034: never the raw message of an unexpected failure (SQL, paths); Core's own taint
+            // message carries no detail and stays as it is. The full detail goes to the application log.
+            report($e);
+
             Notification::make()
                 ->title(tn_trans('Plugin ":slug" could not be activated', ['slug' => $slug]))
-                ->body($e->getMessage())
+                ->body($e instanceof \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed
+                    ? $e->getMessage()
+                    : class_basename($e).'. '.tn_trans('The details were written to the application log.'))
                 ->danger()
                 ->send();
 

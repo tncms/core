@@ -49,6 +49,7 @@
     "Assign the super-admin role to another user before removing it here.": "Assign the super-admin role to another user before removing it here.",
     "Auto-generate alt text from filename": "Auto-generate alt text from filename",
     "Auto-generate title from filename": "Auto-generate title from filename",
+    "The details were written to the application log.": "The details were written to the application log.",
     "available": "available",
     "Back to Installed Plugins": "Back to Installed Plugins",
     "Back to Themes": "Back to Themes",
@@ -936,5 +937,15 @@
     "This account cannot be verified here.": "This account cannot be verified here.",
     "Ask a Super Administrator to configure e-mail delivery.": "Ask a Super Administrator to configure e-mail delivery.",
     "Category: :name": "Category: :name",
-    "Tag: :name": "Tag: :name"
+    "Tag: :name": "Tag: :name",
+    ":count configured-active plugins are not running: :parts.": ":count configured-active plugins are not running: :parts.",
+    ":count invalid manifest or identity": ":count invalid manifest or identity",
+    ":count files missing": ":count files missing",
+    ":count activation required (upgrade incomplete)": ":count activation required (upgrade incomplete)",
+    ":count provider missing": ":count provider missing",
+    ":count requirements not met": ":count requirements not met",
+    ":count not running": ":count not running",
+    "Review on Installed Plugins": "Review on Installed Plugins",
+    "Active, requirements not met": "Active, requirements not met",
+    "Configured active, but its plugin folder has an invalid manifest or identity (see Invalid Plugins below). It runs no code. Deactivate it to reconcile, then reinstall a corrected package.": "Configured active, but its plugin folder has an invalid manifest or identity (see Invalid Plugins below). It runs no code. Deactivate it to reconcile, then reinstall a corrected package."
 }

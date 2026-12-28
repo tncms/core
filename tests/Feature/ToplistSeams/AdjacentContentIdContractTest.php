@@ -41,7 +41,9 @@ final class AdjacentContentIdContractTest extends TestCase
         $previous = $resolver->previous($middle, 'vi');
         $next = $resolver->next($middle, 'vi');
         $log = array_column(DB::getQueryLog(), 'query');
-        $queries = count(array_filter($log, fn (string $sql): bool => ! str_contains($sql, '"cms_settings"')));
+        // The grammar's own quoting ("cms_settings" on SQLite, `cms_settings` on MySQL/MariaDB).
+        $settings = DB::getQueryGrammar()->wrapTable('cms_settings');
+        $queries = count(array_filter($log, fn (string $sql): bool => ! str_contains($sql, $settings)));
         DB::disableQueryLog();
 
         $this->assertSame('Adjacent Older', $previous?->title);

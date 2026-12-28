@@ -28,6 +28,10 @@ final class MixedVersionMigrationTest extends TestCase
         'TheNguyen\CMS\Security\Identity\IdentityLookup',
         'TheNguyen\CMS\Security\SystemContext',
         'TheNguyen\CMS\Security\Rbac\CorePermissionClassification',
+        // New in 1.0.0-beta.7.1.44 (absent from .43 9e2f5f02 = public 40d1b688): the .43 updater cannot hold
+        // an older copy, so its promoted file is loaded (P09-NEW-001).
+        'TheNguyen\CMS\FaultIsolation\ActivationRecordBackfill',
+        'TheNguyen\CMS\FaultIsolation\ActivationRecord',
     ];
 
     public function test_security_migrations_do_not_read_members_of_classes_a_pre_patch_updater_has_loaded(): void
@@ -44,6 +48,9 @@ final class MixedVersionMigrationTest extends TestCase
             $this->assertStringNotContainsString('PermissionManager', $code, "{$name} must not use the loaded PermissionManager class");
             preg_match_all("/app\('cms\.permission'\)->(\w+)/", $code, $m);
             $this->assertSame([], array_values(array_diff($m[1], ['flushResolutionCache'])), "{$name}: only methods present in .41 may be called on the service directly");
+            // P09-NEW-001: the extension and theme managers are loaded in the previous updater's process as their
+            // previous copies; a migration never calls them directly (use a class new in this release instead).
+            $this->assertDoesNotMatchRegularExpression("/app\\(\\s*'cms\\.(extension|theme)'\\s*\\)\\s*->/", $code, "{$name} calls a manager the previous updater has loaded");
             // Any other Core class a migration names must be new in the security release: a .41 process
             // may already hold the .41 copy of an older class (e.g. the role seeder) without the member.
             preg_match_all('/\\\\?TheNguyen\\\\CMS(?:\\\\\w+)+/', $code, $c);

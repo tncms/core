@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Security\B\Concerns\DelegationFixtures;
+use Tests\Support\ChildPhp;
 use Tests\TestCase;
 use TheNguyen\CMS\Database\Seeders\CmsLanguageSeeder;
 use TheNguyen\CMS\Providers\CmsServiceProvider;
@@ -70,7 +71,7 @@ final class CliLifecycleCoordinationTest extends TestCase
     {
         $lock = ExtensionInstallTransaction::lockPathFor($this->root().'/plugins', 'ca');
         $ready = $this->root().'/ready';
-        $holder = new Process([PHP_BINARY, '-r', '$h = fopen($argv[1], "c"); flock($h, LOCK_EX); touch($argv[2]); sleep(30);', $lock, $ready]);
+        $holder = new Process([...ChildPhp::command(), '-r', '$h = fopen($argv[1], "c"); flock($h, LOCK_EX); touch($argv[2]); sleep(30);', $lock, $ready]);
         $holder->start();
 
         try {
@@ -148,13 +149,14 @@ final class CliLifecycleCoordinationTest extends TestCase
         $lock = new \TheNguyen\CMS\Upgrade\UpgradeLock(storage_path('app/upgrades'));
         $this->assertFalse($lock->isLocked(), 'no real upgrade lock may exist before this test');
         $env = ['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'APP_ENV' => 'local']; // Laravel routes console events only outside unit tests
+        $env['APP_KEY'] = 'base64:'.base64_encode(random_bytes(32)); // the child's boot must not depend on the developer's .env
         $this->assertTrue($lock->acquire('h2-real'));
 
         $runs = [];
         try {
             // Options before the command name must not hide it (review finding on the first guard).
             foreach ([['migrate', '--pretend', '--no-interaction'], ['--no-interaction', 'migrate', '--pretend'], ['--env=local', 'migrate', '--pretend']] as $args) {
-                $process = new Process([PHP_BINARY, base_path('artisan'), ...$args], base_path(), $env, null, 120);
+                $process = new Process([...ChildPhp::command(), base_path('artisan'), ...$args], base_path(), $env, null, 120);
                 $process->run();
                 $runs[implode(' ', $args)] = $process;
             }
@@ -167,7 +169,7 @@ final class CliLifecycleCoordinationTest extends TestCase
             $this->assertStringContainsString('Database migrations are paused', $refused->getOutput().$refused->getErrorOutput(), $label);
         }
 
-        $allowed = new Process([PHP_BINARY, base_path('artisan'), 'migrate', '--pretend', '--no-interaction'], base_path(), $env, null, 120);
+        $allowed = new Process([...ChildPhp::command(), base_path('artisan'), 'migrate', '--pretend', '--no-interaction'], base_path(), $env, null, 120);
         $allowed->run();
         $this->assertStringNotContainsString('Database migrations are paused', $allowed->getOutput().$allowed->getErrorOutput());
     }

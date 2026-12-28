@@ -322,8 +322,14 @@ PHP;
         $this->installed('rf-notes', ['rf_notes']);
         $this->assertTrue($this->deactivate('rf-notes'));
 
-        $failed = $this->uninstall('rf-notes', true);
-        $this->assertFalse($failed->success);
+        // Fault Isolation §3.2: the failing uninstaller taints this process (after journaling); the
+        // retry below runs as a new process.
+        try {
+            $this->uninstall('rf-notes', true);
+            $this->fail('A failing uninstaller must taint the process.');
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed) {
+        }
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::resetForTesting();
         $this->assertDirectoryExists($dir);
         $this->assertSame(1, $this->records('rf_notes'), 'records kept while the data cleanup did not finish');
 

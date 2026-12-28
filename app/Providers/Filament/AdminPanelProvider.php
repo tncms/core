@@ -138,6 +138,11 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ])
+            // Gate 004: plugin admin-authentication steps (e.g. 2FA), after Core authentication, on every panel
+            // route and replayed on Livewire updates.
+            ->authMiddleware([
+                \TheNguyen\CMS\Http\Middleware\RequireAdminAuthentication::class,
+            ], isPersistent: true)
             // Backend language switcher in the topbar. Lets a logged-in user pick
             // the admin UI language; the choice is persisted to their
             // user.admin_locale by SetCmsAdminLocale. Renders nothing for
@@ -145,6 +150,17 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::TOPBAR_END,
                 fn (): string => view('filament.admin.locale-switcher')->render(),
+            )
+            // Fault Isolation AR-1 §3.3: Super Administrators without a valid recovery kit, or whose
+            // kit expires soon, see a notice with a link to the Core kit page.
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => app(\TheNguyen\CMS\FaultIsolation\Recovery\RecoveryCredentials::class)->adminNoticeHtml(Filament::auth()->user()),
+            )
+            // P09 G3 WP-A2 (TD-CORE-021): configured-active plugins that are not running, per state.
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn (): string => app(\TheNguyen\CMS\FaultIsolation\PluginStateNotice::class)->html(Filament::auth()->user()),
             )
             // Plugin-injected admin head assets (cms.admin.assets, an action;
             // plugins echo <style>/<script>/<meta>). v1.0.0-beta.7.1.12.2.

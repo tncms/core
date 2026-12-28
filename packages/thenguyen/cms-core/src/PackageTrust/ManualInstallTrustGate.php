@@ -52,7 +52,7 @@ class ManualInstallTrustGate
      * @param  string|null  $sidecar  attestation sidecar JSON text supplied with the upload (null = none)
      * @param  string|null  $confirmedSha256  Super Admin override confirmation for these exact bytes
      */
-    public function evaluate(string $type, string $stagedZip, ?string $sidecar, ?string $confirmedSha256 = null): ManualInstallDecision
+    public function evaluate(string $type, string $stagedZip, ?string $sidecar, ?string $confirmedSha256 = null, ?\TheNguyen\CMS\Security\LifecycleActor $actor = null): ManualInstallDecision
     {
         $mode = $this->mode();
         if (! $mode->isActive()) {
@@ -75,7 +75,7 @@ class ManualInstallTrustGate
         $expected = new PackageIdentity($type, $declared?->slug ?? '', $declared?->version ?? '');
         $result = ($this->verify)($stagedZip, $sidecar, $state, $context, $expected);
 
-        return $this->policy->decide($mode, $result, $confirmedSha256, $this->actorMayOverride())
+        return $this->policy->decide($mode, $result, $confirmedSha256, $this->actorMayOverride($actor))
             ->withDeclared($declared);
     }
 
@@ -98,13 +98,17 @@ class ManualInstallTrustGate
         }
     }
 
-    private function actorMayOverride(): bool
+    /**
+     * Decided by the lifecycle actor running the install, never by the web session's user. A system,
+     * console or recovery actor, or no actor at all, cannot override (fail closed).
+     */
+    private function actorMayOverride(?\TheNguyen\CMS\Security\LifecycleActor $actor): bool
     {
         if ($this->actorIsSuperAdmin !== null) {
             return (bool) ($this->actorIsSuperAdmin)();
         }
         try {
-            $user = \function_exists('auth') ? auth()->user() : null;
+            $user = $actor?->interactiveUser();
 
             return $user !== null && app('cms.permission')->isSuperAdmin($user);
         } catch (\Throwable) {

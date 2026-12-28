@@ -215,7 +215,8 @@ class HtmlSanitizer
         }
 
         if (! $node instanceof DOMElement) {
-            // Processing instructions, CDATA, etc. — drop.
+            // Processing instructions and other non-element nodes — drop. (A DOMCdataSection is a DOMText, so it
+            // returns at the DOMText check above, not here.)
             $node->parentNode?->removeChild($node);
 
             return;

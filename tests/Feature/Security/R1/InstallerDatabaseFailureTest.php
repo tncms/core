@@ -7,6 +7,7 @@ namespace Tests\Feature\Security\R1;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\DisposableMySql;
 use Tests\TestCase;
 use TheNguyen\CMS\Security\SystemContext;
 use TheNguyen\CMS\Security\SystemContextUnavailableException;
@@ -37,19 +38,23 @@ final class InstallerDatabaseFailureTest extends TestCase
         parent::tearDown();
     }
 
-    private function breakConfiguredDatabase(string $database = 'tncms_r1_down', string $port = '1', string $username = 'tncms'): void
+    private function breakConfiguredDatabase(string $database = 'tncms_r1_down', string $port = '1', string $username = 'tncms', string $host = '127.0.0.1', string $password = ''): void
     {
         // A configured server database that refuses connections (closed port).
         config(['database.connections.r1_down' => [
-            'driver' => 'mysql', 'host' => '127.0.0.1', 'port' => $port, 'database' => $database,
-            'username' => $username, 'password' => '', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci', 'prefix' => '',
+            'driver' => 'mysql', 'host' => $host, 'port' => $port, 'database' => $database,
+            'username' => $username, 'password' => $password, 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci', 'prefix' => '',
         ], 'database.default' => 'r1_down']);
         DB::purge('r1_down');
     }
 
     public function test_a_configured_database_that_does_not_exist_yet_is_a_fresh_install(): void
     {
-        $this->breakConfiguredDatabase('tncms_r1_never_created_'.getmypid(), (string) env('R1_MYSQL_PORT', '3306'), 'root');
+        // Only a server the run declared disposable (verified before use); never a default 127.0.0.1:3306.
+        $mysql = DisposableMySql::configured(getenv())
+            ?? $this->markTestSkipped('No disposable MySQL server declared (TNCMS_TEST_MYSQL_DISPOSABLE unset); the unknown-database case has no default server.');
+        DisposableMySql::connect($mysql);
+        $this->breakConfiguredDatabase('tncms_r1_never_created_'.getmypid(), $mysql['port'], $mysql['user'], $mysql['host'], $mysql['password']);
 
         try {
             DB::connection('r1_down')->getPdo();

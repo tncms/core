@@ -112,10 +112,13 @@ final class SearchPresentationContractTest extends TestCase
             $this->sxCorePost("Seamword Plain {$n}");
         }
 
+        // The ownership lookup as the grammar quotes it ("…" on SQLite, `…` on MySQL/MariaDB).
+        $grammar = DB::getQueryGrammar();
+        $lookup = 'select '.$grammar->columnize(['id', 'managed_by']).' from '.$grammar->wrapTable('cms_contents');
         DB::flushQueryLog();
         DB::enableQueryLog();
         $page = $this->page('Seamword');
-        $markerQueries = array_filter(DB::getQueryLog(), static fn (array $q): bool => str_starts_with($q['query'], 'select "id", "managed_by" from "cms_contents"'));
+        $markerQueries = array_filter(DB::getQueryLog(), static fn (array $q): bool => str_starts_with($q['query'], $lookup));
         DB::disableQueryLog();
 
         $this->assertCount(12, $page->results);

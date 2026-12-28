@@ -1,0 +1,12 @@
+{
+    "name": "Two-Factor Fixture",
+    "slug": "twofa-fixture",
+    "version": "1.0.0",
+    "author": "TN CMS tests",
+    "description": "Test-only TOTP (RFC 6238) second factor for the Core admin-authentication seam (Gate 004).",
+    "admin_auth": {
+        "providers": [
+            "Plugins\\TwofaFixture\\TotpProvider"
+        ]
+    }
+}

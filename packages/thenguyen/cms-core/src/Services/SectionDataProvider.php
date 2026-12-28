@@ -175,8 +175,9 @@ class SectionDataProvider
     }
 
     /**
-     * Safely load a config-returning theme file (array or []), relative to the
-     * active theme directory. Never throws.
+     * Load a config-returning theme file (array or []), relative to the active
+     * theme directory. May throw if the file throws; resolve() catches and
+     * reports it.
      *
      * @return array<string, mixed>
      */

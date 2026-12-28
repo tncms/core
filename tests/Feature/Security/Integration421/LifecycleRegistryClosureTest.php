@@ -266,17 +266,22 @@ final class LifecycleRegistryClosureTest extends TestCase
     {
         $this->plugin('h1-fin');
         $this->activate('h1-fin');
-        DB::statement("CREATE TRIGGER h01_fail_finish BEFORE INSERT ON cms_security_events WHEN NEW.action = 'plugin.deactivate' AND NEW.outcome = 'succeeded' BEGIN SELECT RAISE(ABORT, 'h01 audit outage'); END");
+        $this->armFault('h01_fail_finish');
 
-        $this->assertFalse(app('cms.extension')->deactivatePlugin('h1-fin', $this->superAdmin()));
-        $this->assertSame(1, count(array_filter($this->rows('plugin.deactivate', 'h1-fin'), static fn (array $r): bool => $r['outcome'] === 'started')), 'the started row stays open for operator review');
+        try {
+            $this->assertFalse(app('cms.extension')->deactivatePlugin('h1-fin', $this->superAdmin()));
+            $this->assertSame(1, count(array_filter($this->rows('plugin.deactivate', 'h1-fin'), static fn (array $r): bool => $r['outcome'] === 'started')), 'the started row stays open for operator review');
+        } finally {
+            $this->disarmFault('h01_fail_finish');
+        }
+        $this->assertNothingCommitted('h1-fin');
     }
 
     public function test_a_deactivation_whose_state_change_is_not_committed_reports_failure_and_journals_no_change(): void
     {
         $this->plugin('h1-state');
         $this->activate('h1-state');
-        DB::statement("CREATE TRIGGER h01_fail_state BEFORE UPDATE ON cms_settings WHEN NEW.\"key\" = 'active_plugins' BEGIN SELECT RAISE(ABORT, 'h01 state outage'); END");
+        $this->armFault('h01_fail_state');
 
         try {
             $ok = app('cms.extension')->deactivatePlugin('h1-state', $this->superAdmin());
@@ -284,7 +289,7 @@ final class LifecycleRegistryClosureTest extends TestCase
         } catch (\Throwable) {
             // A thrown failure is also not a success.
         }
-        DB::statement('DROP TRIGGER h01_fail_state');
+        $this->disarmFault('h01_fail_state');
 
         $this->assertTrue($this->active('h1-state'));
         $rows = $this->rows('plugin.deactivate', 'h1-state');
@@ -294,6 +299,88 @@ final class LifecycleRegistryClosureTest extends TestCase
         $this->assertSame('no_change', $failed[0]['reason'], 'the registry write rolled back: nothing changed');
         $this->assertSame([], array_values(array_filter($rows, static fn (array $r): bool => $r['outcome'] === 'succeeded')));
         $this->assertJournalCorrelated('plugin.deactivate', 'h1-state');
+        $this->assertNothingCommitted('h1-state');
+    }
+
+    /**
+     * BEFORE triggers that make the database itself reject the matching write (SQLite RAISE, MySQL/MariaDB SIGNAL).
+     *
+     * @return array<string, array{0:string, 1:string, 2:string, 3:string}> name => [event, table, condition, message]
+     */
+    private function faultTriggers(): array
+    {
+        return [
+            'h01_fail_finish' => ['INSERT', 'cms_security_events', "NEW.action = 'plugin.deactivate' AND NEW.outcome = 'succeeded'", 'h01 audit outage'],
+            'h01_fail_state' => ['UPDATE', 'cms_settings', 'NEW.'.DB::getQueryGrammar()->wrap('key')." = 'active_plugins'", 'h01 state outage'],
+        ];
+    }
+
+    /**
+     * SQLite: DDL is transactional, so the trigger is created inside the test transaction and rolls back with it.
+     * MySQL/MariaDB: DDL commits implicitly, so the test connection never runs any. The triggers are owned by
+     * {@see afterRefreshingDatabase()} and armed per session here, with a user variable only this connection sees.
+     */
+    private function armFault(string $name): void
+    {
+        [$event, $table, $when, $message] = $this->faultTriggers()[$name];
+        DB::unprepared(DB::getDriverName() === 'sqlite'
+            ? "CREATE TRIGGER {$name} BEFORE {$event} ON {$table} WHEN {$when} BEGIN SELECT RAISE(ABORT, '{$message}'); END"
+            : "SET @{$name} = 1");
+    }
+
+    private function disarmFault(string $name): void
+    {
+        DB::unprepared(DB::getDriverName() === 'sqlite' ? "DROP TRIGGER IF EXISTS {$name}" : "SET @{$name} = NULL");
+    }
+
+    /**
+     * MySQL/MariaDB: create the (unarmed) fault triggers on an independent connection after RefreshDatabase opened
+     * the test transaction and before the test touches a table, and drop them there after that transaction rolled
+     * back. The test's own connection therefore never commits, and an interrupted run leaves at most inert triggers
+     * that the next run's migrate:fresh removes with their tables.
+     */
+    protected function afterRefreshingDatabase(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
+        $this->dropFaultTriggers();
+        foreach ($this->faultTriggers() as $name => [$event, $table, $when, $message]) {
+            $this->independent()->unprepared("CREATE TRIGGER {$name} BEFORE {$event} ON {$table} FOR EACH ROW BEGIN IF @{$name} = 1 AND {$when} THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$message}'; END IF; END");
+        }
+        // Registered after RefreshDatabase's rollback callback, so it runs once the test connection is rolled back.
+        $this->beforeApplicationDestroyed(function (): void {
+            $this->dropFaultTriggers();
+            DB::purge($this->independent()->getName());
+        });
+    }
+
+    private function dropFaultTriggers(): void
+    {
+        foreach (array_keys($this->faultTriggers()) as $name) {
+            $this->independent()->unprepared("DROP TRIGGER IF EXISTS {$name}");
+        }
+    }
+
+    /** A second connection to the test database, outside the test transaction. */
+    private function independent(): \Illuminate\Database\Connection
+    {
+        $name = DB::getDefaultConnection().'_h01_independent';
+        config(["database.connections.{$name}" => config('database.connections.'.DB::getDefaultConnection())]);
+
+        return DB::connection($name);
+    }
+
+    /** MySQL/MariaDB: an independent connection sees none of this test's writes, i.e. the test committed nothing. */
+    private function assertNothingCommitted(string $slug): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
+        $this->assertSame(0, $this->independent()->table('cms_security_events')->where('after_state', 'like', "%{$slug}%")->count(), 'no journal row of this test is committed');
+        $this->assertSame(0, $this->independent()->table('cms_settings')->where('key', 'active_plugins')->where('value', 'like', "%{$slug}%")->count(), 'no registry state of this test is committed');
     }
 
     // ---- 7./8. failure after start, partial failure and recovery ---------------------------------

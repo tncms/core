@@ -96,9 +96,9 @@ class PluginLifecycleManager
         $stage = 'checks';
 
         try {
-            $result = $this->performActivate($slug, $actor, $stage);
+            $result = $this->performActivate($slug, $actor, $stage, $operationId);
         } catch (\Throwable $e) {
-            $journal->finish($actor, 'plugin.activate', $slug, $operationId, false, $stage === 'checks' ? LifecycleJournal::NO_CHANGE : LifecycleJournal::PARTIAL, ['stage' => $stage, 'error' => class_basename($e)]);
+            $journal->finish($actor, 'plugin.activate', $slug, $operationId, false, self::changesNothing($stage) ? LifecycleJournal::NO_CHANGE : LifecycleJournal::PARTIAL, ['stage' => $stage, 'error' => class_basename($e)]);
 
             throw $e;
         }
@@ -106,7 +106,7 @@ class PluginLifecycleManager
         $reason = match (true) {
             $result->alreadyActive => LifecycleJournal::NO_CHANGE,
             $result->success => null,
-            $stage === 'checks' => LifecycleJournal::NO_CHANGE,
+            self::changesNothing($stage) => LifecycleJournal::NO_CHANGE,
             default => LifecycleJournal::PARTIAL,
         };
         $details = ['stage' => $stage, 'migrations' => count($result->ranMigrations)];
@@ -118,10 +118,16 @@ class PluginLifecycleManager
         return $result;
     }
 
+    /** A failure at these stages ran no plugin install step: nothing changed. */
+    private static function changesNothing(string $stage): bool
+    {
+        return in_array($stage, ['checks', 'before_activate'], true);
+    }
+
     /**
      * @param  string  $stage  progress marker for the lifecycle journal
      */
-    private function performActivate(string $slug, LifecycleActor $actor, string &$stage): PluginActivationResult
+    private function performActivate(string $slug, LifecycleActor $actor, string &$stage, string $operationId): PluginActivationResult
     {
         $plugin = $this->extensions->findPlugin($slug);
 
@@ -129,9 +135,18 @@ class PluginLifecycleManager
             return PluginActivationResult::invalid($slug, 'The plugin is missing or has an invalid manifest.');
         }
 
-        // Decided on the committed state, under the plugin's operation lock.
-        if ($this->extensions->isPluginActiveCommitted($slug)) {
+        // Decided on the committed state, under the plugin's operation lock. Configured active with a
+        // record that does not match the discovered version/manifest (reinstall, file copy, interrupted
+        // update: "Activation required") is NOT already active: the full activation runs again.
+        if ($this->extensions->isPluginActiveAndRecordedCommitted($slug)) {
             return PluginActivationResult::alreadyActive($slug);
+        }
+
+        // Every declared provider must resolve to a file before any plugin code runs (Fault Isolation §3.1).
+        foreach ($plugin->providers as $provider) {
+            if (! $this->extensions->providerFileResolves($plugin, $provider)) {
+                return PluginActivationResult::invalid($slug, 'A declared service provider of the plugin does not resolve to a file under its src/ directory.');
+            }
         }
 
         // A shared PHP namespace refuses before any of this plugin's code is loaded.
@@ -152,9 +167,10 @@ class PluginLifecycleManager
         // this request, even though it was inactive when the request booted.
         $this->extensions->ensurePluginAutoload($plugin);
 
-        $stage = 'install';
+        $stage = 'before_activate';
         $this->beforeActivate($plugin);
 
+        $stage = 'install';
         $install = $this->database->install($plugin);
 
         if (! $install->ok) {
@@ -166,15 +182,28 @@ class PluginLifecycleManager
         }
 
         $this->guard->clearError($slug);
+
+        // Probe D: the plugin's providers register and boot in this process before it is marked
+        // active. A Throwable taints the process and is journaled `partial` stage `boot_probe`; a
+        // fatal leaves `started` without outcome (Recovery required).
+        $stage = 'boot_probe';
+        $conflict = $this->extensions->probePlugin($plugin);
+
+        if ($conflict !== null) {
+            // Its database is installed (kept, as after any failed activation); it is NOT marked active.
+            return PluginActivationResult::failed($slug, $conflict, $install->ranMigrations);
+        }
+
         $stage = 'activate';
 
-        // The registry primitive, never the public facade (which delegates here); it re-checks the actor.
-        if (! $this->extensions->markPluginActive($slug, $actor)) {
+        // The registry primitive, never the public facade (which delegates here); it re-checks the actor
+        // and writes the activation record in the same transaction as the active set.
+        if (! $this->extensions->markPluginActive($slug, $actor, $operationId)) {
             return PluginActivationResult::failed($slug, 'The plugin database installed but the plugin could not be marked active.', $install->ranMigrations);
         }
 
         $this->markPermissionSyncPending($slug);
-        $stage = 'after_activate';
+        $stage = 'lifecycle_hook';
         $this->afterActivate($plugin);
 
         return PluginActivationResult::activated($slug, $install);
@@ -235,12 +264,12 @@ class PluginLifecycleManager
             }
         } catch (\Throwable $e) {
             try {
-                $reason = $this->extensions->isPluginActive($slug) ? LifecycleJournal::NO_CHANGE : LifecycleJournal::PARTIAL;
+                $reason = $this->extensions->isPluginActiveCommitted($slug) ? LifecycleJournal::NO_CHANGE : LifecycleJournal::PARTIAL;
             } catch (\Throwable) {
                 $reason = LifecycleJournal::RECOVERY_REQUIRED;
             }
 
-            $journal->finish($actor, 'plugin.deactivate', $slug, $operationId, false, $reason, ['error' => class_basename($e)]);
+            $journal->finish($actor, 'plugin.deactivate', $slug, $operationId, false, $reason, ['stage' => $e instanceof \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed ? 'lifecycle_hook' : 'deactivate', 'error' => class_basename($e)]);
 
             throw $e;
         }
@@ -304,7 +333,24 @@ class PluginLifecycleManager
         }
     }
 
+    /** Plugin code failed during this uninstall; thrown once the outcome is journaled. */
+    private ?\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $deferredTaint = null;
+
     private function uninstallLocked(string $slug, bool $purgeData, LifecycleActor $actor): PluginUninstallResult
+    {
+        $this->deferredTaint = null;
+        $result = $this->uninstallJournaled($slug, $purgeData, $actor);
+
+        if ($this->deferredTaint !== null) {
+            [$taint, $this->deferredTaint] = [$this->deferredTaint, null];
+
+            throw $taint;
+        }
+
+        return $result;
+    }
+
+    private function uninstallJournaled(string $slug, bool $purgeData, LifecycleActor $actor): PluginUninstallResult
     {
         // Re-authorized under the lock, before the journal starts.
         LifecycleActor::authorize($actor, 'plugin.delete', $slug);
@@ -324,6 +370,11 @@ class PluginLifecycleManager
             $result = $this->runUninstall($slug, $purgeData, $stage, $actor, $records);
         } catch (\TheNguyen\CMS\Security\SecurityInvariantViolation $e) {
             $journal->finish($actor, 'plugin.delete', $slug, $operationId, false, self::uninstallFailureReason($stage), ['stage' => $stage, 'purge_data' => $purgeData]);
+
+            throw $e;
+        } catch (\TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed $e) {
+            // A plugin lifecycle listener threw: the process is tainted and the outcome is journaled.
+            $journal->finish($actor, 'plugin.delete', $slug, $operationId, false, str_starts_with($stage, 'removed') ? LifecycleJournal::PARTIAL : self::uninstallFailureReason($stage), ['stage' => $e->stage === 'uninstaller' ? $stage : 'lifecycle_hook', 'purge_data' => $purgeData, 'error' => class_basename($e->getPrevious() ?? $e)]);
 
             throw $e;
         } catch (\Throwable $e) {
@@ -453,18 +504,25 @@ class PluginLifecycleManager
 
             if ($handler !== null && $plugin !== null) {
                 $stage = 'cleanup';
+                \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$slug, 'uninstaller');
 
                 try {
                     $handler->uninstall($plugin, $purgeData);
                     $purged = $purgeData;
                 } catch (\Throwable $e) {
-                    report($e);
+                    // The uninstaller is plugin code (Fault Isolation §3.2): the process is tainted and the
+                    // failure is rethrown once the outcome is journaled (uninstallLocked). Purge: nothing is
+                    // removed, the files stay for a retry in a new process. Keep data: the files are still
+                    // removed (removing a broken plugin is the remedy), then the process stops.
+                    $this->deferredTaint = \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$slug, 'uninstaller', $e);
 
                     if ($purgeData) {
-                        return new PluginUninstallResult(false, $slug, 'The data cleanup of plugin "'.$slug.'" failed ('.self::describe($e).'). Nothing was removed and its files were kept so the cleanup can be retried.', warnings: $warnings);
+                        return new PluginUninstallResult(false, $slug, 'The data cleanup of plugin "'.$slug.'" failed ('.class_basename($e).'). Nothing was removed and its files were kept so the cleanup can be retried.', warnings: $warnings);
                     }
 
-                    $warnings[] = 'The plugin cleanup failed and was skipped ('.self::describe($e).').';
+                    $warnings[] = 'The plugin cleanup failed and was skipped ('.class_basename($e).').';
+                } finally {
+                    \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
                 }
             }
 
@@ -536,6 +594,8 @@ class PluginLifecycleManager
             return [null, 'the declared uninstaller must be a class in the plugin namespace "'.$prefix.'"'];
         }
 
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'uninstaller');
+
         try {
             $this->extensions->ensurePluginAutoload($plugin);
 
@@ -558,9 +618,13 @@ class PluginLifecycleManager
 
             return [app()->make($class), null];
         } catch (\Throwable $e) {
-            report($e);
+            // Loading the class ran plugin code that failed: taint (Fault Isolation §3.2), rethrown after the
+            // outcome is journaled. A broken plugin can still be removed without purging.
+            $this->deferredTaint = \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'uninstaller', $e);
 
-            return [null, 'the declared uninstaller class '.$class.' could not be loaded ('.self::describe($e).')'];
+            return [null, 'the declared uninstaller class '.$class.' could not be loaded ('.class_basename($e).')'];
+        } finally {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
         }
     }
 
@@ -591,6 +655,9 @@ class PluginLifecycleManager
                 return $this->installUnlocked($slug);
             });
         } catch (ExtensionInstallBusyException $e) {
+            // Auditable like the other lifecycle refusals (TD-CORE-035): one terminal BUSY row, never `started`.
+            app(LifecycleJournal::class)->recordBusy($actor, 'plugin.install', $slug);
+
             return PluginActivationResult::failed($slug, $e->getMessage());
         }
     }
@@ -800,20 +867,25 @@ class PluginLifecycleManager
     }
 
     /**
-     * Fire a generic lifecycle action (`cms.plugin.<event>`) so future features
-     * can hook activation/deactivation/upgrade/uninstall. Guarded + best-effort:
-     * a broken listener must never break activation.
+     * Fire a generic lifecycle action (`cms.plugin.<event>`). Listeners are extension code
+     * (Fault Isolation §3.2, NF-7i): a Throwable taints the process and propagates. A `before_*`
+     * failure aborts the operation before any state change; an `after_*` failure leaves the
+     * committed state and is journaled `partial` by the caller. Never caught and continued.
      */
     private function fireLifecycle(string $event, Plugin $plugin, mixed ...$arguments): void
     {
-        if (! function_exists('do_action')) {
+        if (! app()->bound('cms.hooks')) {
             return;
         }
 
+        \TheNguyen\CMS\FaultIsolation\ExtensionTaint::enter('plugin:'.$plugin->slug, 'lifecycle_hook:'.$event);
+
         try {
-            do_action('cms.plugin.'.$event, $plugin, ...$arguments);
-        } catch (\Throwable) {
-            // A lifecycle listener must never break the lifecycle itself.
+            app('cms.hooks')->doActionStrict('cms.plugin.'.$event, $plugin, ...$arguments);
+        } catch (\Throwable $e) {
+            throw \TheNguyen\CMS\FaultIsolation\ExtensionBootstrapFailed::during('plugin:'.$plugin->slug, 'lifecycle_hook:'.$event, $e);
+        } finally {
+            \TheNguyen\CMS\FaultIsolation\ExtensionTaint::leave();
         }
     }
 }

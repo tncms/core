@@ -49,6 +49,7 @@
     "Assign the super-admin role to another user before removing it here.": "Hãy gán vai trò super admin cho người dùng khác trước khi gỡ bỏ tại đây.",
     "Auto-generate alt text from filename": "Tự động tạo văn bản thay thế từ tên tệp",
     "Auto-generate title from filename": "Tự động tạo tiêu đề từ tên tệp",
+    "The details were written to the application log.": "Chi tiết đã được ghi vào nhật ký ứng dụng.",
     "available": "khả dụng",
     "Back to Installed Plugins": "Quay lại Tiện ích đã cài",
     "Back to Themes": "Quay lại Chủ đề",
@@ -936,5 +937,15 @@
     "This account cannot be verified here.": "Không thể xác minh tài khoản này tại đây.",
     "Ask a Super Administrator to configure e-mail delivery.": "Hãy nhờ Quản trị viên cấp cao cấu hình việc gửi e-mail.",
     "Category: :name": "Danh mục: :name",
-    "Tag: :name": "Thẻ: :name"
+    "Tag: :name": "Thẻ: :name",
+    ":count configured-active plugins are not running: :parts.": ":count tiện ích được cấu hình hoạt động nhưng không chạy: :parts.",
+    ":count invalid manifest or identity": ":count manifest hoặc định danh không hợp lệ",
+    ":count files missing": ":count thiếu tệp",
+    ":count activation required (upgrade incomplete)": ":count cần kích hoạt lại (nâng cấp chưa hoàn tất)",
+    ":count provider missing": ":count thiếu provider",
+    ":count requirements not met": ":count chưa đáp ứng yêu cầu",
+    ":count not running": ":count không chạy",
+    "Review on Installed Plugins": "Xem tại trang Tiện ích đã cài",
+    "Active, requirements not met": "Đang hoạt động, chưa đáp ứng yêu cầu",
+    "Configured active, but its plugin folder has an invalid manifest or identity (see Invalid Plugins below). It runs no code. Deactivate it to reconcile, then reinstall a corrected package.": "Được cấu hình hoạt động, nhưng thư mục tiện ích có manifest hoặc định danh không hợp lệ (xem Tiện ích không hợp lệ bên dưới). Tiện ích không chạy mã nào. Hãy hủy kích hoạt để đồng bộ, rồi cài lại gói đã sửa."
 }

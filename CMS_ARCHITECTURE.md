@@ -1421,8 +1421,8 @@ resources/pages/widgets under `app/Filament/Admin/*`
 (`App\Providers\Filament\AdminPanelProvider`). **Do not add another panel.**
 
 `AdminPanelProvider` is a Core-owned file: release packages ship it and the updater replaces it.
-Replacing or editing it is not an extension contract — plugins and themes extend the admin through
-manifest-declared Filament resources/pages and the `cms.admin.*` hooks. A host that nevertheless
+Replacing or editing it is not an extension contract — plugins extend the admin through
+manifest-declared Filament resources/pages and the `cms.admin.*` hooks (themes cannot extend the admin). A host that nevertheless
 customises the panel does so at its own risk and must keep the panel middleware stack intact (no-store
 headers, cookie encryption, session start, `AuthenticateSession`, `EnforceSecurityRevision`, CSRF,
 bindings, in that order) and re-apply the customisation after every update. Core does not promise
@@ -2069,8 +2069,8 @@ roles/permissions, so a frontend login never grants admin access (the panel is
 still gated by `canAccessPanel()` / `admin.access`).
 
 **Register → login → session.** Registration honours `auth.registration_enabled`,
-assigns the configured `auth.default_role_id` (falling back to a permission-less
-`subscriber` role, created on demand), and optionally auto-logs-in unless email
+assigns the configured `auth.default_role_id` (falling back to the existing
+`subscriber` role only when it is eligible; otherwise registration is refused), and optionally auto-logs-in unless email
 verification is required. Login regenerates the session id + CSRF token and seeds
 a namespaced `cms_auth` session block (version, absolute expiry, last activity,
 UA hash).
@@ -2209,8 +2209,9 @@ exist in code:
   dynamic schema from the active theme's `functions.php`, the
   `ThemeOptionManager` storage layer, and the Appearance → Theme Options admin
   page — shipped in `0.9.9`; see §10.6. A live customizer has not.
-- 🔵 Widgets system
-- 🔵 Page Builder
+- Page Builder: not part of Core. A page builder is an ordinary plugin bound by
+  the same contracts as any other plugin. (The widgets system shipped in
+  `1.0.0-beta.7`; see §13.8.)
 - 🔵 Advanced SEO plugin / analyzer / AI SEO, structured data (JSON-LD),
   sitemap index/pagination, per-record robots overrides. (A **lightweight
   SEO Core** shipped in `0.7.5` — see §11.5 — covering meta tags,

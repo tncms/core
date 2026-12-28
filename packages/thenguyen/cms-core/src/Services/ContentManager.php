@@ -102,8 +102,9 @@ class ContentManager
                 }
 
                 return $this->gate()->sanction((int) $content->id, function () use ($content, $data): Content {
-                    // Hook point: content is being saved (v1.0.0-beta.7.1.11).
-                    do_action('cms.content.saving', $content, $data, hook_context(['content' => $content, 'data' => $data]));
+                    // Hook point: content is being saved (v1.0.0-beta.7.1.11). GUARD hook (SEC-T1):
+                    // a listener refuses the write by throwing, and the transaction rolls back.
+                    app('cms.hooks')->doActionStrict('cms.content.saving', $content, $data, hook_context(['content' => $content, 'data' => $data]));
 
                     $translation = $this->upsertTranslation($content, $data, isNew: true);
 
@@ -151,7 +152,7 @@ class ContentManager
                 return [$changes, [$translation['locale']]];
             },
             function (Content $locked) use ($data): Content {
-                do_action('cms.content.saving', $locked, $data, hook_context(['content' => $locked, 'data' => $data]));
+                app('cms.hooks')->doActionStrict('cms.content.saving', $locked, $data, hook_context(['content' => $locked, 'data' => $data]));
 
                 $locked->fill($this->contentAttributes($data, isNew: false, current: $locked));
                 $locked->save();
@@ -203,7 +204,7 @@ class ContentManager
                 return [['row' => $this->rowChanges($current['row'], $proposed)], []];
             },
             function (Content $locked) use ($status, $data): Content {
-                do_action('cms.content.saving', $locked, $data, hook_context(['content' => $locked, 'data' => $data]));
+                app('cms.hooks')->doActionStrict('cms.content.saving', $locked, $data, hook_context(['content' => $locked, 'data' => $data]));
 
                 $locked->status = $status;
                 $locked->published_at = $this->resolvePublishedAt($data, $status, $locked);
