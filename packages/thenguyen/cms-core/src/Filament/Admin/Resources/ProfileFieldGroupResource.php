@@ -13,6 +13,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
 use TheNguyen\CMS\Filament\Admin\Resources\ProfileFieldGroupResource\Pages;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\UserProfileFieldGroup;
@@ -25,6 +26,8 @@ use TheNguyen\CMS\Models\UserProfileFieldGroup;
  */
 class ProfileFieldGroupResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = UserProfileFieldGroup::class;
 
     protected static ?string $slug = 'profile-field-groups';

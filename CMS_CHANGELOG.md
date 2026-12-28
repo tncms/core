@@ -16,6 +16,36 @@ this project adheres to [Semantic Versioning](https://semver.org).
 
 ---
 
+## [1.0.0-beta.7.1.43.1] — security release — 2026-12-28
+
+Fixes admin-panel authorization vulnerabilities in which signed-in administrators and authors could perform actions their role does not allow. Every site on 1.0.0-beta.7.1.43 or earlier should upgrade.
+
+### Upgrade notes
+
+- **Sites on 1.0.0-beta.7.1.43 upgrade directly.** No migrations run, and Super Admin approval is not asked again. Back up the site directory and database first, then upgrade.
+- **Sites on older releases** first follow the upgrade notes of 1.0.0-beta.7.1.43.
+- **Uptime monitors:** `/cms-health` now returns only `status` and `frontend_ready`. Monitors that read other fields must use `/cms-health/details` while signed in with the `system.health` permission.
+- **SQLite installations:** the upgrade wizard still refuses; restore MySQL and MariaDB databases only.
+
+### Security
+
+- **Admin actions follow the resource permission.** Built-in edit, delete and bulk actions, list-page Edit/Create buttons and custom actions in the admin panel are now authorized by the permission of the page they belong to. Previously, crafted requests could invoke them without that permission:
+  - an Administrator could change the e-mail address and password of a Super Admin account;
+  - an Author could delete media files and change media metadata;
+  - an Author could change fields of their own published posts without the publish permission;
+  - users could be created without the user-creation permission.
+
+  Affected: 1.0.0-beta.7.1.18 to 1.0.0-beta.7.1.43 (the Super Admin case: 1.0.0-beta.7.1.42.1 to 1.0.0-beta.7.1.43). Details are in the security advisory for this release.
+- **Menu items:** every action on a menu's items requires the menu-management permission.
+- **`/cms-health`** no longer discloses versions, active plugins or administrative statistics publicly, and is rate-limited. Diagnostics moved to `/cms-health/details` (`system.health`).
+- **Security baseline raised**, so an upgrade can never move a patched site to a release without these fixes.
+
+### Changed
+
+- **Guide and architecture documents:** health endpoints and the admin action authorization contract.
+
+---
+
 ## [1.0.0-beta.7.1.43] — 2026-12-16
 
 Improves plugin purge and reinstall, plugin identity checks, administrator "Remember me" and session

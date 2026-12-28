@@ -1,9 +1,9 @@
 {
     "product": "TNCMS Core",
     "profile": "source",
-    "version": "1.0.0-beta.7.1.43",
-    "source_commit": "2ad28c9410d70dbf53fae70a6be68e45dc3c6beb",
-    "exported_at": "2026-12-16T00:00:00+00:00",
+    "version": "1.0.0-beta.7.1.43.1",
+    "source_commit": "e17e19dd533d34239fbe60af26b4c83c4480e87e",
+    "exported_at": "2026-12-28T00:00:00+00:00",
     "plugin_count": 1,
     "theme_count": 1,
     "demo_plugin": "plugins/hello-world",

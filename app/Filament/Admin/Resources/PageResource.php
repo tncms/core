@@ -28,12 +28,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
 use TheNguyen\CMS\Filament\Concerns\HasTranslations;
 use TheNguyen\CMS\Models\Content;
 use TheNguyen\CMS\Translation\Admin\FallbackPreviewResult;
 
 class PageResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
     use HasContentBulkActions;
     use HasTranslations;
 

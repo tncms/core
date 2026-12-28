@@ -30,7 +30,25 @@ Route::middleware('web')
     ->post('/locale/switch', LocaleSwitchController::class)
     ->name('cms.locale.switch');
 
+// Security: the public health endpoint answers only liveness + frontend readiness
+// (no versions, extension inventory, identity or administrative statistics) and is throttled.
+// The full diagnostic payload is served at /cms-health/details to holders of system.health.
 Route::get('/cms-health', static function (): JsonResponse {
+    $frontendReady = false;
+
+    try {
+        $frontendReady = \Illuminate\Support\Facades\View::exists('theme::layouts.master')
+            && \Illuminate\Support\Facades\View::exists('theme::pages.page')
+            && \Illuminate\Support\Facades\View::exists('theme::posts.post')
+            && \Illuminate\Support\Facades\View::exists('theme::archives.index');
+    } catch (\Throwable) {
+        $frontendReady = false;
+    }
+
+    return response()->json(['status' => 'ok', 'frontend_ready' => $frontendReady]);
+})->middleware('throttle:60,1')->name('cms.health');
+
+$cmsHealthDetails = static function (): JsonResponse {
     $settingsLoaded = false;
     $siteName = null;
     $adminBrandName = null;
@@ -1027,4 +1045,8 @@ Route::get('/cms-health', static function (): JsonResponse {
         // Account Foundation (v1.0.0-beta.7.1.15) — readiness only.
         ...$accountHealth,
     ]);
-});
+};
+
+Route::get('/cms-health/details', $cmsHealthDetails)
+    ->middleware(['web', 'cms.permission:system.health', 'throttle:30,1'])
+    ->name('cms.health.details');

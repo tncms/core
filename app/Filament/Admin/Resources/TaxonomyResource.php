@@ -7,7 +7,6 @@ namespace App\Filament\Admin\Resources;
 use App\Filament\Admin\Resources\TaxonomyResource\Pages;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -17,11 +16,15 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\Taxonomy;
 
 class TaxonomyResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = Taxonomy::class;
 
     protected static ?string $slug = 'taxonomies';
@@ -105,7 +108,7 @@ class TaxonomyResource extends Resource
                 TextColumn::make('sort_order')->label(tn_trans('Sort order'))->sortable(),
             ])
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 DeleteAction::make()
                     ->disabled(fn (Taxonomy $record): bool => (bool) $record->is_core),
             ])

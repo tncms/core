@@ -6,10 +6,9 @@ namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\RoleResource\Pages;
 use BackedEnum;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -21,6 +20,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\Permission;
 use TheNguyen\CMS\Models\Role;
@@ -38,6 +39,8 @@ use TheNguyen\CMS\Services\PermissionManager;
  */
 class RoleResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = Role::class;
 
     protected static ?string $slug = 'roles';
@@ -178,7 +181,7 @@ class RoleResource extends Resource
                     ->toggleable(),
             ])
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
             ])
             ->defaultSort('id');
     }

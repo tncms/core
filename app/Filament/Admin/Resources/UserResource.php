@@ -8,7 +8,6 @@ use App\Filament\Admin\Resources\UserResource\Pages;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -20,6 +19,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Models\Role;
 use TheNguyen\CMS\Security\Identity\PrivilegedIdentityService;
 use TheNguyen\CMS\Security\SecurityInvariantViolation;
@@ -37,6 +38,8 @@ use TheNguyen\CMS\Validation\Rules\SafeEmailAddress;
  */
 class UserResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = User::class;
 
     protected static ?string $slug = 'users';
@@ -160,7 +163,7 @@ class UserResource extends Resource
                     ->toggleable(),
             ])
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 self::configureDeleteAction(DeleteAction::make()),
             ])
             ->defaultSort('id');

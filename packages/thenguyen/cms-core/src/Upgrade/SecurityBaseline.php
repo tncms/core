@@ -23,7 +23,7 @@ use ZipArchive;
 final class SecurityBaseline
 {
     /** Raise in a release that fixes a security defect; never lower it. */
-    public const EPOCH = 1;
+    public const EPOCH = 2;
 
     public const FILE = 'packages/thenguyen/cms-core/src/Upgrade/SecurityBaseline.php';
 

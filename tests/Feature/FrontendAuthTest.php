@@ -394,7 +394,7 @@ class FrontendAuthTest extends TestCase
     // 25.
     public function test_health_fields_exist(): void
     {
-        $this->getJson('/cms-health')->assertOk()->assertJsonStructure([
+        $this->asHealthViewer()->getJson('/cms-health/details')->assertOk()->assertJsonStructure([
             'frontend_auth_ready',
             'frontend_registration_enabled',
             'frontend_default_role_configured',
@@ -422,5 +422,16 @@ class FrontendAuthTest extends TestCase
         $response = app(EnforceFrontendSession::class)->handle($this->sessionRequest(), $this->next());
 
         $this->assertSame('ok', $response->getContent());
+    }
+
+    /** Security: diagnostic health fields moved to /cms-health/details (system.health). */
+    private function asHealthViewer(): static
+    {
+        $viewer = \App\Models\User::query()->create([
+            'name' => 'Health viewer', 'email' => 'health-viewer-'.bin2hex(random_bytes(4)).'@example.test', 'password' => bcrypt('health-viewer-pass'),
+        ]);
+        \Tests\Support\SuperAdminFixture::grant($viewer);
+
+        return $this->actingAs($viewer);
     }
 }

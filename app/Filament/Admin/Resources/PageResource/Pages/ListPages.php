@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\PageResource\Pages;
 
 use App\Filament\Admin\Resources\PageResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListPages extends ListRecords
 {
@@ -15,7 +15,7 @@ class ListPages extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label(tn_trans('Add New Page')),
+            ResourcePageLinkActions::create(static::getResource(), tn_trans('Add New Page')),
         ];
     }
 }

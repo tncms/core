@@ -362,7 +362,7 @@ final class TrustedScriptRegistryTest extends TestCase
             'trusted_script_invalid_count' => 1,
         ], $snapshot);
 
-        $json = (string) $this->get('/cms-health')->getContent();
+        $json = (string) $this->asHealthViewer()->get('/cms-health/details')->getContent();
         $this->assertStringContainsString('"trusted_script_declared_count":2', $json);
         $this->assertStringNotContainsString('challenges.cloudflare.com', $json);
         $this->assertStringNotContainsString($this->declarationFor('ts-alpha', 'turnstile')->fingerprint, $json);
@@ -404,5 +404,16 @@ final class TrustedScriptRegistryTest extends TestCase
         foreach (['', 'UPPER', '../x', "a\0b", str_repeat('k', 200), 'turnstile ', 'ext:ts-alpha/turnstile'] as $key) {
             $this->assertFalse($caller->enqueue($key));
         }
+    }
+
+    /** Security: diagnostic health fields moved to /cms-health/details (system.health). */
+    private function asHealthViewer(): static
+    {
+        $viewer = \App\Models\User::query()->create([
+            'name' => 'Health viewer', 'email' => 'health-viewer-'.bin2hex(random_bytes(4)).'@example.test', 'password' => bcrypt('health-viewer-pass'),
+        ]);
+        \Tests\Support\SuperAdminFixture::grant($viewer);
+
+        return $this->actingAs($viewer);
     }
 }

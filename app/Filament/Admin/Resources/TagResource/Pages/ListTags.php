@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\TagResource\Pages;
 
 use App\Filament\Admin\Resources\TagResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListTags extends ListRecords
 {
@@ -15,7 +15,7 @@ class ListTags extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label(tn_trans('Add New Tag')),
+            ResourcePageLinkActions::create(static::getResource(), tn_trans('Add New Tag')),
         ];
     }
 }

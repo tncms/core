@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TheNguyen\CMS\Filament\Admin\Resources\ProfileFieldResource\Pages;
 
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use TheNguyen\CMS\Filament\Admin\Resources\ProfileFieldResource;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListProfileFields extends ListRecords
 {
@@ -14,6 +14,6 @@ class ListProfileFields extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [ResourcePageLinkActions::create(static::getResource())];
     }
 }

@@ -357,6 +357,9 @@ final class MenuUrlSafetyContractTest extends TestCase
             'email' => 'admin@example.test',
             'password' => bcrypt('secret'),
         ]);
+        // Security: the menu item relation manager now authorizes through menus.manage, so the
+        // fixture must really be a Super Admin (it previously relied on Filament's default-allow).
+        \Tests\Support\SuperAdminFixture::grant($user);
         $this->actingAs($user);
 
         return $user;

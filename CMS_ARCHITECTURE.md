@@ -40,7 +40,7 @@ Every capability is tagged:
 | Default locale | `vi` (the seeded default language; managed via the Language Manager, §6.5) |
 | Languages | `vi` (default) + `en`, managed in Admin → CMS → Languages (`cms_languages`) |
 | Service provider | `TheNguyen\CMS\Providers\CmsServiceProvider` (in `bootstrap/providers.php`) |
-| Health endpoints | `/cms-health` (CMS JSON), `/up` (Laravel default) |
+| Health endpoints | `/cms-health` (minimal public JSON), `/cms-health/details` (diagnostics, `system.health`), `/up` (Laravel default) |
 
 Registered application providers (`bootstrap/providers.php`):
 
@@ -1401,7 +1401,8 @@ homepage.
 
 | Method | URI | Source |
 | --- | --- | --- |
-| GET | `/cms-health` | `routes/web.php` (JSON; never 500s; reports versions, table readiness, counts, `active_theme` (raw stored slug, may be null), `active_theme_effective`, `active_theme_required` (always true), `theme_system_ready`, `themes_count`, `invalid_themes_count`, `extension_framework_ready`, `plugins_count`, `active_plugins_count`, `invalid_plugins_count`, `plugin_manager_ui_ready`, `theme_options_ready`, `active_theme_has_options`, `theme_options_count`, `active_theme_views_ready`, `frontend_ready`, `seo_ready`, `sitemap_ready`, `robots_ready`, `rich_editor_ready`, `html_sanitizer_ready`, `media_modal_ready`, `editor_polish_ready`, `media_metadata_ready`, `featured_image_modal_ready`, `media_ux_ready`, `settings_polish_ready`, `settings_sections` (general/reading/writing/media/seo/permalinks), `languages_ready`, `languages_count`, `active_languages_count`, `default_language`, `current_language`, `roles_permissions_ready`, `roles_count`, `permissions_count`, `super_admins_count`, `maintenance_ready`, `maintenance_enabled`, `maintenance_mode`, `extension_translation_ready`, `core_translation_files_count`, `theme_translation_files_count`, `plugin_translation_files_count`) |
+| GET | `/cms-health` | `routes/web.php` (route `cms.health`; JSON `{status, frontend_ready}` only; `throttle:60,1`; no DB queries) |
+| GET | `/cms-health/details` | `routes/web.php` (route `cms.health.details`; middleware `web`, `cms.permission:system.health`, `throttle:30,1`). JSON; never 500s; reports versions, table readiness, counts, `active_theme` (raw stored slug, may be null), `active_theme_effective`, `active_theme_required` (always true), `theme_system_ready`, `themes_count`, `invalid_themes_count`, `extension_framework_ready`, `plugins_count`, `active_plugins_count`, `invalid_plugins_count`, `plugin_manager_ui_ready`, `theme_options_ready`, `active_theme_has_options`, `theme_options_count`, `active_theme_views_ready`, `frontend_ready`, `seo_ready`, `sitemap_ready`, `robots_ready`, `rich_editor_ready`, `html_sanitizer_ready`, `media_modal_ready`, `editor_polish_ready`, `media_metadata_ready`, `featured_image_modal_ready`, `media_ux_ready`, `settings_polish_ready`, `settings_sections` (general/reading/writing/media/seo/permalinks), `languages_ready`, `languages_count`, `active_languages_count`, `default_language`, `current_language`, `roles_permissions_ready`, `roles_count`, `permissions_count`, `super_admins_count`, `maintenance_ready`, `maintenance_enabled`, `maintenance_mode`, `extension_translation_ready`, `core_translation_files_count`, `theme_translation_files_count`, `plugin_translation_files_count`) |
 | GET | `/robots.txt` | `routes/web.php` → `SeoController@robots` (`cms.robots`; text/plain) |
 | GET | `/sitemap.xml` | `routes/web.php` → `SeoController@sitemap` (`cms.sitemap`; application/xml) |
 | GET | `/up` | Laravel default health (`bootstrap/app.php`) |
@@ -2264,7 +2265,7 @@ Read this section before changing anything.
   its reserved-prefix constraint. Never let it capture `admin`,
   `cms-health`, `livewire`, `filament`, `storage`, `uploads`, `themes`,
   `up`.
-- **`/cms-health` must never 500.** Keep its checks defensively guarded.
+- **`/cms-health` and `/cms-health/details` must never 500 from their own checks.** Keep checks defensively guarded; the public route stays minimal (no versions, inventory or statistics).
 - **Database changes are additive and deliberate.** Add migrations in the
   core package; do not alter existing `cms_*` structure without a clear
   reason.
@@ -2295,3 +2296,20 @@ _Companion docs (`README.md`, `CMS_STRUCTURE.md`, `CMS_CHANGELOG.md`,
 `CMS_GUIDE.md`, `THEME_DEVELOPMENT.md`, `PLUGIN_DEVELOPMENT.md`) were synchronized
 against this document on 2026-06-06; this file remains the single source of
 truth._
+
+## Security update: health endpoint split and admin action authorization
+
+**Health.**
+- `GET /cms-health` (route `cms.health`) returns only `{status, frontend_ready}`. Middleware: `throttle:60,1`; no database queries. It still never 500s from its own checks.
+- The full diagnostic payload documented in this file ("`/cms-health` adds …") is served by `GET /cms-health/details` (route `cms.health.details`), middleware `web`, `cms.permission:system.health`, `throttle:30,1`. Every historical "`/cms-health` adds `<field>`" entry in this document now applies to `/cms-health/details`.
+
+**Admin action authorization.** Filament's built-in actions (Edit, Create, Delete, DeleteBulk, View) authorize through `Resource::get*AuthorizationResponse()`, which defaults to model policies. Core registers no model policies; RBAC is `cms_can()`. Core therefore routes action authorization to each resource's `canX()` contract:
+
+| Piece | Role |
+|---|---|
+| `TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities` | Trait on every Core resource with a `canX()` contract. Overrides the authorization responses (ViewAny, Create, View, Edit, Delete, DeleteAny) to call `canX()`. Supplies terminating `canView()` (→ `canViewAny()`) and `canDeleteAny()` (→ `false`, opt-in) |
+| `TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions` | List-page Edit/Create as plain `Action` links (no form, no save handler) authorized by `canEdit()`/`canCreate()` |
+| Custom actions | Must declare `->authorize(...)` (or `->visible(...)`) with the intended permission. Hidden, disabled and unauthorized actions are refused at mount, also for crafted Livewire calls |
+| Relation managers | Must override `getAuthorizationResponse()` (the single choke point) and `canViewForRecord()`. `MenuItemsRelationManager` authorizes every action through `MenuResource::canEdit($ownerRecord)` |
+
+Extension resources (plugins) should follow the same contract: authorize built-in actions through the resource permission and keep list Edit/Create as links.

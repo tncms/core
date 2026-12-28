@@ -22,7 +22,7 @@ class RuntimeOptimizationHealthEndpointTest extends TestCase
 
     public function test_health_exposes_runtime_optimization_fields(): void
     {
-        $this->getJson('/cms-health')->assertOk()->assertJsonStructure([
+        $this->asHealthViewer()->getJson('/cms-health/details')->assertOk()->assertJsonStructure([
             'response_optimization',
             'response_public_html_ttl',
             'response_optimization_status',
@@ -36,7 +36,7 @@ class RuntimeOptimizationHealthEndpointTest extends TestCase
         app('cms.settings')->set(CmsOptimizationPolicy::RESPONSE_ENABLED_KEY, true);
         app('cms.settings')->set(CmsOptimizationPolicy::RESPONSE_PUBLIC_TTL_KEY, 120);
 
-        $this->getJson('/cms-health')->assertOk()->assertJson([
+        $this->asHealthViewer()->getJson('/cms-health/details')->assertOk()->assertJson([
             'response_optimization' => true,
             'response_public_html_ttl' => 120,
             'response_optimization_status' => 'healthy',
@@ -47,7 +47,7 @@ class RuntimeOptimizationHealthEndpointTest extends TestCase
     {
         app('cms.settings')->set(CmsOptimizationPolicy::RESPONSE_ENABLED_KEY, true);
 
-        $body = $this->getJson('/cms-health')->assertOk()->getContent();
+        $body = $this->asHealthViewer()->getJson('/cms-health/details')->assertOk()->getContent();
 
         $this->assertStringNotContainsString(base_path(), (string) $body);
         $this->assertStringNotContainsString('APP_KEY', (string) $body);
@@ -80,5 +80,16 @@ class RuntimeOptimizationHealthEndpointTest extends TestCase
                 "Sensitive route [{$uri}] must never carry response optimization."
             );
         }
+    }
+
+    /** Security: diagnostic health fields moved to /cms-health/details (system.health). */
+    private function asHealthViewer(): static
+    {
+        $viewer = \App\Models\User::query()->create([
+            'name' => 'Health viewer', 'email' => 'health-viewer-'.bin2hex(random_bytes(4)).'@example.test', 'password' => bcrypt('health-viewer-pass'),
+        ]);
+        \Tests\Support\SuperAdminFixture::grant($viewer);
+
+        return $this->actingAs($viewer);
     }
 }

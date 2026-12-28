@@ -8,7 +8,6 @@ use App\Filament\Admin\Resources\MenuResource\Pages;
 use App\Filament\Admin\Resources\MenuResource\RelationManagers\MenuItemsRelationManager;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,11 +19,14 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Filament\Concerns\HasTranslations;
 use TheNguyen\CMS\Models\Menu;
 
 class MenuResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
     use HasTranslations;
 
     protected static ?string $model = Menu::class;
@@ -187,7 +189,7 @@ class MenuResource extends Resource
                     ->sortable(),
             ])
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 DeleteAction::make(),
             ])
             ->defaultSort('sort_order');

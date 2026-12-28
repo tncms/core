@@ -191,7 +191,7 @@ php artisan about
 Open:
 
 - <http://laravel-cms.demo/admin> -> Filament login -> dashboard.
-- <http://laravel-cms.demo/cms-health> -> JSON status payload.
+- <http://laravel-cms.demo/cms-health> -> minimal JSON status (`status`, `frontend_ready`); signed in with `system.health`, <http://laravel-cms.demo/cms-health/details> -> full diagnostics.
 
 ---
 
@@ -2509,7 +2509,7 @@ counts (counts only — never absolute paths).
   `invalid_plugin_count`, `language_count`, `active_language_count`, `role_count`,
   `permission_count`. The old plural aliases (`themes_count`, `plugins_count`,
   `languages_count`, `roles_count`, `permissions_count`, …) were **removed**. If you
-  monitor `/cms-health`, update your checks to the singular names.
+  monitor the detail fields, update your checks to the singular names (detail fields are now served at `/cms-health/details`; see "Health endpoint and admin action authorization").
 - **No filesystem paths by default.** `base_path` and `public_path` are **omitted** unless
   you explicitly opt in with `CMS_HEALTH_SHOW_PATHS=true` (config `cms.health.show_paths`,
   default `false`). This is **not** tied to `APP_DEBUG` — even with `APP_DEBUG=true` the
@@ -2967,3 +2967,28 @@ Available render areas: `cms.account.before`, `cms.account.after`,
 `cms.account.redirect_after_update`) cover the rest. `/cms-health` adds
 `account_foundation_ready`, `account_routes_ready`, `account_hooks_ready`, and
 `account_profile_fields_ready`.
+
+## Health endpoint and admin action authorization (security update)
+
+**`/cms-health` is now a minimal public liveness probe.** It answers:
+
+```json
+{"status": "ok", "frontend_ready": true}
+```
+
+- No database queries; rate-limited to 60 requests per minute per IP.
+- `status` and HTTP 200 are unchanged, so uptime monitors that check them keep working.
+- `frontend_ready` is unchanged.
+
+**Diagnostics moved to `/cms-health/details`.**
+- Every other field described in this guide (versions, table readiness, counts, theme and plugin state, security flags…) is served at `GET /cms-health/details`.
+- It requires a signed-in user holding the `system.health` permission (granted to Super Admin and Administrator by default), and is limited to 30 requests per minute.
+- Guests are redirected to the login page; users without the permission get `403`.
+- Wherever this guide says "`/cms-health` reports …", read "`/cms-health/details` reports …".
+- **If you monitor detail fields, switch your monitor to `/cms-health/details`** with an authenticated session, or monitor `status` on `/cms-health`.
+- Behind a reverse proxy or CDN, configure `TRUSTED_PROXIES`; otherwise every client shares one rate-limit bucket.
+
+**Admin actions follow the resource permission.** Edit, delete, bulk and custom actions in the admin panel are authorized by the same permission as the page they belong to. List-page **Edit** and **Create** buttons are plain links to the edit/create pages, so a crafted request can no longer save through a hidden modal. Some examples:
+- an Author with only `media.view` can browse the media library but can no longer delete files or change metadata;
+- `media.edit` is required to change metadata, `media.delete` to delete;
+- a Super Admin account can only be edited by a Super Admin.

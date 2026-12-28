@@ -8,11 +8,10 @@ use App\Filament\Admin\Resources\LanguageResource\Pages;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Notifications\Notification;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -21,11 +20,15 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Artisan;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\Language;
 
 class LanguageResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = Language::class;
 
     protected static ?string $slug = 'languages';
@@ -191,7 +194,7 @@ class LanguageResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 Action::make('syncTranslationFiles')
                     ->label(tn_trans('Sync files'))
                     ->icon('heroicon-o-document-plus')

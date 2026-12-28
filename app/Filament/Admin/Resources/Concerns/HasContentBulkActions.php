@@ -8,7 +8,6 @@ use App\Filament\Admin\Components\PublicImageColumn;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -22,6 +21,7 @@ use TheNguyen\CMS\ContentAuthority\ContentWriteContext;
 use TheNguyen\CMS\ContentAuthority\ContentWriteDenied;
 use TheNguyen\CMS\ContentAuthority\ContentWriteException;
 use TheNguyen\CMS\ContentAuthority\ManagedContentEditUrl;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Models\Content;
 
 /**
@@ -142,10 +142,9 @@ trait HasContentBulkActions
             : static::getUrl('edit', ['record' => $record]);
     }
 
-    protected static function contentEditAction(): EditAction
+    protected static function contentEditAction(): Action
     {
-        return EditAction::make()
-            ->url(static fn (Content $record): ?string => static::contentRecordUrl($record))
+        return ResourcePageLinkActions::edit(static::class, static fn (Content $record): ?string => static::contentRecordUrl($record))
             ->visible(static fn (Content $record): bool => static::contentRecordUrl($record) !== null);
     }
 

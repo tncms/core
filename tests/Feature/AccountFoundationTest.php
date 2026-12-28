@@ -298,7 +298,7 @@ class AccountFoundationTest extends TestCase
     // 19.
     public function test_health_fields_exist(): void
     {
-        $this->getJson('/cms-health')->assertOk()->assertJsonStructure([
+        $this->asHealthViewer()->getJson('/cms-health/details')->assertOk()->assertJsonStructure([
             'account_foundation_ready',
             'account_routes_ready',
             'account_hooks_ready',
@@ -315,5 +315,16 @@ class AccountFoundationTest extends TestCase
         // ...and authenticated users reach the account area (auth middleware passes).
         $user = User::factory()->create();
         $this->actingAs($user)->get('/account')->assertOk();
+    }
+
+    /** Security: diagnostic health fields moved to /cms-health/details (system.health). */
+    private function asHealthViewer(): static
+    {
+        $viewer = \App\Models\User::query()->create([
+            'name' => 'Health viewer', 'email' => 'health-viewer-'.bin2hex(random_bytes(4)).'@example.test', 'password' => bcrypt('health-viewer-pass'),
+        ]);
+        \Tests\Support\SuperAdminFixture::grant($viewer);
+
+        return $this->actingAs($viewer);
     }
 }

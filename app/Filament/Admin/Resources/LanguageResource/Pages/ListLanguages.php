@@ -6,9 +6,9 @@ namespace App\Filament\Admin\Resources\LanguageResource\Pages;
 
 use App\Filament\Admin\Resources\LanguageResource;
 use Filament\Actions\Action;
-use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListLanguages extends ListRecords
 {
@@ -17,7 +17,7 @@ class ListLanguages extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            ResourcePageLinkActions::create(static::getResource()),
             Action::make('syncTranslationFiles')
                 ->label(tn_trans('Sync Translation Files'))
                 ->icon('heroicon-o-language')

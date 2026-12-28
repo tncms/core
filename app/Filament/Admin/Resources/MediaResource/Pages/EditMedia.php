@@ -20,6 +20,7 @@ class EditMedia extends EditRecord
     {
         return [
             Action::make('generate_alt')
+                ->authorize(fn (): bool => cms_can('media.edit'))
                 ->label(tn_trans('Generate alt from filename'))
                 ->icon('heroicon-o-sparkles')
                 ->color('gray')
@@ -58,6 +59,7 @@ class EditMedia extends EditRecord
                 }),
 
             Action::make('clear_metadata')
+                ->authorize(fn (): bool => cms_can('media.edit'))
                 ->label(tn_trans('Clear metadata'))
                 ->icon('heroicon-o-backspace')
                 ->color('danger')

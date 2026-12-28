@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\UserResource\Pages;
 
 use App\Filament\Admin\Resources\UserResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListUsers extends ListRecords
 {
@@ -15,7 +15,7 @@ class ListUsers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            ResourcePageLinkActions::create(static::getResource()),
         ];
     }
 }

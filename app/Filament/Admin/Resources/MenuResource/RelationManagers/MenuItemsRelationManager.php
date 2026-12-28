@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\MenuResource\RelationManagers;
 
+use App\Filament\Admin\Resources\MenuResource;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -20,6 +21,7 @@ use Filament\Tables\Columns\BadgeColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Locked;
@@ -35,6 +37,21 @@ use TheNguyen\CMS\Support\MenuUrlPolicy;
 
 class MenuItemsRelationManager extends RelationManager
 {
+    /**
+     * Security: every relation-manager action (create, edit, delete,
+     * bulk, reorder, view) is authorized by the owning menu's edit permission, not by an absent
+     * MenuItem policy (Filament's default would allow).
+     */
+    public function getAuthorizationResponse(string $action, ?Model $record = null): Response
+    {
+        return MenuResource::canEdit($this->getOwnerRecord()) ? Response::allow() : Response::deny();
+    }
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return MenuResource::canEdit($ownerRecord);
+    }
+
     protected static string $relationship = 'items';
 
     protected static ?string $title = 'Menu Items';

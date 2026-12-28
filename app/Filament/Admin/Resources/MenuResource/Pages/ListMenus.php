@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\MenuResource\Pages;
 
 use App\Filament\Admin\Resources\MenuResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 
 class ListMenus extends ListRecords
 {
@@ -15,7 +15,7 @@ class ListMenus extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label(tn_trans('Create Menu')),
+            ResourcePageLinkActions::create(static::getResource(), tn_trans('Create Menu')),
         ];
     }
 }

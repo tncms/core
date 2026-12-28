@@ -10,7 +10,6 @@ use BackedEnum;
 use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Textarea;
@@ -27,11 +26,15 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Models\Media;
 use TheNguyen\CMS\Services\MediaManager;
 
 class MediaResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = Media::class;
 
     protected static ?string $slug = 'media';
@@ -270,7 +273,7 @@ class MediaResource extends Resource
             ])
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 DeleteAction::make()
                     ->after(fn (Media $record): bool => static::manager()->delete($record)),
             ])
@@ -282,6 +285,7 @@ class MediaResource extends Resource
                     }),
 
                 BulkAction::make('generate_alt')
+                    ->authorize(fn (): bool => cms_can('media.edit'))
                     ->label(tn_trans('Generate alt from filename'))
                     ->icon('heroicon-o-sparkles')
                     ->requiresConfirmation()
@@ -314,6 +318,7 @@ class MediaResource extends Resource
                     }),
 
                 BulkAction::make('clear_metadata')
+                    ->authorize(fn (): bool => cms_can('media.edit'))
                     ->label(tn_trans('Clear metadata'))
                     ->icon('heroicon-o-backspace')
                     ->color('danger')
@@ -355,6 +360,16 @@ class MediaResource extends Resource
     public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
     {
         return cms_can('media.delete');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return cms_can('media.delete');
+    }
+
+    public static function canView(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return cms_can('media.view');
     }
 
     public static function getPages(): array

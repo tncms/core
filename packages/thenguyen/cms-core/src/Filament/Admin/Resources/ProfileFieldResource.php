@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
 use TheNguyen\CMS\Filament\Admin\Resources\ProfileFieldResource\Pages;
 use TheNguyen\CMS\Filament\Tables\BooleanIconState;
 use TheNguyen\CMS\Models\UserProfileField;
@@ -34,6 +35,8 @@ use TheNguyen\CMS\Profile\UserProfileFieldRegistry;
  */
 class ProfileFieldResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
+
     protected static ?string $model = UserProfileField::class;
 
     protected static ?string $slug = 'profile-fields';

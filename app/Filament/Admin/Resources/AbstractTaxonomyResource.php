@@ -11,7 +11,6 @@ use App\Filament\Admin\Resources\AbstractTaxonomyResource\Support\TaxonomyLocali
 use App\Filament\Admin\Resources\Concerns\RobotsPolicyField;
 use App\Filament\Admin\Resources\Concerns\TranslatedSlugColumn;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -25,6 +24,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
+use TheNguyen\CMS\Filament\Admin\Concerns\AuthorizesActionsThroughResourceAbilities;
+use TheNguyen\CMS\Filament\Admin\Support\ResourcePageLinkActions;
 use TheNguyen\CMS\Filament\Concerns\HasTranslations;
 use TheNguyen\CMS\Models\Taxonomy;
 use TheNguyen\CMS\Models\Term;
@@ -47,6 +48,7 @@ use TheNguyen\CMS\Translation\Admin\FallbackPreviewResult;
  */
 abstract class AbstractTaxonomyResource extends Resource
 {
+    use AuthorizesActionsThroughResourceAbilities;
     use HasLocaleSelect;
     use HasTranslations;
 
@@ -253,7 +255,7 @@ abstract class AbstractTaxonomyResource extends Resource
         return $table
             ->columns($columns)
             ->recordActions([
-                EditAction::make(),
+                ResourcePageLinkActions::edit(static::class),
                 DeleteAction::make(),
             ])
             ->defaultSort('sort_order');

@@ -32,10 +32,11 @@ final class SecurityBaselineContractTest extends TestCase
     }
 
     #[Test]
-    public function the_shipped_file_declares_one_epoch_and_this_release_establishes_baseline_one(): void
+    public function the_shipped_file_declares_one_epoch_and_this_release_establishes_baseline_two(): void
     {
         $source = (string) file_get_contents(dirname(__DIR__, 4).'/'.SecurityBaseline::FILE);
-        $this->assertSame(1, SecurityBaseline::parse($source));
+        // Raised to 2 by the admin-action authorization security fix; never lowered.
+        $this->assertSame(2, SecurityBaseline::parse($source));
         $this->assertSame(SecurityBaseline::EPOCH, SecurityBaseline::parse($source));
     }
 
